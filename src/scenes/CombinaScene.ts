@@ -1718,7 +1718,7 @@ export class CombinaScene extends Phaser.Scene {
   private mapaDeFases() {
     const fases = estadoDoMapa(this.g.state.combina, FASES.length);
     const ESP = 165; // distância entre fases
-    const MARGEM_TOPO = 230;
+    const MARGEM_TOPO = 300;
     const MARGEM_BAIXO = 230;
     const altura = MARGEM_TOPO + (fases.length - 1) * ESP + MARGEM_BAIXO;
     const ponto = (i: number) => ({ x: W / 2 + Math.sin(i * 0.95) * 200, y: altura - MARGEM_BAIXO - i * ESP });
