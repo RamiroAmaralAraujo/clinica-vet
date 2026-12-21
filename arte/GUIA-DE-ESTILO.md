@@ -1,35 +1,56 @@
 # Guia de estilo
 
-Direção atual: **cartoon "semi-3D" brilhante**, o mesmo tipo de visual dos jogos de merge casuais do gênero (como o jogo de referência), com desenhos 100% originais. Não copiamos nem decalcamos arte, personagens ou ícones de outros jogos.
+Direção atual: **cartoon 3D de animação**, o mesmo tipo de visual dos jogos de merge casuais do gênero (como o jogo de referência), com desenhos 100% originais. Não copiamos nem decalcamos arte, personagens ou ícones de outros jogos.
 
-Protótipo visual atual (2.5D, com animações): `prototipo/index.html`, publicado em `/prototipo/` no GitHub Pages. Padrões observados no vídeo de referência: `docs/REFERENCIA-VISUAL.md`.
+A clínica do jogo é inspirada na FisioVet, da Dra. Fabrine Slaibi (fisioterapia veterinária). A personagem principal se chama **Fabrine** e a paleta do jogo vem do site dela.
 
-O primeiro protótipo estático (`public/visual/`, captura em `arte/estilo/prototipo-visual.png`) fica como histórico.
+Padrões observados no vídeo de referência: `docs/REFERENCIA-VISUAL.md`.
 
-## Modelos 3D (2.5D)
+## Paleta FisioVet
 
-- Todos os itens, geradores, personagens, peças do cenário e ícones da interface são **modelos 3D feitos por código** em `src/prototipo/modelos/` (um arquivo por grupo, uma função por entidade).
-- No jogo, os itens aparecem como **imagens pré-renderizadas** dos modelos (vista 3/4, luz de cima à esquerda, sombra suave no chão). A cena da clínica é 3D ao vivo, em vista isométrica.
-- Luz e acabamento ficam no "estúdio" (`src/prototipo/estudio.ts`): luz de ambiente suave, uma luz principal com sombra e uma contraluz azulada.
-- Formas sempre arredondadas (caixas com canto, cápsulas, tornos); plástico com verniz brilhante; vidro translúcido; tecidos foscos.
-- PNGs de cada entidade (512x512, fundo transparente): `arte/entidades/`. Para gerar de novo: `npm run dev` e, em outro terminal, `npm run arte:exportar`.
-- Quando o Blender estiver instalado, os mesmos modelos podem ser refeitos no Blender (com mais detalhe e render melhor) mantendo esta paleta e este enquadramento.
+| Uso | Cor |
+| --- | --- |
+| Roxo principal (moldura do tabuleiro, botões, letreiro) | `#8859B1` |
+| Roxo escuro (contornos de texto, bordas, telhado) | `#6E4592` |
+| Ciano (destaques, seleção, barra de XP, botão Vender) | `#42C9E0` |
+| Degradê da marca | roxo `#8859B1` → ciano `#42C9E0` |
+| Lavanda (fundos, casas do tabuleiro, cartões) | `#F3E7FE` |
+| Branco do fundo | `#FCFCFD` |
+| Borda suave | `#E6E2E9` |
+| Texto | `#2B1E38` (principal) e `#6B5E78` (secundário) |
+| Verde (pedido pronto, botão ✓) | `#25D366` |
+| Vinho (pijama cirúrgico da Fabrine) | `#7A1832` |
 
-## O que define o estilo
+As cores ficam no código em `src/ui/paleta.ts`. Moedas continuam douradas e a energia continua com o raio amarelo.
+
+## Modelos 3D (Blender)
+
+- Todos os modelos são **feitos por código** em `arte/blender/` (detalhes em `arte/blender/README.md`). Cada um vira um `.blend` editável e um PNG com fundo transparente.
+- `itens.py`: as 24 peças das 3 cadeias. `extras.py`: geradores, tabuleiro, cenário e ícones do HUD.
+- `fabrine.py`: a Fabrine. `pets.py`: os pacientes, com pelo de verdade (partículas de cabelo).
+- Luz de estúdio: principal quente no alto à esquerda, preenchimento frio e contraluz. Câmera ortográfica em 3/4.
+
+## Personagens e pets
 
 | Elemento | Regra |
 | --- | --- |
-| Itens do tabuleiro | Volume com degradê radial (luz em cima à esquerda), brilho branco pequeno, sombra suave no chão. Sem contorno grosso. |
-| Paleta | Saturada e quente. Vermelho `#ef4458`, azul `#4b9df2`, verde `#7cd23a`, âmbar `#f2a23a`, roxo `#b16cf0`, dourado `#ffc932`. |
-| Tabuleiro | Moldura rosa (`#f7bfd6`) com casas claras arredondadas; casas bloqueadas são caixas de papelão com o nível de desbloqueio. |
-| HUD | Pílulas creme com ícone redondo brilhante à esquerda (energia azul, moedas douradas, estrelas roxas) e botão verde "+". |
-| Pedidos | Cartões creme arredondados com retrato do paciente, itens pedidos e recompensa; cartão verde com ✓ quando pode atender. |
-| Personagens | Proporção "cabeça grande", olhos grandes com dois brilhos, bochechas rosadas, sombreamento suave em degradê. |
-| Cena | Fundo da clínica com luz quente e personagem acima do tabuleiro, balão com o item pedido. |
-| Botões e faixas | Degradê vertical com "borda" inferior mais escura (efeito 3D), texto branco grosso com sombra. |
+| Proporção | Cabeça grande, corpo curto, formas macias e arredondadas. |
+| Olhos | Grandes, íris quase cobrindo a frente, dois brilhos brancos (um grande em cima, um pequeno embaixo). |
+| Expressão | Sempre simpática: sorriso aberto, bochechas rosadas. Cachorros com a linguinha de fora. |
+| Pelo | Curto e macio, com a ponta do fio um pouco mais clara (efeito pelúcia). Cada parte do corpo tem sua cor, e o pelo nasce dela. |
+| Cabelo (Fabrine) | Mechas largas e achatadas, liso e comprido, repartido de lado; raiz castanho-escura até o queixo e pontas cor de mel. |
+| Roupa (Fabrine) | Pijama cirúrgico vinho com decote em V e "Dra. Fabrine" bordado; estetoscópio roxo; pulseira dourada. |
+| Acessórios dos pets | Coleiras e laços nas cores da marca (roxo ou ciano). |
 
-## Produção
+Pacientes atuais: vira-lata caramelo, gato cinza e branco, coelho, hamster, salsicha e yorkshire. Os nomes vêm dos pacientes da FisioVet.
 
-- Ícones e personagens em SVG com degradês, exportados para PNG 256x256 (itens) e 512x512 (personagens).
-- Para um acabamento mais "renderizado", os pets podem depois ser modelados no Blender e renderizados como imagens, mantendo esta paleta.
-- As 3 imagens de teste anteriores (contorno grosso, cores chapadas) ficam como estilo alternativo descartado.
+## Interface
+
+| Elemento | Regra |
+| --- | --- |
+| Fundo | Céu ciano claro passando para lavanda. |
+| Tabuleiro | Moldura roxa com casas claras alternando branco e lavanda; casas bloqueadas são caixas de papelão com o nível de desbloqueio. |
+| HUD | Pílulas brancas com borda lavanda e ícone 3D à esquerda (estrela, energia, moedas). |
+| Pedidos | Cartões brancos com borda lavanda; ficam verdes com ✓ quando o pedido pode ser entregue. |
+| Textos | Brancos e grossos com contorno roxo escuro; títulos de popup em amarelo com contorno roxo. |
+| Botões | Degradê com "borda" inferior mais escura (efeito 3D). |

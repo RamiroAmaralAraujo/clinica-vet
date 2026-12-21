@@ -7,7 +7,7 @@ import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData } from './types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number; chapter?: string }

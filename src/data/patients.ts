@@ -1,4 +1,4 @@
-// Pacientes que chegam à sala de espera. No protótipo são só um emoji e um nome.
+// Pacientes que chegam à sala de espera. Os nomes vêm dos pacientes da FisioVet (Dra. Fabrine).
 export interface PatientDef {
   id: string;
   species: string;
@@ -7,12 +7,15 @@ export interface PatientDef {
 }
 
 export const PATIENTS: PatientDef[] = [
-  { id: 'cao', species: 'Cão', emoji: '🐶', sprite: 'pet-cachorro' },
+  { id: 'cao', species: 'Vira-lata caramelo', emoji: '🐶', sprite: 'pet-cachorro' },
   { id: 'gato', species: 'Gato', emoji: '🐱', sprite: 'pet-gato' },
   { id: 'coelho', species: 'Coelho', emoji: '🐰', sprite: 'pet-coelho' },
   { id: 'hamster', species: 'Hamster', emoji: '🐹', sprite: 'pet-hamster' },
-  { id: 'papagaio', species: 'Papagaio', emoji: '🦜', sprite: 'pet-papagaio' },
-  { id: 'tartaruga', species: 'Tartaruga', emoji: '🐢', sprite: 'pet-tartaruga' },
+  { id: 'salsicha', species: 'Salsicha', emoji: '🌭', sprite: 'pet-salsicha' },
+  { id: 'yorkshire', species: 'Yorkshire', emoji: '🐕', sprite: 'pet-yorkshire' },
 ];
 
-export const PET_NAMES = ['Thor', 'Mel', 'Pipoca', 'Luna', 'Bob', 'Nina', 'Paçoca', 'Fred', 'Amora', 'Zeca'];
+/** Pacientes que saíram do jogo na versão 3 do save e quem ocupa o lugar deles. */
+export const RETIRED_PATIENTS: Record<string, string> = { papagaio: 'salsicha', tartaruga: 'yorkshire' };
+
+export const PET_NAMES = ['Olga Teresa', 'Amora', 'Kadu', 'Sol', 'Matilde', 'Teresa', 'Sorriso', 'Billy', 'Thor'];

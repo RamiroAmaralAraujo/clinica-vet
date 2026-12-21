@@ -1,7 +1,7 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: linear-gradient(#bfe9ff 0%, #bfe9ff 30%, #fde4ee 30%, #fde4ee 100%);
+  background: linear-gradient(#d6f3fa 0%, #d6f3fa 30%, #f3e7fe 30%, #f3e7fe 100%);
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
@@ -22,8 +22,8 @@ html, body {
   display: none;
   position: fixed;
   inset: 0;
-  background: #fdf6ec;
-  color: #334155;
+  background: #f3e7fe;
+  color: #2b1e38;
   font-size: 24px;
   align-items: center;
   justify-content: center;

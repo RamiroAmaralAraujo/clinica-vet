@@ -6,6 +6,7 @@ import { PATIENTS } from '../data/patients';
 import { Game, type GameEvent } from '../core/Game';
 import { writeSave } from '../core/save';
 import type { Cell, Order } from '../core/types';
+import { COR, TXT } from '../ui/paleta';
 import { FONT, hudPill, outlinedText, panel, preloadAssets } from '../ui/kit';
 
 export const W = 720;
@@ -83,6 +84,7 @@ export class BoardScene extends Phaser.Scene {
     }).setDepth(60);
 
     this.renderAll();
+    this.welcome();
 
     this.input.on('pointerdown', this.onDown, this);
     this.input.on('pointermove', this.onMove, this);
@@ -108,12 +110,12 @@ export class BoardScene extends Phaser.Scene {
 
   private createBackground() {
     const sky = this.add.graphics();
-    sky.fillGradientStyle(0xbfe9ff, 0xbfe9ff, 0xfde4ee, 0xfde4ee, 1);
+    sky.fillGradientStyle(0xd6f3fa, 0xd6f3fa, COR.lavanda, COR.lavanda, 1);
     sky.fillRect(0, 0, W, H);
     this.bg = this.add.image(W / 2, 195, this.clinicTexture()).setDisplaySize(980, 980).setAlpha(0.95);
     // véu claro para o fundo não brigar com os pedidos
     const veil = this.add.graphics();
-    veil.fillGradientStyle(0xffffff, 0xffffff, 0xfde4ee, 0xfde4ee, 0.05, 0.05, 1, 1);
+    veil.fillGradientStyle(0xffffff, 0xffffff, COR.lavanda, COR.lavanda, 0.05, 0.05, 1, 1);
     veil.fillRect(0, 210, W, 160);
     // nuvenzinhas passando
     for (let i = 0; i < 3; i++) {
@@ -139,17 +141,17 @@ export class BoardScene extends Phaser.Scene {
     // energia
     hudPill(this, 248, y, 170);
     const energyIcon = this.add.image(238, y, 'hud-energia').setDisplaySize(62, 62);
-    const energy = outlinedText(this, 320, y, '100', 28, '#5a3a1c', '#ffffff').setOrigin(0.5);
-    const energyTimer = this.add.text(320, y + 34, '', { fontFamily: FONT, fontSize: '16px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setStroke('#3b6fb0', 4);
+    const energy = outlinedText(this, 320, y, '100', 28, TXT.texto, '#ffffff').setOrigin(0.5);
+    const energyTimer = this.add.text(320, y + 34, '', { fontFamily: FONT, fontSize: '16px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setStroke(TXT.roxoEscuro, 4);
     // moedas
     hudPill(this, 450, y, 170);
     const coinIcon = this.add.image(440, y, 'hud-moeda').setDisplaySize(62, 62);
-    const coins = outlinedText(this, 522, y, '0', 28, '#5a3a1c', '#ffffff').setOrigin(0.5);
+    const coins = outlinedText(this, 522, y, '0', 28, TXT.texto, '#ffffff').setOrigin(0.5);
     // menu
     const menu = this.add.container(668, y);
     const mg = this.add.graphics();
-    mg.fillStyle(0x2b8fd8, 1).fillRoundedRect(-28, -28, 56, 56, 16);
-    mg.fillStyle(0x5fb6f5, 1).fillRoundedRect(-28, -28, 56, 48, 16);
+    mg.fillStyle(COR.roxoEscuro, 1).fillRoundedRect(-28, -28, 56, 56, 16);
+    mg.fillStyle(COR.roxo, 1).fillRoundedRect(-28, -28, 56, 48, 16);
     menu.add([mg, outlinedText(this, 0, -2, '≡', 34)]);
     menu.setSize(56, 56).setInteractive({ useHandCursor: true });
     menu.on('pointerup', () => window.dispatchEvent(new CustomEvent('open-menu')));
@@ -162,8 +164,8 @@ export class BoardScene extends Phaser.Scene {
     this.hud.level.setText(String(s.level));
     const ratio = this.g.isMaxLevel() ? 1 : Math.min(1, s.xp / this.g.xpToNext());
     const b = this.hud.xpBar.clear();
-    b.fillStyle(0xe6d6f7, 1).fillRoundedRect(84, 42, 112, 20, 10);
-    if (ratio > 0) b.fillStyle(0xa35cf0, 1).fillRoundedRect(84, 42, Math.max(20, 112 * ratio), 20, 10);
+    b.fillStyle(COR.lavandaMedia, 1).fillRoundedRect(84, 42, 112, 20, 10);
+    if (ratio > 0) b.fillStyle(COR.ciano, 1).fillRoundedRect(84, 42, Math.max(20, 112 * ratio), 20, 10);
     b.fillStyle(0xffffff, 0.35).fillRoundedRect(88, 44, Math.max(12, 104 * ratio), 6, 3);
     this.hud.coins.setText(String(s.coins));
     this.hud.energy.setText(String(s.energy));
@@ -196,13 +198,13 @@ export class BoardScene extends Phaser.Scene {
     // pet "em pé" atrás do balão, respirando
     const pet = this.add.image(62, 150, patient.sprite).setOrigin(0.5, 1).setDisplaySize(132, 132);
     this.tweens.add({ targets: pet, scaleY: pet.scaleY * 1.04, duration: 900 + (order.id % 3) * 120, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const name = outlinedText(this, 62, 160, order.petName, 18, '#ffffff', '#7a4a2a');
+    const name = outlinedText(this, 62, 160, order.petName, 18, '#ffffff', TXT.contorno);
 
     // balão do pedido
     const bw = 104;
     const bh = 128;
     const bx = w - bw - 4;
-    const bubble = panel(this, bx, 14, bw, bh, ready ? 0xe9fbe5 : 0xffffff, ready ? 0x6cc96a : 0xe9c9b5, 18);
+    const bubble = panel(this, bx, 14, bw, bh, ready ? 0xe6fbee : COR.fundo, ready ? COR.verde : COR.lavandaBorda, 18);
     c.add([pet, name, bubble]);
     const n = order.items.length;
     const size = n === 1 ? 74 : n === 2 ? 52 : 44;
@@ -212,24 +214,24 @@ export class BoardScene extends Phaser.Scene {
       const img = this.add.image(ix, iy + (n === 1 ? 0 : 0), itemSprite(it.chain, it.level)).setDisplaySize(size, size);
       c.add(img);
       if (match[k] !== null) {
-        const ok = this.add.circle(ix + size / 2 - 4, iy + size / 2 - 8, 11, 0x2fa52b).setStrokeStyle(3, 0xffffff);
-        c.add([ok, outlinedText(this, ix + size / 2 - 4, iy + size / 2 - 8, '✓', 14, '#ffffff', '#1e7a1b')]);
+        const ok = this.add.circle(ix + size / 2 - 4, iy + size / 2 - 8, 11, COR.verde).setStrokeStyle(3, 0xffffff);
+        c.add([ok, outlinedText(this, ix + size / 2 - 4, iy + size / 2 - 8, '✓', 14, '#ffffff', TXT.verdeEscuro)]);
       }
     });
     // recompensa
     const reward = this.g.orderReward(order);
-    const rp = panel(this, bx + 6, 14 + bh - 6, bw - 12, 30, 0xfff4e0, 0xe2b98a, 14);
+    const rp = panel(this, bx + 6, 14 + bh - 6, bw - 12, 30, COR.lavanda, COR.lavandaBorda, 14);
     const coin = this.add.image(bx + 26, 14 + bh + 9, 'hud-moeda').setDisplaySize(26, 26);
-    const rt = outlinedText(this, bx + 64, 14 + bh + 9, String(reward.coins), 18, '#6b3f22', '#ffffff');
+    const rt = outlinedText(this, bx + 64, 14 + bh + 9, String(reward.coins), 18, TXT.texto, '#ffffff');
     c.add([rp, coin, rt]);
 
     if (ready) {
       const btn = this.add.container(bx + bw - 16, 22);
       const g = this.add.graphics();
-      g.fillStyle(0x1e7a1b, 1).fillCircle(0, 3, 22);
-      g.fillStyle(0x47c443, 1).fillCircle(0, 0, 22);
+      g.fillStyle(COR.verdeEscuro, 1).fillCircle(0, 3, 22);
+      g.fillStyle(COR.verde, 1).fillCircle(0, 0, 22);
       g.fillStyle(0xffffff, 0.35).fillEllipse(-5, -9, 22, 10);
-      btn.add([g, outlinedText(this, 0, 0, '✓', 24, '#ffffff', '#1e7a1b')]);
+      btn.add([g, outlinedText(this, 0, 0, '✓', 24, '#ffffff', TXT.verdeEscuro)]);
       c.add(btn);
       this.tweens.add({ targets: btn, scale: 1.15, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       const hit = this.add.rectangle(w / 2, 90, w, 190, 0, 0).setInteractive({ useHandCursor: true });
@@ -290,14 +292,14 @@ export class BoardScene extends Phaser.Scene {
     const bw = cols * CELL + (cols - 1) * GAP;
     const bh = rows * CELL + (rows - 1) * GAP;
     const g = this.add.graphics();
-    g.fillStyle(0xe58fb3, 1).fillRoundedRect(BOARD_X - 12, BOARD_Y - 10, bw + 24, bh + 26, 26);
-    g.fillStyle(0xf7bfd6, 1).fillRoundedRect(BOARD_X - 12, BOARD_Y - 12, bw + 24, bh + 22, 26);
+    g.fillStyle(COR.roxoBorda, 1).fillRoundedRect(BOARD_X - 12, BOARD_Y - 10, bw + 24, bh + 26, 26);
+    g.fillStyle(COR.roxo, 1).fillRoundedRect(BOARD_X - 12, BOARD_Y - 12, bw + 24, bh + 22, 26);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const x = BOARD_X + c * (CELL + GAP);
         const y = BOARD_Y + r * (CELL + GAP);
         const light = (r + c) % 2 === 0;
-        g.fillStyle(light ? 0xfff7fb : 0xfdeaf2, 1).fillRoundedRect(x, y, CELL, CELL, 14);
+        g.fillStyle(light ? COR.fundo : COR.lavanda, 1).fillRoundedRect(x, y, CELL, CELL, 14);
         g.fillStyle(0xffffff, 0.6).fillRoundedRect(x + 4, y + 3, CELL - 8, 8, 4);
       }
     }
@@ -341,7 +343,7 @@ export class BoardScene extends Phaser.Scene {
       c.add(gimg);
       c.setData('main', gimg);
       const b = this.add.graphics();
-      b.fillStyle(0x2b6fd8, 1).fillCircle(CELL / 2 - 16, CELL / 2 - 16, 14);
+      b.fillStyle(COR.cianoEscuro, 1).fillCircle(CELL / 2 - 16, CELL / 2 - 16, 14);
       c.add([b, this.add.image(CELL / 2 - 16, CELL / 2 - 16, 'hud-energia').setDisplaySize(28, 28)]);
     } else {
       if (cell.wrapped) c.add(this.add.image(0, 0, 'tile-embalagem').setDisplaySize(CELL - 2, CELL - 2).setAlpha(0.9));
@@ -374,7 +376,7 @@ export class BoardScene extends Phaser.Scene {
     const v = this.cellViews[this.selected];
     if (!v) return;
     const ring = this.add.graphics();
-    ring.lineStyle(5, 0xffb02e, 1).strokeRoundedRect(-CELL / 2 + 2, -CELL / 2 + 2, CELL - 4, CELL - 4, 14);
+    ring.lineStyle(5, COR.ciano, 1).strokeRoundedRect(-CELL / 2 + 2, -CELL / 2 + 2, CELL - 4, CELL - 4, 14);
     v.addAt(ring, 0);
     const img = v.getData('main') as Phaser.GameObjects.Image;
     this.selectTween = this.tweens.add({ targets: img, y: -6, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -437,15 +439,15 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private floatText(x: number, y: number, msg: string, color = '#ffffff') {
-    const t = outlinedText(this, x, y, msg, 34, color, '#6b3f22').setDepth(80);
+    const t = outlinedText(this, x, y, msg, 34, color, TXT.contorno).setDepth(80);
     this.tweens.add({ targets: t, y: y - 70, alpha: 0, duration: 900, ease: 'Quad.Out', onComplete: () => t.destroy() });
   }
 
   private toast(msg: string, ms = 1300) {
     const c = this.add.container(W / 2, BOARD_Y + 380).setDepth(90);
-    const t = outlinedText(this, 0, 0, msg, 28, '#ffffff', '#6b3f22');
+    const t = outlinedText(this, 0, 0, msg, 28, '#ffffff', TXT.contorno);
     const g = this.add.graphics();
-    g.fillStyle(0x3a2516, 0.85).fillRoundedRect(-t.width / 2 - 24, -32, t.width + 48, 64, 30);
+    g.fillStyle(COR.texto, 0.85).fillRoundedRect(-t.width / 2 - 24, -32, t.width + 48, 64, 30);
     c.add([g, t]);
     c.setScale(0.6);
     this.tweens.add({ targets: c, scale: 1, duration: 220, ease: 'Back.Out' });
@@ -465,9 +467,55 @@ export class BoardScene extends Phaser.Scene {
     fn?.();
   }
 
+  /** Primeira vez no jogo: a Fabrine se apresenta e explica o básico. */
+  private welcome() {
+    const id = 'boas_vindas';
+    if (this.g.state.seenChapters.includes(id)) return;
+    this.g.state.seenChapters.push(id);
+    this.save();
+    this.queuePopup(() =>
+      this.showFabrine('Oi! Eu sou a Fabrine, fisioterapeuta veterinária. Me ajuda a cuidar dos pacientes? Toque nos armários para criar itens, junte dois iguais e entregue os pedidos!'),
+    );
+  }
+
+  /** Fala da Fabrine: retrato entrando pela esquerda e balão de fala. */
+  private showFabrine(text: string) {
+    const layer = this.add.container(0, 0).setDepth(200);
+    const dim = this.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.6).setInteractive();
+    const bubbleW = W - 64;
+    const msg = this.add
+      .text(0, 0, text, { fontFamily: FONT, fontSize: '28px', color: TXT.texto, fontStyle: 'bold', wordWrap: { width: bubbleW - 56 }, lineSpacing: 6 })
+      .setOrigin(0.5);
+    const bubbleH = msg.height + 90;
+    const by = 300;
+    const bubble = this.add.container(W / 2, by);
+    const bg = this.add.graphics();
+    bg.fillStyle(0x000000, 0.15).fillRoundedRect(-bubbleW / 2, -bubbleH / 2 + 8, bubbleW, bubbleH, 30);
+    bg.fillStyle(COR.lavandaBorda, 1).fillRoundedRect(-bubbleW / 2, -bubbleH / 2 + 4, bubbleW, bubbleH, 30);
+    bg.fillStyle(COR.fundo, 1).fillRoundedRect(-bubbleW / 2, -bubbleH / 2, bubbleW, bubbleH, 30);
+    bg.fillStyle(COR.fundo, 1).fillTriangle(-150, bubbleH / 2 - 2, -90, bubbleH / 2 - 2, -150, bubbleH / 2 + 46);
+    const nameTag = outlinedText(this, -bubbleW / 2 + 110, -bubbleH / 2, 'Fabrine', 30, '#ffffff', TXT.roxoEscuro);
+    msg.setY(12);
+    bubble.add([bg, msg, nameTag]);
+    const portrait = this.add.image(-300, H - 110, 'fabrine').setOrigin(0.5, 1).setDisplaySize(640, 640);
+    const tap = outlinedText(this, W - 170, by + bubbleH / 2 + 50, 'Toque para continuar', 24, '#ffffff', TXT.contorno).setAlpha(0);
+    layer.add([dim, portrait, bubble, tap]);
+    this.tweens.add({ targets: portrait, x: 250, duration: 450, ease: 'Back.Out' });
+    this.tweens.add({ targets: portrait, scaleY: portrait.scaleY * 1.015, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 450 });
+    bubble.setScale(0);
+    this.tweens.add({ targets: bubble, scale: 1, duration: 320, delay: 250, ease: 'Back.Out' });
+    this.tweens.add({ targets: tap, alpha: 1, delay: 900, duration: 300 });
+    this.tweens.add({ targets: tap, alpha: 0.4, delay: 1200, duration: 700, yoyo: true, repeat: -1 });
+    this.time.delayedCall(600, () =>
+      dim.once('pointerup', () => {
+        this.tweens.add({ targets: layer, alpha: 0, duration: 200, onComplete: () => { layer.destroy(); this.nextPopup(); } });
+      }),
+    );
+  }
+
   private showPopup(title: string, texture: string, subtitle: string, size = 260) {
     const layer = this.add.container(0, 0).setDepth(200);
-    const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x1a0f2e, 0.72).setInteractive();
+    const dim = this.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.72).setInteractive();
     const rays = this.add.image(W / 2, 560, 'raios').setDisplaySize(900, 900).setAlpha(0.85);
     const glow = this.add.image(W / 2, 560, 'brilho').setDisplaySize(520, 520).setTint(0xfff0a0);
     const item = this.add.image(W / 2, 560, texture).setDisplaySize(size, size);
@@ -477,7 +525,7 @@ export class BoardScene extends Phaser.Scene {
     this.tweens.add({ targets: item, scale: (size / item.width), duration: 500, ease: 'Back.Out' });
     this.tweens.add({ targets: item, y: 548, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 500 });
     // título com letras pulando uma a uma
-    const letters = [...title].map((ch) => outlinedText(this, 0, 300, ch, 56, '#ffe14d', '#b5451b'));
+    const letters = [...title].map((ch) => outlinedText(this, 0, 300, ch, 56, '#ffe14d', TXT.roxoEscuro));
     const widths = letters.map((t) => (t.text === ' ' ? 18 : t.width - 8));
     let cx = W / 2 - widths.reduce((a, b) => a + b, 0) / 2;
     letters.forEach((t, k) => {
@@ -486,8 +534,8 @@ export class BoardScene extends Phaser.Scene {
       layer.add(t);
       this.tweens.add({ targets: t, scale: 1, duration: 260, delay: 150 + k * 45, ease: 'Back.Out' });
     });
-    const sub = outlinedText(this, W / 2, 800, subtitle, 30, '#ffffff', '#4a2a6a');
-    const tap = outlinedText(this, W / 2, 1050, 'Toque para continuar', 24, '#ffffff', '#4a2a6a').setAlpha(0);
+    const sub = outlinedText(this, W / 2, 800, subtitle, 30, '#ffffff', TXT.contorno);
+    const tap = outlinedText(this, W / 2, 1050, 'Toque para continuar', 24, '#ffffff', TXT.contorno).setAlpha(0);
     layer.add([sub, tap]);
     this.tweens.add({ targets: tap, alpha: 1, delay: 700, duration: 300 });
     this.tweens.add({ targets: tap, alpha: 0.4, delay: 1000, duration: 700, yoyo: true, repeat: -1 });
@@ -592,16 +640,16 @@ export class BoardScene extends Phaser.Scene {
 
   private createInfoBar() {
     const y = BOARD_Y + BALANCE.boardRows * (CELL + GAP) + 16;
-    panel(this, 16, y, W - 32, 96, 0xfffaf4, 0xe6c9b3, 24);
-    const icon = this.add.image(70, y + 48, 'hud-estrela').setDisplaySize(76, 76);
-    const title = outlinedText(this, 120, y + 30, '', 24, '#ffffff', '#2b8fd8').setOrigin(0, 0.5);
-    const hint = this.add.text(120, y + 66, '', { fontFamily: FONT, fontSize: '20px', color: '#7a5a3c', fontStyle: 'bold', wordWrap: { width: 380 } }).setOrigin(0, 0.5);
+    panel(this, 16, y, W - 32, 96, COR.fundo, COR.lavandaBorda, 24);
+    const icon = this.add.image(70, y + 48, 'fabrine-rosto').setDisplaySize(76, 76);
+    const title = outlinedText(this, 120, y + 30, '', 24, '#ffffff', TXT.roxo).setOrigin(0, 0.5);
+    const hint = this.add.text(120, y + 66, '', { fontFamily: FONT, fontSize: '20px', color: TXT.suave, fontStyle: 'bold', wordWrap: { width: 380 } }).setOrigin(0, 0.5);
     const sell = this.add.container(W - 110, y + 48);
     const g = this.add.graphics();
-    g.fillStyle(0xc0392b, 1).fillRoundedRect(-80, -30, 160, 64, 20);
-    g.fillStyle(0xff6b5b, 1).fillRoundedRect(-80, -34, 160, 60, 20);
+    g.fillStyle(COR.cianoEscuro, 1).fillRoundedRect(-80, -30, 160, 64, 20);
+    g.fillStyle(COR.ciano, 1).fillRoundedRect(-80, -34, 160, 60, 20);
     g.fillStyle(0xffffff, 0.3).fillRoundedRect(-70, -30, 140, 14, 7);
-    const sellLabel = outlinedText(this, 0, -4, 'Vender', 22, '#ffffff', '#8a1f14');
+    const sellLabel = outlinedText(this, 0, -4, 'Vender', 22, '#ffffff', TXT.cianoEscuro);
     sell.add([g, sellLabel]);
     sell.setSize(160, 64).setInteractive({ useHandCursor: true });
     sell.on('pointerup', () => {
@@ -622,9 +670,9 @@ export class BoardScene extends Phaser.Scene {
 
   private updateInfo() {
     const cell = this.selected === null ? null : this.g.state.board[this.selected];
-    let title = 'Clínica Vet';
+    let title = 'Dra. Fabrine';
     let hint = 'Toque num gerador para criar itens.';
-    let tex = 'hud-estrela';
+    let tex = 'fabrine-rosto';
     let sellValue = 0;
     if (cell?.kind === 'generator') {
       const gen = GENERATORS.find((g) => g.id === cell.id)!;

@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import { CHAINS, MAX_LEVEL, itemSprite, type ChainId } from '../data/chains';
 import { GENERATORS } from '../data/generators';
 import { PATIENTS } from '../data/patients';
+import { COR, TXT } from './paleta';
 
 export const FONT = '"Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif';
 
@@ -16,12 +17,12 @@ export function preloadAssets(scene: Phaser.Scene) {
   for (const k of ['hud-moeda', 'hud-energia', 'hud-estrela']) scene.load.image(k, `${base}hud/${k}.png`);
   for (const k of ['tile-caixa', 'tile-embalagem']) scene.load.image(k, `${base}tabuleiro/${k}.png`);
   for (const k of ['cena-clinica-antes', 'cena-clinica-depois']) scene.load.image(k, `${base}cenario/${k}.png`);
-  scene.load.image('vet-veterinaria', `${base}personagens/vet-veterinaria.png`);
+  for (const k of ['fabrine', 'fabrine-rosto']) scene.load.image(k, `${base}personagens/${k}.png`);
   for (const k of ['brilho', 'faisca', 'raios', 'fumaca']) scene.load.image(k, `${base}efeitos/${k}.png`);
 }
 
 /** Texto grosso branco com contorno colorido (padrão dos jogos casuais). */
-export function outlinedText(scene: Phaser.Scene, x: number, y: number, text: string, size: number, color = '#ffffff', stroke = '#6b3f22') {
+export function outlinedText(scene: Phaser.Scene, x: number, y: number, text: string, size: number, color = '#ffffff', stroke: string = TXT.contorno) {
   return scene.add
     .text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: 'bold' })
     .setOrigin(0.5)
@@ -39,11 +40,11 @@ export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: n
   return g;
 }
 
-/** Pílula creme do HUD (o ícone redondo fica por cima, à esquerda). */
+/** Pílula clara do HUD (o ícone redondo fica por cima, à esquerda). */
 export function hudPill(scene: Phaser.Scene, x: number, y: number, w: number) {
   const g = scene.add.graphics();
   g.fillStyle(0x000000, 0.15).fillRoundedRect(x, y - 20 + 4, w, 42, 21);
-  g.fillStyle(0xe8cdb4, 1).fillRoundedRect(x, y - 20 + 2, w, 42, 21);
-  g.fillStyle(0xfffaf3, 1).fillRoundedRect(x, y - 20, w, 40, 20);
+  g.fillStyle(COR.lavandaBorda, 1).fillRoundedRect(x, y - 20 + 2, w, 42, 21);
+  g.fillStyle(COR.fundo, 1).fillRoundedRect(x, y - 20, w, 40, 20);
   return g;
 }

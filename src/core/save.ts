@@ -1,5 +1,6 @@
 import { Game, SAVE_VERSION } from './Game';
 import type { SaveData } from './types';
+import { RETIRED_PATIENTS } from '../data/patients';
 
 const KEY = 'clinica-vet-save';
 
@@ -47,10 +48,15 @@ export function importSave(code: string): SaveData | undefined {
 }
 
 /** Atualiza saves antigos quando o formato mudar. Cada versão nova ganha um passo aqui. */
-function migrate(data: any): SaveData | undefined {
+export function migrate(data: any): SaveData | undefined {
   if (!data || typeof data.version !== 'number') return undefined;
   if (data.version > SAVE_VERSION) return undefined;
   const fresh = Game.newState();
   // v1 -> v2: casas bloqueadas e itens embalados. Saves antigos seguem sem itens embalados.
-  return { ...fresh, ...data, version: SAVE_VERSION };
+  const out: SaveData = { ...fresh, ...data, version: SAVE_VERSION };
+  // v2 -> v3: papagaio e tartaruga deram lugar ao salsicha e ao yorkshire.
+  if (data.version < 3 && Array.isArray(out.orders)) {
+    out.orders = out.orders.map((o) => (RETIRED_PATIENTS[o.patientId] ? { ...o, patientId: RETIRED_PATIENTS[o.patientId] } : o));
+  }
+  return out;
 }

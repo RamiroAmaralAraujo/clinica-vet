@@ -5,7 +5,8 @@ from PIL import Image
 RAIZ = os.path.join(os.path.dirname(__file__), '..', '..')
 ORIGEM = os.path.join(RAIZ, 'arte', 'renders')
 DESTINO = os.path.join(RAIZ, 'public', 'assets')
-TAMANHOS = {'itens': 192, 'geradores': 192, 'tabuleiro': 192, 'hud': 96, 'pets': 256, 'personagens': 384, 'cenario': 900}
+TAMANHOS = {'itens': 192, 'geradores': 192, 'tabuleiro': 192, 'hud': 96, 'pets': 256, 'personagens': 640, 'cenario': 900}
+ESPECIAIS = {'fabrine-rosto.png': 192}  # o rosto aparece pequeno, na barra de informações
 
 for pasta, tam in TAMANHOS.items():
     os.makedirs(os.path.join(DESTINO, pasta), exist_ok=True)
@@ -13,6 +14,7 @@ for pasta, tam in TAMANHOS.items():
         if not nome.endswith('.png'):
             continue
         im = Image.open(os.path.join(ORIGEM, pasta, nome)).convert('RGBA')
-        im.thumbnail((tam, tam), Image.LANCZOS)
+        t = ESPECIAIS.get(nome, tam)
+        im.thumbnail((t, t), Image.LANCZOS)
         im.save(os.path.join(DESTINO, pasta, nome), optimize=True)
 print('ok')

@@ -6,8 +6,8 @@ Todos os modelos do jogo são construídos por código Python no Blender, a part
 | --- | --- |
 | `modelos/itens` | 24 itens das cadeias (curativos, remédios, pet shop), níveis 1 a 8 |
 | `modelos/geradores` | Armário de curativos, Farmácia, Prateleira do pet shop |
-| `modelos/pets` | Cachorro, gato, coelho, hamster, papagaio, tartaruga |
-| `modelos/personagens` | Veterinária |
+| `modelos/pets` | Vira-lata caramelo, gato, coelho, hamster, salsicha, yorkshire (com pelo) |
+| `modelos/personagens` | Fabrine (retrato até a cintura e close do rosto) |
 | `modelos/tabuleiro` | Caixa de papelão (casa bloqueada) e embalagem plástica (item embalado) |
 | `modelos/hud` | Moeda, energia, estrela |
 | `modelos/cenario` | Fachada isométrica da clínica, antes e depois da reforma |
@@ -26,5 +26,9 @@ python ../scripts/otimizar.py            # copia os renders para public/assets n
 ```
 
 - `lib.py`: câmera ortográfica 3/4, luzes (principal quente, preenchimento frio, contraluz), materiais e ferramentas de modelagem.
-- `itens.py`: os 24 itens. `extras.py`: geradores, pets, veterinária, peças do tabuleiro, ícones e cenário.
+- `itens.py`: os 24 itens. `extras.py`: geradores, peças do tabuleiro, ícones e cenário.
+- `fabrine.py`: a personagem principal. Cabeça esculpida a partir de uma esfera, olhos de animação, boca "colada" no rosto, cabelo em mechas largas com degradê (raiz escura, pontas mel), pijama vinho com decote desenhado no material.
+- `pets.py`: os pacientes. Cada parte do corpo é um objeto com sua cor e o pelo (partículas de cabelo) nasce dela; `pelo()` controla comprimento, quantidade e caimento.
+- Ferramentas orgânicas em `lib.py`: `mecha()` (tubo com largura variável ao longo de uma curva, para cabelo, orelhas, braços e caudas), `torno()` (sólido de revolução para troncos e pescoços) e `colar()` (gruda peças finas na superfície).
+- O pelo deixa o render mais lento (30 a 60 s por pet no processador).
 - Renders originais (512 px) ficam em `arte/renders/`.

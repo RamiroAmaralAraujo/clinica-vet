@@ -1,6 +1,6 @@
 // Service worker simples: guarda os arquivos do jogo para funcionar offline.
 // Troque a versão a cada publicação para o iPhone baixar a versão nova.
-const CACHE = 'clinica-vet-v4';
+const CACHE = 'clinica-vet-v5';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
