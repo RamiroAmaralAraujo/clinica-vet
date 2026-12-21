@@ -5,7 +5,7 @@ from PIL import Image
 RAIZ = os.path.join(os.path.dirname(__file__), '..', '..')
 ORIGEM = os.path.join(RAIZ, 'arte', 'renders')
 DESTINO = os.path.join(RAIZ, 'public', 'assets')
-TAMANHOS = {'itens': 192, 'geradores': 192, 'tabuleiro': 192, 'hud': 96, 'pets': 256, 'personagens': 640, 'cenario': 900}
+TAMANHOS = {'itens': 192, 'geradores': 192, 'tabuleiro': 192, 'hud': 96, 'pets': 256, 'personagens': 800, 'cenario': 900}
 ESPECIAIS = {'fabrine-rosto.png': 192}  # o rosto aparece pequeno, na barra de informações
 
 for pasta, tam in TAMANHOS.items():

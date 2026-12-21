@@ -497,10 +497,11 @@ export class BoardScene extends Phaser.Scene {
     const nameTag = outlinedText(this, -bubbleW / 2 + 110, -bubbleH / 2, 'Fabrine', 30, '#ffffff', TXT.roxoEscuro);
     msg.setY(12);
     bubble.add([bg, msg, nameTag]);
-    const portrait = this.add.image(-300, H - 110, 'fabrine').setOrigin(0.5, 1).setDisplaySize(640, 640);
+    const portrait = this.add.image(-300, H - 110, 'fabrine').setOrigin(0.5, 1);
+    portrait.setScale(720 / portrait.height); // ilustração em pé (retrato até a cintura)
     const tap = outlinedText(this, W - 170, by + bubbleH / 2 + 50, 'Toque para continuar', 24, '#ffffff', TXT.contorno).setAlpha(0);
     layer.add([dim, portrait, bubble, tap]);
-    this.tweens.add({ targets: portrait, x: 250, duration: 450, ease: 'Back.Out' });
+    this.tweens.add({ targets: portrait, x: 240, duration: 450, ease: 'Back.Out' });
     this.tweens.add({ targets: portrait, scaleY: portrait.scaleY * 1.015, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 450 });
     bubble.setScale(0);
     this.tweens.add({ targets: bubble, scale: 1, duration: 320, delay: 250, ease: 'Back.Out' });

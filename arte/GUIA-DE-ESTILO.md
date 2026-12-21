@@ -27,19 +27,21 @@ As cores ficam no código em `src/ui/paleta.ts`. Moedas continuam douradas e a e
 
 - Todos os modelos são **feitos por código** em `arte/blender/` (detalhes em `arte/blender/README.md`). Cada um vira um `.blend` editável e um PNG com fundo transparente.
 - `itens.py`: as 24 peças das 3 cadeias. `extras.py`: geradores, tabuleiro, cenário e ícones do HUD.
-- `fabrine.py`: a Fabrine. `pets.py`: os pacientes, com pelo de verdade (partículas de cabelo).
+- A Fabrine e os pacientes **não** são modelos 3D: são ilustrações no estilo de filme de animação, geradas no PC (veja abaixo).
 - Luz de estúdio: principal quente no alto à esquerda, preenchimento frio e contraluz. Câmera ortográfica em 3/4.
 
 ## Personagens e pets
+
+Ilustrações no estilo de filme de animação 3D, pintadas, como os personagens dos jogos casuais de merge: geradas no PC com o ComfyUI (`arte/ia/`). Cada personagem tem a descrição em `arte/ia/personagens.json`; a imagem escolhida fica em `arte/ia/escolhidas/` e `arte/ia/finalizar.py` recorta e prepara para o jogo.
 
 | Elemento | Regra |
 | --- | --- |
 | Proporção | Cabeça grande, corpo curto, formas macias e arredondadas. |
 | Olhos | Grandes, íris quase cobrindo a frente, dois brilhos brancos (um grande em cima, um pequeno embaixo). |
 | Expressão | Sempre simpática: sorriso aberto, bochechas rosadas. Cachorros com a linguinha de fora. |
-| Pelo | Curto e macio, com a ponta do fio um pouco mais clara (efeito pelúcia). Cada parte do corpo tem sua cor, e o pelo nasce dela. |
-| Cabelo (Fabrine) | Mechas largas e achatadas, liso e comprido, repartido de lado; raiz castanho-escura até o queixo e pontas cor de mel. |
-| Roupa (Fabrine) | Pijama cirúrgico vinho com decote em V e "Dra. Fabrine" bordado; estetoscópio roxo; pulseira dourada. |
+| Pelo | Macio e fofo, com brilho suave. |
+| Cabelo (Fabrine) | Liso e comprido, repartido de lado; raiz castanho-escura e pontas cor de mel. |
+| Roupa (Fabrine) | Pijama cirúrgico vinho com decote em V, estetoscópio e brincos dourados. |
 | Acessórios dos pets | Coleiras e laços nas cores da marca (roxo ou ciano). |
 
 Pacientes atuais: vira-lata caramelo, gato cinza e branco, coelho, hamster, salsicha e yorkshire. Os nomes vêm dos pacientes da FisioVet.
