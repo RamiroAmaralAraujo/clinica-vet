@@ -23,7 +23,7 @@ import type { Game } from '../core/Game';
 import { writeSave } from '../core/save';
 import { COLUNAS, ELOGIOS, FASES, FERRAMENTAS, LINHAS, MAIS_JOGADAS, NOVELO, PECAS, REFORCOS, moedasDaFase, type FerramentaId } from '../data/combina';
 import { PATIENTS, PET_NAMES } from '../data/patients';
-import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel } from '../ui/kit';
+import { FONT, button, closeButton, goTo, ribbon, hudPill, iconButton, outlinedText, panel } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
 
 const W = 720;
@@ -1684,63 +1684,20 @@ export class CombinaScene extends Phaser.Scene {
     g.fillStyle(0xffffff, 0.6).fillRoundedRect(-larg / 2 + 30, -h / 2 + 20, larg - 60, 8, 4);
     c.add(g);
     if (titulo) c.add(this.fita(titulo, -h / 2 + 4));
-    if (aoFechar) c.add(this.botaoFechar(larg / 2 - 18, -h / 2 + 18, aoFechar));
+    if (aoFechar) c.add(closeButton(this, larg / 2 - 18, -h / 2 + 18, aoFechar));
     layer.add(c);
     c.setScale(0.6);
     this.tweens.add({ targets: c, scale: 1, duration: 320, ease: 'Back.Out' });
     return c;
   }
 
-  /** Fita ciano de título com as pontas dobradas para trás. */
+  /** Fita ciano de título (a mesma dos pop-ups da clínica). */
   private fita(texto: string, y: number) {
-    const f = this.add.container(0, y);
     const tam = texto.length > 14 ? 34 : 44;
     const larg = Math.max(340, Math.min(480, texto.length * tam * 0.62 + 90));
-    const alt = 78;
-    const g = this.add.graphics();
-    // pontas de trás (mais escuras) com o corte em "V"
-    for (const lado of [-1, 1]) {
-      const x0 = lado * (larg / 2 - 10);
-      const x1 = lado * (larg / 2 + 54);
-      g.fillStyle(COR.cianoEscuro, 1);
-      g.fillPoints(
-        [
-          new Phaser.Math.Vector2(x0, -alt / 2 + 16),
-          new Phaser.Math.Vector2(x1, -alt / 2 + 16),
-          new Phaser.Math.Vector2(x1 - lado * 22, 16 + 4),
-          new Phaser.Math.Vector2(x1, alt / 2 + 16),
-          new Phaser.Math.Vector2(x0, alt / 2 + 16),
-        ],
-        true,
-      );
-      // dobra: triângulo escuro entre a ponta e a faixa da frente
-      g.fillStyle(0x16606f, 1).fillTriangle(lado * (larg / 2), alt / 2, lado * (larg / 2 - 22), alt / 2, lado * (larg / 2 - 22), alt / 2 + 16);
-    }
-    g.fillStyle(0x000000, 0.18).fillRoundedRect(-larg / 2, -alt / 2 + 6, larg, alt, 14);
-    g.fillStyle(COR.ciano, 1).fillRoundedRect(-larg / 2, -alt / 2, larg, alt, 14);
-    g.fillStyle(0xffffff, 0.3).fillRoundedRect(-larg / 2 + 14, -alt / 2 + 8, larg - 28, 10, 5);
-    f.add([g, outlinedText(this, 0, 2, texto, tam, '#ffffff', TXT.cianoEscuro)]);
+    const f = this.add.container(0, y);
+    f.add([ribbon(this, larg, 78, COR.ciano, COR.cianoEscuro), outlinedText(this, 0, 2, texto, tam, '#ffffff', TXT.cianoEscuro)]);
     return f;
-  }
-
-  /** X vermelho redondo para fechar o cartão. */
-  private botaoFechar(x: number, y: number, aoFechar: () => void) {
-    const b = this.add.container(x, y);
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.2).fillCircle(0, 5, 32);
-    g.fillStyle(0xb3203a, 1).fillCircle(0, 3, 32);
-    g.fillStyle(0xff4d6d, 1).fillCircle(0, 0, 30);
-    g.fillStyle(0xffffff, 0.3).fillEllipse(0, -14, 36, 12);
-    g.lineStyle(8, 0xffffff, 1);
-    g.lineBetween(-11, -11, 11, 11);
-    g.lineBetween(11, -11, -11, 11);
-    b.add(g);
-    b.setSize(72, 72).setInteractive({ useHandCursor: true });
-    b.on('pointerup', () => {
-      this.tweens.add({ targets: b, scale: 0.85, duration: 70, yoyo: true });
-      aoFechar();
-    });
-    return b;
   }
 
   private linhaObjetivos(c: Phaser.GameObjects.Container, y: number, falta: boolean) {
