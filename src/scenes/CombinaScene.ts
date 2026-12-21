@@ -1352,7 +1352,7 @@ export class CombinaScene extends Phaser.Scene {
     const pac = PATIENTS.find((p) => p.id === def.paciente) ?? PATIENTS[0];
     const nome = PET_NAMES[(def.numero - 1) % PET_NAMES.length];
     const layer = this.camada();
-    const c = this.cartao(layer, 640, 860);
+    const c = this.cartao(layer, 640, 900);
     const titulo = outlinedText(this, 0, -300, `Fase ${def.numero}`, 60, '#ffffff', TXT.roxoEscuro);
     const melhor = this.g.state.combina.estrelas[def.numero - 1] ?? 0;
     const estrelas = [0, 1, 2].map((k) =>
@@ -1413,7 +1413,7 @@ export class CombinaScene extends Phaser.Scene {
       c.add(b);
     });
     c.add(
-      button(this, 0, 380, 300, 84, 'Jogar', COR.verde, COR.verdeEscuro, () => {
+      button(this, 0, 402, 300, 84, 'Jogar', COR.verde, COR.verdeEscuro, () => {
         this.tweens.add({
           targets: layer,
           alpha: 0,
