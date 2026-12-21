@@ -477,10 +477,12 @@ export class BoardScene extends Phaser.Scene {
     this.tweens.add({ targets: item, scale: (size / item.width), duration: 500, ease: 'Back.Out' });
     this.tweens.add({ targets: item, y: 548, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 500 });
     // título com letras pulando uma a uma
-    const letters = [...title];
-    const spacing = 34;
-    letters.forEach((ch, k) => {
-      const t = outlinedText(this, W / 2 + (k - (letters.length - 1) / 2) * spacing, 300, ch, 56, '#ffe14d', '#b5451b').setScale(0);
+    const letters = [...title].map((ch) => outlinedText(this, 0, 300, ch, 56, '#ffe14d', '#b5451b'));
+    const widths = letters.map((t) => (t.text === ' ' ? 18 : t.width - 8));
+    let cx = W / 2 - widths.reduce((a, b) => a + b, 0) / 2;
+    letters.forEach((t, k) => {
+      t.setX(cx + widths[k] / 2).setScale(0);
+      cx += widths[k];
       layer.add(t);
       this.tweens.add({ targets: t, scale: 1, duration: 260, delay: 150 + k * 45, ease: 'Back.Out' });
     });
