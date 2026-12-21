@@ -21,6 +21,7 @@ export function preloadAssets(scene: Phaser.Scene) {
   for (const k of ['fabrine', 'fabrine-rosto']) scene.load.image(k, `${base}personagens/${k}.png`);
   for (const k of ['brilho', 'faisca', 'raios', 'fumaca']) scene.load.image(k, `${base}efeitos/${k}.png`);
   for (const k of [...PECAS.map((p) => p.sprite), NOVELO.sprite]) scene.load.image(k, `${base}combina/${k}.png`);
+  for (const k of ['mascote-parado', 'mascote-feliz']) scene.load.spritesheet(k, `${base}mascote/${k}.png`, { frameWidth: 256, frameHeight: 256 });
   for (const k of ['icone-clinica', 'icone-combina']) scene.load.image(k, `${base}menu/${k}.png`);
 }
 

@@ -95,6 +95,8 @@ export class MenuScene extends Phaser.Scene {
     balao.add([bg, fala]).setScale(0);
     this.tweens.add({ targets: balao, scale: 1, duration: 320, delay: 550, ease: 'Back.Out' });
 
+    this.mascote();
+
     // cartões dos minigames (2 colunas)
     const combina = s.combina;
     const estrelas = combina.estrelas.reduce((a, b) => a + b, 0);
@@ -118,6 +120,22 @@ export class MenuScene extends Phaser.Scene {
       const y = 660 + Math.floor(k / 2) * (ch + 26);
       this.cartao(c, x, y, cw, ch, k);
     });
+  }
+
+  /** Mascote da clínica (salsicha na bola, animado no Blender). Tocar nele faz ele comemorar. */
+  private mascote() {
+    if (!this.anims.exists('mascote-parado')) {
+      this.anims.create({ key: 'mascote-parado', frames: this.anims.generateFrameNumbers('mascote-parado', {}), frameRate: 16, repeat: -1 });
+      this.anims.create({ key: 'mascote-feliz', frames: this.anims.generateFrameNumbers('mascote-feliz', {}), frameRate: 16 });
+    }
+    const m = this.add.sprite(610, 545, 'mascote-parado').setDisplaySize(230, 230).play('mascote-parado');
+    m.setInteractive({ useHandCursor: true });
+    m.on('pointerup', () => {
+      if (m.anims.currentAnim?.key === 'mascote-feliz') return;
+      m.play('mascote-feliz').once('animationcomplete', () => m.play('mascote-parado'));
+    });
+    // de vez em quando ele comemora sozinho
+    this.time.addEvent({ delay: 6000, loop: true, callback: () => m.anims.currentAnim?.key === 'mascote-parado' && m.emit('pointerup') });
   }
 
   private cartao(c: Cartao, x: number, y: number, w: number, h: number, k: number) {
