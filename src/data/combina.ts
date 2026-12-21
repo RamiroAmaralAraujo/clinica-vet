@@ -67,6 +67,14 @@ const M = {
   portais: ['...xx...', '...xx...', '...xx...', '........', '........', '........', '........', '........'],
   lamaCaixas: ['........', '........', '..c..c..', '.l....l.', '..c..c..', '........', '...ll...', '........'],
   ilhas: ['...xx...', '...xx...', '.gg..gg.', 'xgg..ggx', 'xgg..ggx', '.gg..gg.', '...xx...', '...xx...'],
+  lamaRelogio: ['........', '...t....', '........', '........', '........', '........', 'l......l', 'l......l'],
+  diamante: ['x......x', '........', '..gggg..', '.gggggg.', '.gggggg.', '..gggg..', '........', 'x......x'],
+  esteiraCaixas: ['........', '.C.CC.C.', '........', '>>>>>>>v', '^<<<<<<<', '........', '.C.CC.C.', '........'],
+  portaisGelatina: ['...xx...', '...xx...', '...xx...', '........', '........', 'gggggggg', 'gggggggg', '........'],
+  relogioCaixas: ['........', '........', '........', 'CC.cc.CC', '........', '........', '........', '........'],
+  geloLama: ['........', 'iiiiiiii', '........', '........', '........', '........', '...ll...', '........'],
+  esteiraRemedios: ['..r..r..', '........', '........', '........', '>>>>>>>v', '^<<<<<<<', '........', '........'],
+  grandeFesta: ['x.g..g.x', '..gggg..', 'c.#..#.c', 'cl....lc', 'cl....lc', 'c.#..#.c', '..gggg..', 'x.g..g.x'],
 };
 const n = (m: string[]) => contarMapa(m);
 
@@ -101,6 +109,25 @@ export const FASES: FaseDef[] = [
   },
   { numero: 19, jogadas: 28, cores: 5, objetivos: [{ tipo: 'lama', qtd: n(M.lamaCaixas).lama }, { tipo: 'caixas', qtd: n(M.lamaCaixas).caixas }], estrelas: [4000, 7000, 10000], paciente: 'gato', mapa: M.lamaCaixas },
   { numero: 20, jogadas: 0, tempo: 100, cores: 5, objetivos: [{ tipo: 'gelatina', qtd: n(M.ilhas).gelatina }], estrelas: [5000, 8000, 11000], paciente: 'coelho', mapa: M.ilhas },
+  { numero: 21, jogadas: 30, cores: 5, objetivos: [{ tipo: 'lama', qtd: n(M.lamaRelogio).lama }], estrelas: [8000, 16000, 24000], paciente: 'hamster', mapa: M.lamaRelogio, relogio: { jogadas: 18 } },
+  { numero: 22, jogadas: 24, cores: 5, objetivos: [{ tipo: 'gelatina', qtd: n(M.diamante).gelatina }], estrelas: [7000, 13000, 19000], paciente: 'salsicha', mapa: M.diamante },
+  { numero: 23, jogadas: 22, cores: 5, objetivos: [{ tipo: 'caixas', qtd: n(M.esteiraCaixas).caixas }], estrelas: [6000, 11000, 16000], paciente: 'yorkshire', mapa: M.esteiraCaixas },
+  { numero: 24, jogadas: 0, tempo: 75, cores: 5, objetivos: [{ tipo: 'coletar', cor: 1, qtd: 40 }], estrelas: [9000, 17000, 25000], paciente: 'gato' },
+  {
+    numero: 25,
+    jogadas: 25,
+    cores: 5,
+    objetivos: [{ tipo: 'gelatina', qtd: n(M.portaisGelatina).gelatina }],
+    estrelas: [9000, 16000, 24000],
+    paciente: 'coelho',
+    mapa: M.portaisGelatina,
+    portais: [{ de: { r: 7, c: 2 }, para: { r: 3, c: 3 } }, { de: { r: 7, c: 5 }, para: { r: 3, c: 4 } }],
+  },
+  { numero: 26, jogadas: 26, cores: 5, objetivos: [{ tipo: 'caixas', qtd: n(M.relogioCaixas).caixas }], estrelas: [6000, 12000, 18000], paciente: 'cao', mapa: M.relogioCaixas, relogio: { jogadas: 10, chance: 0.03, max: 2 } },
+  { numero: 27, jogadas: 30, cores: 5, objetivos: [{ tipo: 'travas', qtd: n(M.geloLama).travas }, { tipo: 'lama', qtd: n(M.geloLama).lama }], estrelas: [9000, 17000, 25000], paciente: 'hamster', mapa: M.geloLama },
+  { numero: 28, jogadas: 0, tempo: 65, cores: 5, objetivos: [{ tipo: 'gelatina', qtd: n(M.gelatinaCentro).gelatina }], estrelas: [6000, 11000, 16000], paciente: 'salsicha', mapa: M.gelatinaCentro },
+  { numero: 29, jogadas: 30, cores: 5, objetivos: [{ tipo: 'remedios', qtd: 2 }], estrelas: [15000, 30000, 45000], paciente: 'yorkshire', mapa: M.esteiraRemedios, remedios: 2 },
+  { numero: 30, jogadas: 34, cores: 5, objetivos: [{ tipo: 'gelatina', qtd: n(M.grandeFesta).gelatina }, { tipo: 'caixas', qtd: n(M.grandeFesta).caixas }, { tipo: 'lama', qtd: n(M.grandeFesta).lama }], estrelas: [12000, 22000, 32000], paciente: 'gato', mapa: M.grandeFesta },
 ];
 
 /** Moedas ganhas ao vencer uma fase (vão para a mesma carteira da clínica). */

@@ -51,7 +51,7 @@ Legenda: [x] já existe · [ ] a fazer · ⭐ entre as 10 propostas para começa
 - [x] 13. Fases com tempo em vez de jogadas
 - [x] 14. Esteira e portais (peças entram por um lado e saem por outro)
 - [x] 15. Tabuleiros com formatos diferentes (buracos, colunas separadas)
-- [ ] 16. Mapa de fases com caminho e estrelas
+- [x] 16. Mapa de fases com caminho e estrelas
 - [ ] 17. Vidas (tentativas) que recarregam com o tempo
 - [x] 18. Peça com contagem regressiva (bomba-relógio)
 
