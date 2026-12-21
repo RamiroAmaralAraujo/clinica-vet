@@ -10,6 +10,7 @@ Todos os modelos do jogo são construídos por código Python no Blender, a part
 | `modelos/hud` | Moeda, energia, estrela |
 | `modelos/cenario` | Fachada isométrica da clínica, antes e depois da reforma |
 | `modelos/combina` | Peças do minigame Combina Pet: ossinho, peixinho, patinha, cenoura, coração, folhinha e o novelo arco-íris |
+| `modelos/mascote` | Mascote da clínica (salsicha na bola de fisioterapia) com as animações "parado" e "feliz" |
 
 ## Abrir
 
@@ -27,6 +28,7 @@ python ../scripts/otimizar.py            # copia os renders para public/assets n
 - `lib.py`: câmera ortográfica 3/4, luzes (principal quente, preenchimento frio, contraluz), materiais e ferramentas de modelagem.
 - `itens.py`: os 24 itens. `extras.py`: geradores, peças do tabuleiro, ícones e cenário.
 - `combina.py`: as peças do Combina Pet, em cores bem diferentes entre si para dar para reconhecer de relance. O coração é feito com metaballs (bolhas que se fundem) para sair liso e redondinho.
+- `mascote.py`: o mascote animado. Gera os quadros em `arte/renders/mascote/quadros/`; depois `python ../scripts/mascote_folhas.py` monta as folhas do jogo em `public/assets/mascote/` e as prévias em GIF.
 - Os ícones do menu (`arte/renders/menu/`) são montados por `arte/scripts/icones_minigames.py` a partir dos renders.
 - A Fabrine e os pacientes do jogo agora são ilustrações geradas no PC (veja `arte/ia/README.md`). `fabrine.py` e `pets.py` ficam como a versão 3D anterior, para consulta; não entram no `gerar.py`.
 - `fabrine.py`: a personagem principal (versão 3D). Cabeça esculpida a partir de uma esfera, olhos de animação, boca "colada" no rosto, cabelo em mechas largas com degradê (raiz escura, pontas mel), pijama vinho com decote desenhado no material.

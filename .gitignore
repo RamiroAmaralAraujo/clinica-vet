@@ -7,3 +7,6 @@ __pycache__
 
 # ilustrações geradas no PC (originais e recortes ficam fora do git)
 arte/ia/saida/
+
+# quadros soltos do mascote (o jogo usa as folhas montadas em public/assets/mascote)
+arte/renders/mascote/quadros/
