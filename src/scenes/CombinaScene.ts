@@ -1669,13 +1669,78 @@ export class CombinaScene extends Phaser.Scene {
     return layer;
   }
 
-  private cartao(layer: Phaser.GameObjects.Container, y: number, h: number) {
+  /**
+   * Cartão dos pop-ups no desenho novo: creme com moldura roxa, fita ciano de título com as pontas dobradas
+   * e, se houver onde voltar, um X vermelho no canto.
+   */
+  private cartao(layer: Phaser.GameObjects.Container, y: number, h: number, titulo?: string, aoFechar?: () => void) {
     const c = this.add.container(W / 2, y);
-    c.add(panel(this, -300, -h / 2, 600, h, COR.fundo, COR.lavandaBorda, 36));
+    const larg = 600;
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.22).fillRoundedRect(-larg / 2, -h / 2 + 12, larg, h, 40);
+    g.fillStyle(COR.roxoEscuro, 1).fillRoundedRect(-larg / 2, -h / 2 + 5, larg, h, 40);
+    g.fillStyle(COR.roxo, 1).fillRoundedRect(-larg / 2, -h / 2, larg, h, 40);
+    g.fillStyle(0xfff8ec, 1).fillRoundedRect(-larg / 2 + 12, -h / 2 + 12, larg - 24, h - 24, 30);
+    g.fillStyle(0xffffff, 0.6).fillRoundedRect(-larg / 2 + 30, -h / 2 + 20, larg - 60, 8, 4);
+    c.add(g);
+    if (titulo) c.add(this.fita(titulo, -h / 2 + 4));
+    if (aoFechar) c.add(this.botaoFechar(larg / 2 - 18, -h / 2 + 18, aoFechar));
     layer.add(c);
     c.setScale(0.6);
     this.tweens.add({ targets: c, scale: 1, duration: 320, ease: 'Back.Out' });
     return c;
+  }
+
+  /** Fita ciano de título com as pontas dobradas para trás. */
+  private fita(texto: string, y: number) {
+    const f = this.add.container(0, y);
+    const tam = texto.length > 14 ? 34 : 44;
+    const larg = Math.max(340, Math.min(480, texto.length * tam * 0.62 + 90));
+    const alt = 78;
+    const g = this.add.graphics();
+    // pontas de trás (mais escuras) com o corte em "V"
+    for (const lado of [-1, 1]) {
+      const x0 = lado * (larg / 2 - 10);
+      const x1 = lado * (larg / 2 + 54);
+      g.fillStyle(COR.cianoEscuro, 1);
+      g.fillPoints(
+        [
+          new Phaser.Math.Vector2(x0, -alt / 2 + 16),
+          new Phaser.Math.Vector2(x1, -alt / 2 + 16),
+          new Phaser.Math.Vector2(x1 - lado * 22, 16 + 4),
+          new Phaser.Math.Vector2(x1, alt / 2 + 16),
+          new Phaser.Math.Vector2(x0, alt / 2 + 16),
+        ],
+        true,
+      );
+      // dobra: triângulo escuro entre a ponta e a faixa da frente
+      g.fillStyle(0x16606f, 1).fillTriangle(lado * (larg / 2), alt / 2, lado * (larg / 2 - 22), alt / 2, lado * (larg / 2 - 22), alt / 2 + 16);
+    }
+    g.fillStyle(0x000000, 0.18).fillRoundedRect(-larg / 2, -alt / 2 + 6, larg, alt, 14);
+    g.fillStyle(COR.ciano, 1).fillRoundedRect(-larg / 2, -alt / 2, larg, alt, 14);
+    g.fillStyle(0xffffff, 0.3).fillRoundedRect(-larg / 2 + 14, -alt / 2 + 8, larg - 28, 10, 5);
+    f.add([g, outlinedText(this, 0, 2, texto, tam, '#ffffff', TXT.cianoEscuro)]);
+    return f;
+  }
+
+  /** X vermelho redondo para fechar o cartão. */
+  private botaoFechar(x: number, y: number, aoFechar: () => void) {
+    const b = this.add.container(x, y);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.2).fillCircle(0, 5, 32);
+    g.fillStyle(0xb3203a, 1).fillCircle(0, 3, 32);
+    g.fillStyle(0xff4d6d, 1).fillCircle(0, 0, 30);
+    g.fillStyle(0xffffff, 0.3).fillEllipse(0, -14, 36, 12);
+    g.lineStyle(8, 0xffffff, 1);
+    g.lineBetween(-11, -11, 11, 11);
+    g.lineBetween(11, -11, -11, 11);
+    b.add(g);
+    b.setSize(72, 72).setInteractive({ useHandCursor: true });
+    b.on('pointerup', () => {
+      this.tweens.add({ targets: b, scale: 0.85, duration: 70, yoyo: true });
+      aoFechar();
+    });
+    return b;
   }
 
   private linhaObjetivos(c: Phaser.GameObjects.Container, y: number, falta: boolean) {
@@ -1868,8 +1933,7 @@ export class CombinaScene extends Phaser.Scene {
     const pac = PATIENTS.find((p) => p.id === def.paciente) ?? PATIENTS[0];
     const nome = PET_NAMES[(def.numero - 1) % PET_NAMES.length];
     const layer = this.camada();
-    const c = this.cartao(layer, 640, 900);
-    const titulo = outlinedText(this, 0, -300, `Fase ${def.numero}`, 60, '#ffffff', TXT.roxoEscuro);
+    const c = this.cartao(layer, 640, 900, `Fase ${def.numero}`, () => goTo(this, 'combina', { mapa: true }));
     const melhor = this.g.state.combina.estrelas[def.numero - 1] ?? 0;
     const estrelas = [0, 1, 2].map((k) =>
       this.add.image((k - 1) * 70, -228 + (k === 1 ? -10 : 0), 'hud-estrela').setDisplaySize(64, 64).setTint(k < melhor ? 0xffffff : 0x9a8aa8),
@@ -1887,8 +1951,7 @@ export class CombinaScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     const obj = this.add.text(0, 78, 'Objetivo', { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5);
-    c.add([titulo, ...estrelas, pet, sub, obj]);
-    c.add(button(this, -210, -390, 140, 60, 'Mapa', COR.roxo, COR.roxoEscuro, () => goTo(this, 'combina', { mapa: true }), 24));
+    c.add([...estrelas, pet, sub, obj]);
     this.linhaObjetivos(c, 135, false);
     const jog = this.add.text(0, 196, `em ${def.jogadas} jogadas`, { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5);
     c.add(jog);
@@ -2077,9 +2140,7 @@ export class CombinaScene extends Phaser.Scene {
     const raios = this.add.image(W / 2, 470, 'raios').setDisplaySize(900, 900).setAlpha(0.8);
     layer.add(raios);
     this.tweens.add({ targets: raios, angle: 360, duration: 12000, repeat: -1 });
-    const c = this.cartao(layer, 680, 640);
-    const titulo = outlinedText(this, 0, -265, 'Muito bem!', 64, '#ffe14d', TXT.roxoEscuro);
-    c.add(titulo);
+    const c = this.cartao(layer, 680, 640, 'Muito bem!', () => goTo(this, 'combina', { mapa: true }));
     [0, 1, 2].forEach((k) => {
       const x = (k - 1) * 130;
       const y = -150 + (k === 1 ? -24 : 0);
@@ -2159,9 +2220,8 @@ export class CombinaScene extends Phaser.Scene {
     const tempo = this.fase.porTempo;
     this.dizer(estourou ? 'A bomba-relógio estourou! Vamos tentar de novo?' : 'Quase! Vamos tentar de novo?');
     const layer = this.camada();
-    const c = this.cartao(layer, 640, 640);
     const titulo = estourou ? 'A bomba estourou!' : tempo ? 'Acabou o tempo' : 'Acabaram as jogadas';
-    c.add(outlinedText(this, 0, -250, titulo, 46, '#ffffff', TXT.roxoEscuro));
+    const c = this.cartao(layer, 640, 640, titulo, () => goTo(this, 'combina', { mapa: true }));
     const pac = PATIENTS.find((p) => p.id === this.fase.def.paciente) ?? PATIENTS[0];
     c.add(this.add.image(0, -40, pac.sprite).setOrigin(0.5, 1).setDisplaySize(130, 130));
     c.add(this.add.text(0, 0, 'Faltou:', { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5));
