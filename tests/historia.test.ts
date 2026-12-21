@@ -246,3 +246,58 @@ describe('Livro de coleção e tarefas do dia', () => {
     expect(new Game(s, fixo, 0).unclaimedCollection()).toBe(1);
   });
 });
+
+describe('Ferramentas: tesoura e coringa', () => {
+  it('tesoura divide o item em dois do nível de baixo', () => {
+    const g = new Game(undefined, fixo, 0);
+    const [a, b] = g.emptyCells();
+    g.state.board[a] = { kind: 'tool', tool: 'tesoura' };
+    g.state.board[b] = { kind: 'item', chain: 'remedios', level: 4 };
+    expect(g.move(a, b)).toBe('split');
+    expect(g.state.board[a]).toEqual({ kind: 'item', chain: 'remedios', level: 3 });
+    expect(g.state.board[b]).toEqual({ kind: 'item', chain: 'remedios', level: 3 });
+  });
+
+  it('tesoura não corta item de nível 1 nem embalado', () => {
+    const g = new Game(undefined, fixo, 0);
+    const [a, b] = g.emptyCells();
+    g.state.board[a] = { kind: 'tool', tool: 'tesoura' };
+    g.state.board[b] = { kind: 'item', chain: 'remedios', level: 1 };
+    expect(g.move(a, b)).toBe('invalid');
+    const emb = g.state.board.findIndex((c) => c?.kind === 'item' && c.wrapped);
+    expect(g.move(a, emb)).toBe('invalid');
+    expect(g.state.board[a]).toEqual({ kind: 'tool', tool: 'tesoura' });
+  });
+
+  it('coringa junta com qualquer item e conta como descoberta', () => {
+    const g = new Game(undefined, fixo, 0);
+    const [a, b] = g.emptyCells();
+    g.state.board[a] = { kind: 'tool', tool: 'coringa' };
+    g.state.board[b] = { kind: 'item', chain: 'petshop', level: 5 };
+    expect(g.move(a, b)).toBe('wild');
+    expect(g.state.board[a]).toBeNull();
+    expect(g.state.board[b]).toEqual({ kind: 'item', chain: 'petshop', level: 6 });
+    expect(g.state.discovered).toContain('petshop:6');
+  });
+
+  it('ferramenta move para casa vazia, não vai para a maleta e não é vendida', () => {
+    const g = new Game(undefined, fixo, 0);
+    const [a, b] = g.emptyCells();
+    g.state.board[a] = { kind: 'tool', tool: 'coringa' };
+    expect(g.move(a, b)).toBe('moved');
+    expect(g.storeItem(b)).toBe(false);
+    expect(g.sell(b)).toBe(0);
+  });
+
+  it('subir para nível ímpar dá tesoura; dia completo dá coringa', () => {
+    const g = new Game(undefined, fixo, 0);
+    g.state.level = 2;
+    g.addXp(g.xpToNext());
+    expect(g.state.level).toBe(3);
+    expect(g.state.board.some((c) => c?.kind === 'tool' && c.tool === 'tesoura')).toBe(true);
+    const dia = new Date(2026, 0, 10, 9).getTime();
+    g.state.diarias = { dia: '2026-01-10', feito: { pedidos: 5, juncoes: 20, geradores: 30 }, resgatadas: ['pedidos', 'juncoes', 'geradores'] };
+    expect(g.claimDayBonus(dia)).toBe(true);
+    expect(g.state.board.some((c) => c?.kind === 'tool' && c.tool === 'coringa')).toBe(true);
+  });
+});

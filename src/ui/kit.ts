@@ -15,6 +15,7 @@ export function preloadAssets(scene: Phaser.Scene) {
   for (const chain of Object.keys(CHAINS) as ChainId[]) {
     for (let lv = 1; lv <= MAX_LEVEL; lv++) scene.load.image(itemSprite(chain, lv), `${base}itens/${itemSprite(chain, lv)}.png`);
   }
+  for (const k of ['item-tesoura', 'item-coringa']) scene.load.image(k, `${base}itens/${k}.png`);
   for (const g of GENERATORS) scene.load.image(g.sprite, `${base}geradores/${g.sprite}.png`);
   for (const p of PATIENTS) scene.load.image(p.sprite, `${base}pets/${p.sprite}.png`);
   for (const k of ['hud-moeda', 'hud-energia', 'hud-estrela', 'hud-maleta', 'hud-martelo', 'hud-chave']) scene.load.image(k, `${base}hud/${k}.png`);

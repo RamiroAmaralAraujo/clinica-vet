@@ -9,7 +9,7 @@ import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
 import { CENAS, type CenaDef } from '../data/historia';
 import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../data/diarias';
 import { defaultRng, pick, randInt, type Rng } from './rng';
-import type { Cell, Order, OrderItem, SaveData } from './types';
+import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
 export const SAVE_VERSION = 6;
 
@@ -21,6 +21,7 @@ export type GameEvent =
   | { type: 'cellsUnlocked'; cells: number[] }
   | { type: 'bubbleSpawned'; index: number }
   | { type: 'chestPlaced'; index: number; chest: BauId }
+  | { type: 'toolPlaced'; index: number; tool: ToolId }
   | { type: 'orderExpired'; order: Order }
   | { type: 'renovated'; task: TarefaReforma }
   | { type: 'clinicBought' }
@@ -30,7 +31,7 @@ export type TapResult =
   | { ok: true; index: number }
   | { ok: false; reason: 'noEnergy' | 'boardFull' | 'notGenerator' };
 
-export type MoveResult = 'moved' | 'merged' | 'swapped' | 'unwrapped' | 'invalid';
+export type MoveResult = 'moved' | 'merged' | 'swapped' | 'unwrapped' | 'split' | 'wild' | 'invalid';
 
 export type ChestTap =
   | { kind: 'started'; seconds: number } // começou a destrancar
@@ -230,6 +231,7 @@ export class Game {
       b[from] = null;
       return 'moved';
     }
+    if (a.kind === 'tool' && c.kind === 'item' && !c.wrapped) return this.useTool(from, to, now);
     if (
       a.kind === 'item' &&
       c.kind === 'item' &&
@@ -250,6 +252,35 @@ export class Game {
     b[to] = a;
     b[from] = c;
     return 'swapped';
+  }
+
+  /** Usa a ferramenta em `from` no item em `to`. */
+  private useTool(from: number, to: number, now: number): MoveResult {
+    const b = this.state.board;
+    const t = b[from];
+    const it = b[to];
+    if (t?.kind !== 'tool' || it?.kind !== 'item' || it.wrapped) return 'invalid';
+    if (t.tool === 'coringa') {
+      // o coringa vira uma cópia do item e os dois se juntam na hora
+      if (it.level >= MAX_LEVEL) return 'invalid';
+      b[from] = null;
+      b[to] = { kind: 'item', chain: it.chain, level: it.level + 1, bubbleUntil: it.bubbleUntil };
+      if (!it.bubbleUntil) delete (b[to] as { bubbleUntil?: number }).bubbleUntil;
+      this.discover(it.chain, it.level + 1);
+      this.countDaily('juncoes', now);
+      return 'wild';
+    }
+    // tesoura: o item vira dois do nível de baixo (o segundo vai para onde estava a tesoura)
+    if (it.level <= 1 || it.bubbleUntil) return 'invalid';
+    b[to] = { kind: 'item', chain: it.chain, level: it.level - 1 };
+    b[from] = { kind: 'item', chain: it.chain, level: it.level - 1 };
+    return 'split';
+  }
+
+  /** Coloca uma ferramenta no tabuleiro (ou na fila, se não houver casa livre). */
+  giveTool(tool: ToolId) {
+    this.state.pendingCells.push({ kind: 'tool', tool });
+    this.placePending();
   }
 
   /** Vende um item por moedas. Geradores não podem ser vendidos. */
@@ -326,6 +357,7 @@ export class Game {
       const cell = this.state.pendingCells.shift()!;
       this.state.board[idx] = cell;
       if (cell?.kind === 'chest') this.emit({ type: 'chestPlaced', index: idx, chest: cell.chest });
+      if (cell?.kind === 'tool') this.emit({ type: 'toolPlaced', index: idx, tool: cell.tool });
     }
   }
 
@@ -685,6 +717,7 @@ export class Game {
     this.state.diarias.resgatadas.push('dia');
     this.state.coins += PREMIO_DIA_COMPLETO.moedas;
     this.state.energy += PREMIO_DIA_COMPLETO.energia;
+    this.giveTool('coringa');
     return true;
   }
 
@@ -740,6 +773,7 @@ export class Game {
       this.emit({ type: 'levelUp', level: this.state.level });
       this.ensureGeneratorsPlaced();
       this.giveChest('bau'); // presente de subida de nível
+      if (this.state.level % 2 === 1) this.giveTool('tesoura'); // níveis ímpares trazem uma tesoura
     }
   }
 }

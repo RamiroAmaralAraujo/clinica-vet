@@ -216,8 +216,10 @@ export class BoardScene extends Phaser.Scene {
     const sky = this.add.graphics();
     sky.fillGradientStyle(0xffd9a0, 0xffd9a0, 0xb48fe0, 0xb48fe0, 1).fillRect(0, 0, W, 340);
     this.bgLayer.add(sky);
+    // capítulos 1 e 2: rua do bairro; 3: a fachada em obra; 4: a recepção da clínica pronta
     if (cap <= 2 && this.textures.exists('fundo-bairro')) this.bgLayer.add(this.add.image(W / 2, H / 2, 'fundo-bairro').setDisplaySize(W, H));
-    if (cap >= 2) this.bgLayer.add(this.add.image(W / 2, 150, cap === 2 ? 'cena-clinica-venda' : this.clinicTexture()).setDisplaySize(700, 700));
+    if (cap === 4 && this.textures.exists('fundo-clinica-dentro')) this.bgLayer.add(this.add.image(W / 2, H / 2 - 60, 'fundo-clinica-dentro').setDisplaySize(W, H));
+    else if (cap >= 2) this.bgLayer.add(this.add.image(W / 2, 150, cap === 2 ? 'cena-clinica-venda' : this.clinicTexture()).setDisplaySize(700, 700));
     for (let i = 0; i < 3; i++) {
       const c = this.add.image(Phaser.Math.Between(0, W), 30 + i * 44, 'fumaca').setAlpha(0.55).setScale(1.3 - i * 0.3);
       this.bgLayer.add(c);
@@ -225,8 +227,8 @@ export class BoardScene extends Phaser.Scene {
     }
     // anoitecer roxo atrás dos pedidos e do tabuleiro: as peças claras saltam aos olhos
     const veu = this.add.graphics();
-    veu.fillGradientStyle(0x4a2d78, 0x4a2d78, 0x4a2d78, 0x4a2d78, 0, 0, 0.96, 0.96).fillRect(0, 96, W, 214);
-    veu.fillGradientStyle(0x4a2d78, 0x4a2d78, 0x2c1a4e, 0x2c1a4e, 0.96, 0.96, 1, 1).fillRect(0, 310, W, H - 310);
+    veu.fillGradientStyle(0x4a2d78, 0x4a2d78, 0x4a2d78, 0x4a2d78, 0, 0, 0.85, 0.85).fillRect(0, 96, W, 214);
+    veu.fillGradientStyle(0x4a2d78, 0x4a2d78, 0x2c1a4e, 0x2c1a4e, 0.85, 0.85, 1, 1).fillRect(0, 310, W, H - 310);
     this.bgLayer.add(veu);
   }
 
@@ -651,6 +653,16 @@ export class BoardScene extends Phaser.Scene {
       c.add([img, bolha]);
       c.setData('main', img);
       this.tweens.add({ targets: c, scaleX: 1.05, scaleY: 0.96, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      return c;
+    }
+    if (cell.kind === 'tool') {
+      // ferramenta: brilho dourado girando atrás
+      const glow = this.add.image(0, 0, 'brilho').setDisplaySize(CELL * 1.25, CELL * 1.25).setTint(0xffe27a).setAlpha(0.7);
+      c.add(glow);
+      this.tweens.add({ targets: glow, angle: 360, duration: 6000, repeat: -1 });
+      const timg = this.add.image(0, -2, `item-${cell.tool}`).setDisplaySize(ITEM_SIZE - 4, ITEM_SIZE - 4);
+      c.add(timg);
+      c.setData('main', timg);
       return c;
     }
     if (cell.kind === 'generator') {
@@ -1465,6 +1477,16 @@ export class BoardScene extends Phaser.Scene {
   /** Ao levantar um item, os iguais a ele pulsam: é com eles que dá para juntar. */
   private startDragHints(from: number) {
     const a = this.g.state.board[from];
+    if (a?.kind === 'tool') {
+      // ferramenta: pulsam os itens em que ela pode ser usada
+      this.g.state.board.forEach((c, i) => {
+        if (c?.kind !== 'item' || c.wrapped) return;
+        if (a.tool === 'tesoura' ? c.level <= 1 || c.bubbleUntil : c.level >= MAX_LEVEL) return;
+        const v = this.cellViews[i];
+        if (v) this.tweens.add({ targets: v, scale: 1.1, duration: 300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      });
+      return;
+    }
     if (a?.kind !== 'item' || a.level >= MAX_LEVEL) return;
     this.g.state.board.forEach((c, i) => {
       if (i === from || c?.kind !== 'item' || c.bubbleUntil || c.chain !== a.chain || c.level !== a.level) return;
@@ -1514,9 +1536,20 @@ export class BoardScene extends Phaser.Scene {
     }
     this.selected = to;
     this.renderAll();
-    if (to !== null && (result === 'merged' || result === 'unwrapped')) {
+    if (to !== null && (result === 'merged' || result === 'unwrapped' || result === 'wild')) {
       if (result === 'unwrapped') this.unwrapFx(to);
       this.mergeFx(to);
+      if (result === 'wild') floatText(this, this.cellXY(to).x, this.cellXY(to).y - 40, 'Coringa!', '#ffe14d');
+    } else if (to !== null && result === 'split') {
+      // tesoura: os dois pedaços pulam para as casas
+      for (const i of [to, d.from]) {
+        const v = this.cellViews[i];
+        if (!v) continue;
+        v.setScale(0.4);
+        this.tweens.add({ targets: v, scale: 1, duration: 380, ease: 'Back.Out' });
+        this.sparks.explode(8, this.cellXY(i).x, this.cellXY(i).y);
+      }
+      floatText(this, this.cellXY(to).x, this.cellXY(to).y - 40, 'Corte!', '#bff4ff');
     } else if (to !== null) {
       // item solto: quica de leve na casa nova
       const v = this.cellViews[to];
@@ -1695,6 +1728,14 @@ export class BoardScene extends Phaser.Scene {
       title = gen.name;
       hint = 'Toque para criar: ';
       name = CHAINS[gen.chain].name.toLowerCase();
+    } else if (cell?.kind === 'tool') {
+      if (cell.tool === 'tesoura') {
+        title = 'Tesoura';
+        hint = 'Arraste num item: vira dois do nível de baixo';
+      } else {
+        title = 'Coringa';
+        hint = 'Arraste num item: junta como se fosse igual';
+      }
     } else if (cell?.kind === 'chest') {
       const def = BAUS[cell.chest];
       title = def.nome;
@@ -1772,6 +1813,16 @@ export class BoardScene extends Phaser.Scene {
           this.tweens.add({ targets: v, scale: 1, duration: 420, ease: 'Back.Out' });
         }
         floatText(this, x, y - 30, 'Bônus!', '#bfefff');
+      });
+    } else if (e.type === 'toolPlaced') {
+      this.time.delayedCall(80, () => {
+        const v = this.cellViews[e.index];
+        const { x, y } = this.cellXY(e.index);
+        if (v) {
+          v.setPosition(x, y - 160).setAlpha(0);
+          this.tweens.add({ targets: v, y, alpha: 1, duration: 450, ease: 'Bounce.Out' });
+        }
+        floatText(this, x, y - 40, e.tool === 'tesoura' ? 'Tesoura!' : 'Coringa!', '#ffe14d');
       });
     } else if (e.type === 'chestPlaced') {
       this.time.delayedCall(80, () => {

@@ -411,3 +411,44 @@ TRABALHOS += [
     ('hud-energia', 'hud', raio, {'giro': -10, 'elevacao': 10, 'res': 256}),
     ('hud-estrela', 'hud', estrela, {'giro': -10, 'elevacao': 10, 'res': 256}),
 ]
+
+
+# ======================= FERRAMENTAS DO TABULEIRO =======================
+
+def tesoura():
+    """Tesoura (divide um item em dois do nível de baixo): lâminas prateadas e cabo ciano."""
+    aco = mat('TesouraAco', '#d7dde8', metal=0.85, rug=0.2)
+    cabo = mat('TesouraCabo', '#42C9E0', rug=0.3, brilho=0.5)
+    p = []
+    for lado in (-1, 1):
+        p.append(caixa(f'Lamina{lado}', (lado * 0.12, 0, 0.75), (0.22, 0.12, 1.7), aco, rot=(0, R(lado * 14), 0), bevel=0.06))
+        p.append(toro(f'Cabo{lado}', (lado * 0.48, 0, -0.55), 0.36, 0.13, cabo, rot=(R(90), 0, 0), escala=(1, 1, 1.25)))
+    p.append(cilindro('Pino', (0, -0.08, 0.05), 0.12, 0.3, mat('TesouraPino', DOURADO, metal=0.7, rug=0.25), rot=(R(90), 0, 0)))
+    r = juntar('Tesoura', p)
+    r.rotation_euler = (0, R(-30), 0)
+    return r
+
+
+def coringa():
+    """Coringa (vira qualquer item): caixinha roxa com estrela dourada e brilho."""
+    roxo = mat('CoringaRoxo', '#8859B1', rug=0.3, brilho=0.5)
+    claro = mat('CoringaTampa', '#7d4fb0', rug=0.45, brilho=0.3)
+    ouro = mat('CoringaOuro', '#ffc42e', metal=0.6, rug=0.25, brilho=0.5)
+    p = [caixa('Caixa', (0, 0, 0.6), (1.7, 1.7, 1.2), roxo, bevel=0.18, segs=5),
+         caixa('Tampa', (0, 0, 1.28), (1.86, 1.86, 0.32), claro, bevel=0.12, segs=5)]
+    pts = []
+    for i in range(10):
+        a = math.pi / 2 + i * math.pi / 5
+        rr = 0.62 if i % 2 == 0 else 0.27
+        pts.append((math.cos(a) * rr, math.sin(a) * rr + 0.62))
+    est = _poligono('Estrela', pts, 0.18, ouro, bevel=0.05)
+    est.location = (0, -0.9, 0)
+    p.append(est)
+    p.append(_texto('?', (0, -0.87, 1.27), 0.32, mat('CoringaInterrog', '#ffffff', rug=0.3), rot=(R(90), 0, 0)))
+    return juntar('Coringa', p)
+
+
+TRABALHOS += [
+    ('item-tesoura', 'itens', tesoura, {}),
+    ('item-coringa', 'itens', coringa, {}),
+]

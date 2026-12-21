@@ -5,7 +5,11 @@ export type Cell =
   | null
   | { kind: 'item'; chain: ChainId; level: number; wrapped?: boolean; bubbleUntil?: number } // bubbleUntil: item numa bolha até essa hora (epoch ms)
   | { kind: 'generator'; id: string }
-  | { kind: 'chest'; chest: BauId; contents: OrderItem[]; openAt?: number }; // openAt: hora em que o baú destranca
+  | { kind: 'chest'; chest: BauId; contents: OrderItem[]; openAt?: number } // openAt: hora em que o baú destranca
+  | { kind: 'tool'; tool: ToolId }; // ferramenta de uso único: arraste em cima de um item
+
+/** Tesoura: divide um item em dois do nível de baixo. Coringa: junta com qualquer item como se fosse igual a ele. */
+export type ToolId = 'tesoura' | 'coringa';
 
 export interface OrderItem {
   chain: ChainId;

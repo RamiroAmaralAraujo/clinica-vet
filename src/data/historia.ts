@@ -31,6 +31,7 @@ export interface Fala {
   quem: PersonagemId | 'narrador';
   texto: string;
   humor?: Humor;
+  fundo?: FundoId; // troca o fundo a partir desta fala
 }
 
 export interface CapituloDef {
@@ -63,7 +64,7 @@ export const CENAS: CenaDef[] = [
     falas: [
       { quem: 'narrador', texto: 'A Dra. Fabrine acabou de se formar em fisioterapia veterinária. Clínica ela ainda não tem, mas tem uma maleta, uma bicicleta e muita vontade.' },
       { quem: 'fabrine', texto: 'Primeiro dia de atendimento a domicílio! Maleta pronta, vamos lá.' },
-      { quem: 'lurdes', texto: 'Doutora, que bom que a senhora veio! O Pingo, meu salsicha, travou a coluna e não quer nem descer do sofá.' },
+      { quem: 'lurdes', fundo: 'fundo-sala', texto: 'Doutora, que bom que a senhora veio! O Pingo, meu salsicha, travou a coluna e não quer nem descer do sofá.' },
       { quem: 'fabrine', humor: 'pensativa', texto: 'Calma, Dona Lurdes. Com fisioterapia e carinho ele volta a correr. Deixa eu separar o que preciso.' },
       { quem: 'fabrine', texto: 'Me ajuda? Toque nos geradores para pegar itens, junte dois iguais para criar um melhor e entregue o que cada paciente pede.' },
     ],
@@ -118,7 +119,7 @@ export const CENAS: CenaDef[] = [
       { quem: 'antonio', texto: 'Quarenta anos depois, ela está mais bonita do que no dia em que eu abri. Faça as honras, doutora.' },
       { quem: 'lurdes', texto: 'O Pingo veio correndo na frente! Nem parece o mesmo cachorro.' },
       { quem: 'fabrine', texto: 'Obrigada, gente. Esta clínica é de vocês e de cada paciente que passar por aquela porta. Está inaugurada!' },
-      { quem: 'bia', texto: 'E já tem paciente esperando na recepção, doutora. Bora trabalhar?' },
+      { quem: 'bia', fundo: 'fundo-clinica-dentro', texto: 'E já tem paciente esperando na recepção, doutora. Bora trabalhar?' },
     ],
   },
 ];

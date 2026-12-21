@@ -15,19 +15,33 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
   const layer = scene.add.container(0, 0).setDepth(500).setAlpha(0);
   scene.tweens.add({ targets: layer, alpha: 1, duration: 250 });
 
-  // fundo
-  const ceu = scene.add.graphics();
-  ceu.fillGradientStyle(0xffc98a, 0xffc98a, 0x8e6bc4, 0x8e6bc4, 1).fillRect(0, 0, W, H);
-  layer.add(ceu);
-  const temBairro = scene.textures.exists('fundo-bairro');
-  if (cena.fundo === 'fachada') {
-    if (temBairro) layer.add(scene.add.image(W / 2, H / 2, 'fundo-bairro').setDisplaySize(W, H).setTint(0xcfc4e8));
-    const chao = scene.add.graphics();
-    chao.fillStyle(COR.noite, 0.35).fillEllipse(W / 2, 640, 900, 240);
-    layer.add([chao, scene.add.image(W / 2, 430, fachada).setDisplaySize(900, 900)]);
-  } else if (scene.textures.exists(cena.fundo)) {
-    layer.add(scene.add.image(W / 2, H / 2, cena.fundo).setDisplaySize(W, H));
-  }
+  // fundo (algumas falas trocam o lugar, com um esmaecer)
+  const fundoLayer = scene.add.container(0, 0);
+  layer.add(fundoLayer);
+  let fundoAtual = '';
+  const montarFundo = (fundo: string) => {
+    if (fundo === fundoAtual) return;
+    const primeiro = fundoAtual === '';
+    fundoAtual = fundo;
+    const novo = scene.add.container(0, 0);
+    const ceu = scene.add.graphics();
+    ceu.fillGradientStyle(0xffc98a, 0xffc98a, 0x8e6bc4, 0x8e6bc4, 1).fillRect(0, 0, W, H);
+    novo.add(ceu);
+    if (fundo === 'fachada') {
+      if (scene.textures.exists('fundo-bairro')) novo.add(scene.add.image(W / 2, H / 2, 'fundo-bairro').setDisplaySize(W, H).setTint(0xcfc4e8));
+      const chao = scene.add.graphics();
+      chao.fillStyle(COR.noite, 0.35).fillEllipse(W / 2, 640, 900, 240);
+      novo.add([chao, scene.add.image(W / 2, 470, fachada).setDisplaySize(780, 780)]);
+    } else if (scene.textures.exists(fundo)) {
+      novo.add(scene.add.image(W / 2, H / 2, fundo).setDisplaySize(W, H));
+    }
+    const velhos = [...fundoLayer.list];
+    fundoLayer.add(novo);
+    if (primeiro) return;
+    novo.setAlpha(0);
+    scene.tweens.add({ targets: novo, alpha: 1, duration: 400, onComplete: () => velhos.forEach((v) => v.destroy()) });
+  };
+  montarFundo(cena.fundo);
   const veu = scene.add.graphics();
   veu.fillGradientStyle(COR.noite, COR.noite, COR.noite, COR.noite, 0, 0, 0.85, 0.85).fillRect(0, 560, W, H - 560);
   const toque = scene.add.rectangle(W / 2, H / 2, W, H, 0, 0).setInteractive();
@@ -123,6 +137,7 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
       terminar();
       return;
     }
+    if (f.fundo) montarFundo(f.fundo);
     mostrarRetrato(f);
     fita.removeAll(true);
     if (f.quem === 'narrador') {
