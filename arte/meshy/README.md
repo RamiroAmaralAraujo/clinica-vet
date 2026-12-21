@@ -52,3 +52,39 @@ blender -b --gpu-backend opengl -P render_iso.py -- fabrine/fabrine-andando.glb 
 ```
 
 O `--gpu-backend opengl` é obrigatório neste PC: sem ele o EEVEE trava sem janela.
+
+## Objetos do mapa (`mapa/`) — rodada 2
+
+Créditos: 1019 antes, 721 depois (298 gastos, teto era 450).
+
+Como foram feitos: `text_to_3d_preview` com geometria `meshy-smart-topology-latest` em triângulos (10 créditos) e depois `text_to_3d_refine` com textura `meshy-7`, sem PBR (10 créditos). Ao fim de todo prompt de forma vai o estilo: "Stylized cartoon, casual mobile game, soft rounded shapes, vibrant colors, clean, no text, no logos. Isolated model centered on the ground."
+
+Dois saíram fracos e foram refeitos por outro caminho: primeiro uma imagem (`text_to_image` com nano-banana-3, 4 créditos) e depois `image_to_3d` (smart topology + textura `meshy-n1`, 20 créditos). Os GLB desta pasta são as versões refeitas.
+
+| Arquivo | Prompt da forma (resumo) | Textura (resumo) | Créditos |
+| --- | --- | --- | --- |
+| `clinica-reformada.glb` | Clínica térrea, paredes lilás e brancas, platibanda roxa, 2 vitrines, porta roxa, toldo listrado roxo e branco, vasos de flores, placa branca lisa | Lilás/branco, platibanda #6E4592, toldo roxo e branco | 20 |
+| `clinica-abandonada.glb` | Refeita a partir de imagem: prédio de tijolo aparente com telhado plano, tábuas pregadas nas janelas, porta marrom velha, placa em branco suja, caixas e lixeira | (vem da imagem) | 20 + 4 + 20 |
+| `arvore-redonda.glb` | Árvore de copa esférica fofa, tronco curto | Verde vivo, tronco marrom | 20 |
+| `arvore-alta.glb` | Árvore alta e fina, copa em bolinhas empilhadas | Verde escuro, tronco marrom | 20 |
+| `arbusto-flores.glb` | Arbusto redondo com florzinhas rosa, roxas e brancas | idem | 20 |
+| `casinha-cachorro.glb` | Casinha de madeira, telhado roxo, paredes creme, porta em arco, potinho de ração | Telhado #8859B1 | 20 |
+| `parquinho-pet.glb` | Refeito a partir de imagem: cercado de areia com borda de madeira, arco roxo e branco, rampa amarela, 3 cones, túnel azul | (vem da imagem) | 20 + 4 + 20 |
+| `piscina-hidroterapia.glb` | Piscina retangular, deque de madeira, boia rosa, guarda-sol azul | Água turquesa, madeira clara | 20 |
+| `van-clinica.glb` | Van branca, faixa roxa, cruz ciano | Faixa #8859B1, cruz #42C9E0 | 20 |
+| `banco-praca.glb` | Banco de ripas de madeira com pés de metal curvos | Madeira mel, metal grafite | 20 |
+| `poste-luz.glb` | Poste clássico com lanterna redonda acesa | Metal grafite, vidro amarelo quente | 20 |
+| `maca-vet.glb` | Maca de exame com tampo acolchoado ciano e pés de metal | Tampo #42C9E0, metal prata | 20 |
+
+A primeira versão do parquinho (só areia com um arco, sem rampa) e a da clínica abandonada (sem telhado, dava para ver dentro de cima) custaram 20 cada e foram descartadas.
+
+Para montar o mapa:
+- **Escala:** a Meshy entrega todo modelo com o maior lado em torno de 1 unidade. A árvore, o banco e a clínica chegam do mesmo tamanho, então cada um precisa de escala própria na montagem.
+- **Fachadas:** a fachada da `clinica-reformada` aponta para -X e a da `clinica-abandonada` para -Y (na prévia, uma aparece à esquerda e a outra à direita). Gire a reformada 90° em Z para as duas ficarem iguais na troca antes/depois.
+- **Texto falso:** a platibanda da `clinica-reformada` tem uns rabiscos que lembram letras, mesmo com o "no text" no prompt. Dá para cobrir com o letreiro do jogo.
+
+Prévias: `previas/mapa/<nome>.png` (mesmo `render_iso.py`, elevação 30°, giro -35°, 1024 px, fundo transparente, cada objeto enquadrado sozinho) e o resumo dos 12 em `previas/mapa-resumo.png`.
+
+### Fabrine sorridente (tentativa)
+
+Mandei o `fabrine-modelo.glb` para a Meshy e pedi uma nova textura (`texture_model`, `meshy-7`, 10 créditos) com o prompt: "Cute chibi cartoon veterinarian girl with a big happy smile: mouth smiling with corners turned up, cheerful friendly face, relaxed eyebrows...". Ela continuou séria, porque a boca está esculpida na forma do modelo e não só pintada, e o pijama saiu rosa em vez de vinho. Por isso não usei: a Fabrine continua a da rodada 1. Não salvei o resultado.
