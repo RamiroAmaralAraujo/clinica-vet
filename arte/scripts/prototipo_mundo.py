@@ -110,7 +110,7 @@ def balao(icone, rotulo, cor_rotulo=CIANO, trancado=False, alerta=False):
     x0, x1, y0, y1 = cx - tw / 2 - 18, cx + tw / 2 + 18, cy + 92, cy + 132
     d.rounded_rectangle([x0, y0, x1, y1], 14, fill=cor_rotulo, outline=(255, 255, 255), width=4)
     texto_contorno(d, (cx, (y0 + y1) / 2), rotulo, 24, borda=4, contorno=tuple(int(c * 0.55) for c in cor_rotulo))
-    return img
+    return img.resize((int(img.width * 0.8), int(img.height * 0.8)), Image.LANCZOS)
 
 
 def cadeado():
@@ -194,20 +194,38 @@ def chao_sombra(img, x, y, rx=34, ry=11):
     img.alpha_composite(s, (int(x - rx * 2), int(y - ry * 2)))
 
 
+def sprite(nome, tam, largura=False):
+    im = Image.open(os.path.join(MESHY, nome)).convert('RGBA')
+    im = im.crop(im.getbbox())
+    if largura:
+        return im.resize((tam, int(im.height * tam / im.width)), Image.LANCZOS)
+    return im.resize((int(im.width * tam / im.height), tam), Image.LANCZOS)
+
+
+def personagem(img, xy, nome, altura):
+    fx, fy = xy
+    im = sprite(nome, altura)
+    chao_sombra(img, fx, fy, rx=max(18, im.width // 3), ry=8)
+    colar(img, im, fx, fy + 3, com_sombra=False)
+
+
+MARTELOS = [(900, 700), (1110, 690)]
+
+
 # Posições no render inteiro (1800 x 1500) do mundo
-PORTA = (1075, 800)
-TELHADO = (1150, 640)
-BANCO = (700, 960)
-PARQUINHO = (470, 600)
-PISCINA = (880, 450)
-CENTRO_X = 780
+MESHY = os.path.join(RAIZ, 'arte', 'meshy', 'previas')
+TELHADO = (790, 650)
+BANCO = (790, 930)
+PARQUINHO = (520, 610)
+PISCINA = (880, 380)
+CENTRO_X = 900
 ESCALA = 0.7
 
 
 def tela(estado):
     cinza = estado == 'antes'
     img = ceu(cinza)
-    mundo = Image.open(os.path.join(REND, f'mundo-{estado}.png')).convert('RGBA')
+    mundo = Image.open(os.path.join(REND, f'meshy-{estado}.png')).convert('RGBA')
     mundo = mundo.resize((int(mundo.width * ESCALA), int(mundo.height * ESCALA)), Image.LANCZOS)
     ox = int(W / 2 - CENTRO_X * ESCALA)
     oy = 150
@@ -220,32 +238,26 @@ def tela(estado):
 
     if estado == 'depois':
         x, y = tela_xy(TELHADO, -40)
-        colar(img, balao(caber(Image.open(os.path.join(REND, 'icone-maca.png')).convert('RGBA'), 110), 'Atendimentos', alerta=True), x, y + 140)
+        colar(img, balao(sprite('mapa/maca-vet.png', 100, largura=True), 'Atendimentos', alerta=True), x, y + 112)
         x, y = tela_xy(PARQUINHO, -60)
-        colar(img, balao(asset('combina', 'combina-novelo.png'), 'Combina Pet', cor_rotulo=(255, 122, 168)), x, y + 140)
+        colar(img, balao(asset('combina', 'combina-novelo.png'), 'Combina Pet', cor_rotulo=(255, 122, 168)), x, y + 112)
         x, y = tela_xy(PISCINA, -30)
-        colar(img, balao(asset('combina', 'combina-peixe.png'), 'Em breve', cor_rotulo=(170, 160, 185), trancado=True), x, y + 140)
-        fab = fabrine_mini('frente', 150)
-        if fab:
-            fx, fy = tela_xy((1000, 950))
-            chao_sombra(img, fx, fy)
-            colar(img, fab, fx, fy + 4, com_sombra=False)
+        colar(img, balao(asset('combina', 'combina-peixe.png'), 'Em breve', cor_rotulo=(170, 160, 185), trancado=True), x, y + 112)
+        personagem(img, tela_xy((1110, 880)), 'mascote-com-bola.png', 62)
+        personagem(img, tela_xy((930, 915)), 'fabrine-acenando-03.png', 100)
         hud(img, 'Capítulo 4: Portas abertas')
         barra_inferior(img)
     else:
-        for p in [(930, 800), (1075, 770)]:
+        for p in MARTELOS:
             x, y = tela_xy(p, -10)
             colar(img, marcador_reforma(), x, y, com_sombra=True)
         x, y = tela_xy(PARQUINHO, -60)
-        colar(img, balao(asset('combina', 'combina-novelo.png'), 'Combina Pet', cor_rotulo=(255, 122, 168)), x, y + 140)
+        colar(img, balao(asset('combina', 'combina-novelo.png'), 'Combina Pet', cor_rotulo=(255, 122, 168)), x, y + 112)
         # sem clínica, a Fabrine atende de casa em casa: o ponto dos atendimentos é a maleta, no banco da calçada
         x, y = tela_xy(BANCO, -30)
-        colar(img, balao(asset('hud', 'hud-maleta.png'), 'Atendimentos'), x, y + 140)
-        fab = fabrine_mini('andando', 150)
-        if fab:
-            fx, fy = tela_xy((600, 880))
-            chao_sombra(img, fx, fy)
-            colar(img, fab, fx, fy + 4, com_sombra=False)
+        colar(img, balao(asset('hud', 'hud-maleta.png'), 'Atendimentos'), x, y + 112)
+        personagem(img, tela_xy((640, 905)), 'fabrine-andando-03.png', 100)
+        personagem(img, tela_xy((560, 950)), 'mascote-andando-03.png', 50)
         hud(img, 'Capítulo 3: Mãos à obra')
         barra_inferior(img, alerta_reforma=True)
     return img.convert('RGB')
@@ -282,8 +294,8 @@ def main():
     pr.alpha_composite(b, (a.width + 80, 150))
     pr.convert('RGB').save(os.path.join(SAIDA, 'prototipo-mundo.png'))
     # visão geral: o mundo antes e depois
-    ma = Image.open(os.path.join(REND, 'mundo-antes.png')).convert('RGBA')
-    md = Image.open(os.path.join(REND, 'mundo-depois.png')).convert('RGBA')
+    ma = Image.open(os.path.join(REND, 'meshy-antes.png')).convert('RGBA')
+    md = Image.open(os.path.join(REND, 'meshy-depois.png')).convert('RGBA')
     s = 0.5
     ma = ma.resize((int(ma.width * s), int(ma.height * s)), Image.LANCZOS)
     md = md.resize(ma.size, Image.LANCZOS)

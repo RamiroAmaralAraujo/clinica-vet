@@ -10,3 +10,6 @@ arte/ia/saida/
 
 # quadros soltos do mascote (o jogo usa as folhas montadas em public/assets/mascote)
 arte/renders/mascote/quadros/
+
+# cenas do mini mundo com os GLB da Meshy embutidos (quase 100 MB): refazer com arte/blender/mundo_meshy.py
+arte/blender/modelos/mundo/meshy-*.blend

@@ -277,7 +277,7 @@ def render(nome, res_x, res_y, amostras, sol=True):
         lib.luzes()
     cam = lib.camera(30, -35)
     # enquadra sempre pela ilha e pelas árvores (iguais em todos os estados), para as camadas baterem
-    fixos = [o for o in sc.objects if o.type == 'MESH' and o.name.startswith(('Ilha', 'Arv'))]
+    fixos = [o for o in sc.objects if o.type == 'MESH' and (o.name.startswith(('Ilha', 'Arv')) or (o.parent and o.parent.name.startswith('Arv')))]
     lib.enquadrar(cam, 1.02, fixos or None)
     sc.render.filepath = os.path.join(PASTA, nome + '.png')
     bpy.ops.render.render(write_still=True)
