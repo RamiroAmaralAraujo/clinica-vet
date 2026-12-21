@@ -10,9 +10,15 @@ export interface RegraCamada {
   ate?: number;
 }
 
+import { CAMADAS } from './mundoCamadas';
+
 const SECO_ATE_JARDIM = 6; // a tarefa 6 (jardim) deixa a grama, as árvores e os arbustos verdes
 
 export const REGRAS_CAMADAS: RegraCamada[] = [
+  // a cidade em volta (chão, prédios, casas, praça) está sempre lá
+  ...Object.keys(CAMADAS)
+    .filter((n) => n.startsWith('cidade-'))
+    .map((camada) => ({ camada })),
   { camada: 'chao-seco', ate: SECO_ATE_JARDIM },
   { camada: 'chao-verde', desde: SECO_ATE_JARDIM },
   { camada: 'entulho', ate: 1 },

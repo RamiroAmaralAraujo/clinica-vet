@@ -117,7 +117,8 @@ export class MundoScene extends Phaser.Scene {
     // árvores e arbustos balançam pelo pé
     const balanca = nome.startsWith('arv-') || nome.startsWith('arb-');
     const img = this.add.image(c.x + c.w / 2, MAPA_Y + c.y + c.h, `mundo-${nome}`).setOrigin(0.5, 1).setScale(1 / ESCALA);
-    img.setDepth(nome.startsWith('chao-') ? 1 : profundidade(c.base));
+    // o chão da cidade fica embaixo de tudo, depois o terreno da clínica, depois o resto pela base
+    img.setDepth(nome === 'cidade-chao' ? 0.5 : nome.startsWith('chao-') ? 1 : profundidade(c.base));
     if (nome === 'entulho') img.setDepth(2);
     this.camadas.set(nome, img);
     if (balanca) {
