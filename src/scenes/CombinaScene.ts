@@ -7,6 +7,8 @@ import {
   COR_REMEDIO,
   Combina,
   Fase,
+  estadoDoMapa,
+  totalDeEstrelas,
   progressoAposVitoria,
   faseAtual,
   type Especial,
@@ -63,6 +65,7 @@ export class CombinaScene extends Phaser.Scene {
   private moedasTxt!: Phaser.GameObjects.Text;
   private reforcos = new Set<Especial>();
   private dicasDitas = new Set<string>();
+  private abrirComMapa = false;
   /** Relógio das fases com tempo: só corre durante o jogo (não nos cartões). */
   private cronometro = false;
   private hud!: {
@@ -81,8 +84,10 @@ export class CombinaScene extends Phaser.Scene {
     super('combina');
   }
 
-  init(data: { fase?: number }) {
+  init(data: { fase?: number; mapa?: boolean }) {
     this.g = this.registry.get('game');
+    // entrando pelo menu (sem fase escolhida) ou pelo botão "Mapa": abre o mapa de fases primeiro
+    this.abrirComMapa = data?.mapa === true || data?.fase === undefined;
     const liberada = faseAtual(this.g.state.combina, FASES.length);
     this.numero = Phaser.Math.Clamp(data?.fase ?? liberada, 1, liberada);
     this.vistas = new Map();
@@ -143,7 +148,8 @@ export class CombinaScene extends Phaser.Scene {
     this.input.on('pointerupoutside', this.aoSoltar, this);
 
     this.atualizarHud();
-    this.popupInicio();
+    if (this.abrirComMapa) this.mapaDeFases();
+    else this.popupInicio();
     // fases com tempo: um segundo de cada vez, só enquanto se joga
     if (this.fase.porTempo) {
       this.time.addEvent({
@@ -1029,6 +1035,9 @@ export class CombinaScene extends Phaser.Scene {
       return;
     }
     this.arraste = { pos, x: p.x, y: p.y, feito: false };
+    const peca = this.motor.peca(pos);
+    const v = peca && this.vistas.get(peca.id);
+    if (v && !this.tweens.isTweening(v)) this.tweens.add({ targets: v, scaleX: 0.88, scaleY: 1.1, duration: 70, yoyo: true, ease: 'Quad.Out' });
   }
 
   private aoMover(p: Phaser.Input.Pointer) {
@@ -1255,8 +1264,10 @@ export class CombinaScene extends Phaser.Scene {
         delay: atraso + 90,
         ease: 'Quad.In',
         onStart: () => {
-          this.faiscas.particleTint = rem.peca.cor >= 0 ? PECAS[rem.peca.cor].cor : 0xffffff;
+          const tint = rem.peca.cor >= 0 ? PECAS[rem.peca.cor].cor : 0xffffff;
+          this.faiscas.particleTint = tint;
           this.faiscas.explode(7, x, y);
+          this.estouro(x, y, tint);
         },
         onComplete: () => v.destroy(),
       });
@@ -1268,6 +1279,7 @@ export class CombinaScene extends Phaser.Scene {
       const cx = vistas.size ? sx / n : BX + BW / 2;
       const cy = vistas.size ? sy / n : BY + BW / 2;
       this.textoFlutuante(cx, cy, `+${passo.pontos}`, 30 + Math.min(4, passo.cascata) * 3);
+      if (vistas.size) this.comemorarPasso(passo, cx, cy);
       if (passo.multiplicador >= 2) this.mostrarMultiplicador(passo.multiplicador);
     }
     if (passo.cascata >= 3 && vistas.size) {
@@ -1433,6 +1445,38 @@ export class CombinaScene extends Phaser.Scene {
     return fim;
   }
 
+  /** Brilho e anel que abrem no lugar de uma peça que sumiu. */
+  private estouro(x: number, y: number, tint: number) {
+    const flash = this.add.image(x, y, 'brilho').setDisplaySize(70, 70).setTint(tint).setDepth(15).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: flash, scale: flash.scale * 1.8, alpha: 0, duration: 260, ease: 'Quad.Out', onComplete: () => flash.destroy() });
+    const anel = this.add.graphics().setDepth(15).setPosition(x, y);
+    const r = { v: 10 };
+    this.tweens.add({
+      targets: r,
+      v: 42,
+      duration: 280,
+      ease: 'Quad.Out',
+      onUpdate: (tw) => {
+        anel.clear();
+        anel.lineStyle(5 * (1 - tw.progress) + 1, 0xffffff, 1 - tw.progress).strokeCircle(0, 0, r.v);
+      },
+      onComplete: () => anel.destroy(),
+    });
+  }
+
+  /** Combinação grande ou cascata longa: estrelinhas douradas e um "tranco" na câmera. */
+  private comemorarPasso(passo: Passo, cx: number, cy: number) {
+    const grande = passo.removidas.length >= 5 || passo.criadas.length > 0;
+    if (grande) {
+      this.faiscas.particleTint = 0xffe14d;
+      this.faiscas.explode(16, cx, cy);
+    }
+    if (passo.cascata >= 3) {
+      const cam = this.cameras.main;
+      this.tweens.add({ targets: cam, zoom: 1 + Math.min(0.05, 0.012 * passo.cascata), duration: 110, yoyo: true, ease: 'Quad.Out', onComplete: () => cam.setZoom(1) });
+    }
+  }
+
   /** Selo "x3" que aparece quando a cascata multiplica os pontos. */
   private mostrarMultiplicador(m: number) {
     const x = BX + BW - 70;
@@ -1463,7 +1507,10 @@ export class CombinaScene extends Phaser.Scene {
       onStart: () => mini.setAlpha(1),
       onComplete: () => {
         mini.destroy();
-        this.tweens.add({ targets: ob.icone, scale: ob.icone.scale * 1.2, duration: 80, yoyo: true });
+        if (!ob.icone.getData('pulando')) {
+          ob.icone.setData('pulando', true);
+          this.tweens.add({ targets: ob.icone, scale: ob.icone.scale * 1.2, duration: 80, yoyo: true, onComplete: () => ob.icone.setData('pulando', false) });
+        }
       },
     });
   }
@@ -1622,13 +1669,78 @@ export class CombinaScene extends Phaser.Scene {
     return layer;
   }
 
-  private cartao(layer: Phaser.GameObjects.Container, y: number, h: number) {
+  /**
+   * Cartão dos pop-ups no desenho novo: creme com moldura roxa, fita ciano de título com as pontas dobradas
+   * e, se houver onde voltar, um X vermelho no canto.
+   */
+  private cartao(layer: Phaser.GameObjects.Container, y: number, h: number, titulo?: string, aoFechar?: () => void) {
     const c = this.add.container(W / 2, y);
-    c.add(panel(this, -300, -h / 2, 600, h, COR.fundo, COR.lavandaBorda, 36));
+    const larg = 600;
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.22).fillRoundedRect(-larg / 2, -h / 2 + 12, larg, h, 40);
+    g.fillStyle(COR.roxoEscuro, 1).fillRoundedRect(-larg / 2, -h / 2 + 5, larg, h, 40);
+    g.fillStyle(COR.roxo, 1).fillRoundedRect(-larg / 2, -h / 2, larg, h, 40);
+    g.fillStyle(0xfff8ec, 1).fillRoundedRect(-larg / 2 + 12, -h / 2 + 12, larg - 24, h - 24, 30);
+    g.fillStyle(0xffffff, 0.6).fillRoundedRect(-larg / 2 + 30, -h / 2 + 20, larg - 60, 8, 4);
+    c.add(g);
+    if (titulo) c.add(this.fita(titulo, -h / 2 + 4));
+    if (aoFechar) c.add(this.botaoFechar(larg / 2 - 18, -h / 2 + 18, aoFechar));
     layer.add(c);
     c.setScale(0.6);
     this.tweens.add({ targets: c, scale: 1, duration: 320, ease: 'Back.Out' });
     return c;
+  }
+
+  /** Fita ciano de título com as pontas dobradas para trás. */
+  private fita(texto: string, y: number) {
+    const f = this.add.container(0, y);
+    const tam = texto.length > 14 ? 34 : 44;
+    const larg = Math.max(340, Math.min(480, texto.length * tam * 0.62 + 90));
+    const alt = 78;
+    const g = this.add.graphics();
+    // pontas de trás (mais escuras) com o corte em "V"
+    for (const lado of [-1, 1]) {
+      const x0 = lado * (larg / 2 - 10);
+      const x1 = lado * (larg / 2 + 54);
+      g.fillStyle(COR.cianoEscuro, 1);
+      g.fillPoints(
+        [
+          new Phaser.Math.Vector2(x0, -alt / 2 + 16),
+          new Phaser.Math.Vector2(x1, -alt / 2 + 16),
+          new Phaser.Math.Vector2(x1 - lado * 22, 16 + 4),
+          new Phaser.Math.Vector2(x1, alt / 2 + 16),
+          new Phaser.Math.Vector2(x0, alt / 2 + 16),
+        ],
+        true,
+      );
+      // dobra: triângulo escuro entre a ponta e a faixa da frente
+      g.fillStyle(0x16606f, 1).fillTriangle(lado * (larg / 2), alt / 2, lado * (larg / 2 - 22), alt / 2, lado * (larg / 2 - 22), alt / 2 + 16);
+    }
+    g.fillStyle(0x000000, 0.18).fillRoundedRect(-larg / 2, -alt / 2 + 6, larg, alt, 14);
+    g.fillStyle(COR.ciano, 1).fillRoundedRect(-larg / 2, -alt / 2, larg, alt, 14);
+    g.fillStyle(0xffffff, 0.3).fillRoundedRect(-larg / 2 + 14, -alt / 2 + 8, larg - 28, 10, 5);
+    f.add([g, outlinedText(this, 0, 2, texto, tam, '#ffffff', TXT.cianoEscuro)]);
+    return f;
+  }
+
+  /** X vermelho redondo para fechar o cartão. */
+  private botaoFechar(x: number, y: number, aoFechar: () => void) {
+    const b = this.add.container(x, y);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.2).fillCircle(0, 5, 32);
+    g.fillStyle(0xb3203a, 1).fillCircle(0, 3, 32);
+    g.fillStyle(0xff4d6d, 1).fillCircle(0, 0, 30);
+    g.fillStyle(0xffffff, 0.3).fillEllipse(0, -14, 36, 12);
+    g.lineStyle(8, 0xffffff, 1);
+    g.lineBetween(-11, -11, 11, 11);
+    g.lineBetween(11, -11, -11, 11);
+    b.add(g);
+    b.setSize(72, 72).setInteractive({ useHandCursor: true });
+    b.on('pointerup', () => {
+      this.tweens.add({ targets: b, scale: 0.85, duration: 70, yoyo: true });
+      aoFechar();
+    });
+    return b;
   }
 
   private linhaObjetivos(c: Phaser.GameObjects.Container, y: number, falta: boolean) {
@@ -1643,13 +1755,185 @@ export class CombinaScene extends Phaser.Scene {
     });
   }
 
+  // ================================================================ mapa de fases
+
+  /** Caminho com as fases (a 1 embaixo), estrelas ganhas e cadeado nas que ainda não abriram. */
+  private mapaDeFases() {
+    const fases = estadoDoMapa(this.g.state.combina, FASES.length);
+    const ESP = 165; // distância entre fases
+    const MARGEM_TOPO = 230;
+    const MARGEM_BAIXO = 230;
+    const altura = MARGEM_TOPO + (fases.length - 1) * ESP + MARGEM_BAIXO;
+    const ponto = (i: number) => ({ x: W / 2 + Math.sin(i * 0.95) * 200, y: altura - MARGEM_BAIXO - i * ESP });
+
+    const layer = this.add.container(0, 0).setDepth(300);
+    const fundo = this.add.rectangle(W / 2, H / 2, W, H, 0xf3e7fe).setInteractive();
+    layer.add(fundo);
+    const mundo = this.add.container(0, 0);
+    layer.add(mundo);
+
+    // céu que vai do lilás (embaixo) ao azul clarinho (em cima), com nuvens e patinhas
+    const ceu = this.add.graphics();
+    const faixas = 24;
+    for (let k = 0; k < faixas; k++) {
+      const t = k / (faixas - 1);
+      const cor = Phaser.Display.Color.Interpolate.ColorWithColor(
+        Phaser.Display.Color.ValueToColor(0xd8f3ff),
+        Phaser.Display.Color.ValueToColor(0xf0dcff),
+        100,
+        t * 100,
+      );
+      ceu.fillStyle(Phaser.Display.Color.GetColor(cor.r, cor.g, cor.b), 1).fillRect(0, (altura / faixas) * k, W, altura / faixas + 1);
+    }
+    mundo.add(ceu);
+    for (let k = 0; k < 14; k++) {
+      const y = (altura / 14) * k + 60;
+      const x = k % 2 ? 90 + (k * 37) % 80 : W - 90 - (k * 53) % 80;
+      mundo.add(this.add.ellipse(x, y, 150, 46, 0xffffff, 0.55));
+      mundo.add(this.add.ellipse(x + 30, y - 16, 90, 40, 0xffffff, 0.55));
+      mundo.add(this.add.image(W - x, y + 70, PECAS[k % PECAS.length].sprite).setDisplaySize(46, 46).setAlpha(0.18).setAngle(k * 25));
+    }
+
+    // caminho: sombra, trilha clara e pontinhos
+    const curva = new Phaser.Curves.Spline(fases.map((_, i) => new Phaser.Math.Vector2(ponto(i).x, ponto(i).y)));
+    const pts = curva.getPoints(fases.length * 24);
+    const trilha = this.add.graphics();
+    for (const [larg, cor, alfa] of [
+      [46, 0x8859b1, 0.25],
+      [36, 0xffffff, 1],
+    ] as [number, number, number][]) {
+      trilha.lineStyle(larg, cor, alfa);
+      trilha.beginPath();
+      trilha.moveTo(pts[0].x, pts[0].y + (larg === 46 ? 6 : 0));
+      for (const p of pts) trilha.lineTo(p.x, p.y + (larg === 46 ? 6 : 0));
+      trilha.strokePath();
+    }
+    // trecho já percorrido em ciano
+    const atualIdx = fases.findIndex((f) => f.atual);
+    trilha.lineStyle(14, COR.ciano, 1);
+    trilha.beginPath();
+    trilha.moveTo(pts[0].x, pts[0].y);
+    for (const p of pts.slice(0, atualIdx * 24 + 1)) trilha.lineTo(p.x, p.y);
+    trilha.strokePath();
+    mundo.add(trilha);
+
+    // pacientes à beira do caminho, a cada 4 fases
+    for (let i = 2; i < fases.length; i += 4) {
+      const p = ponto(i);
+      const lado = p.x > W / 2 ? -1 : 1;
+      const pac = PATIENTS[(i / 4) % PATIENTS.length | 0];
+      const img = this.add.image(p.x + lado * 210, p.y + 40, pac.sprite).setOrigin(0.5, 1).setDisplaySize(120, 120);
+      this.tweens.add({ targets: img, scaleY: img.scaleY * 1.05, duration: 900 + i * 20, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      mundo.add([this.add.ellipse(img.x, img.y - 2, 110, 24, 0x8859b1, 0.18), img]);
+    }
+
+    // as fases
+    for (const f of fases) {
+      const { x, y } = ponto(f.numero - 1);
+      const no = this.add.container(x, y);
+      const g = this.add.graphics();
+      const cor = f.atual ? COR.ciano : f.liberada ? COR.roxo : 0xb7a8c8;
+      const borda = f.atual ? 0xffffff : f.liberada ? 0xffe14d : 0x8f80a3;
+      g.fillStyle(0x000000, 0.2).fillCircle(0, 8, 50);
+      g.fillStyle(borda, 1).fillCircle(0, 0, 50);
+      g.fillStyle(cor, 1).fillCircle(0, 0, 42);
+      g.fillStyle(0xffffff, 0.25).fillEllipse(0, -20, 54, 18);
+      no.add(g);
+      if (f.liberada) no.add(outlinedText(this, 0, 2, String(f.numero), 38, '#ffffff', TXT.contorno));
+      else no.add(this.add.text(0, 2, '🔒', { fontSize: '34px' }).setOrigin(0.5));
+      if (f.liberada && !f.atual) {
+        for (let k = 0; k < 3; k++) {
+          const est = this.add.image((k - 1) * 30, 52 + (k === 1 ? 6 : 0), 'hud-estrela').setDisplaySize(34, 34);
+          if (k >= f.estrelas) est.setTint(0x9a8aa8).setAlpha(0.7);
+          no.add(est);
+        }
+      }
+      const def = FASES[f.numero - 1];
+      if (def.tempo || def.relogio) no.add(this.add.text(38, -38, def.tempo ? '⏱️' : '💣', { fontSize: '26px' }).setOrigin(0.5));
+      if (f.atual) {
+        this.tweens.add({ targets: no, scale: 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        // a Fabrine fica em cima da fase da vez
+        const rosto = this.add.container(0, -104);
+        const rg = this.add.graphics();
+        rg.fillStyle(COR.roxoBorda, 1).fillCircle(0, 2, 40);
+        rg.fillStyle(0xffffff, 1).fillCircle(0, 0, 38);
+        rg.fillStyle(0xffffff, 1).fillTriangle(-12, 32, 12, 32, 0, 50);
+        rosto.add([rg, this.add.image(0, 0, 'fabrine-rosto').setDisplaySize(72, 72)]);
+        no.add(rosto);
+        this.tweens.add({ targets: rosto, y: -114, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
+      if (f.liberada) {
+        no.setSize(110, 110).setInteractive({ useHandCursor: true });
+        no.on('pointerup', () => {
+          if (arrastou) return;
+          this.tweens.add({ targets: no, scale: 0.9, duration: 80, yoyo: true });
+          if (f.numero === this.numero) {
+            this.tweens.add({ targets: layer, alpha: 0, duration: 220, onComplete: () => layer.destroy() });
+            this.popupInicio();
+          } else goTo(this, 'combina', { fase: f.numero });
+        });
+      }
+      mundo.add(no);
+    }
+
+    // barra do topo (fixa): casa, título e total de estrelas
+    const topo = this.add.container(0, 0);
+    const tg = this.add.graphics();
+    tg.fillStyle(0x000000, 0.12).fillRect(0, 0, W, 112);
+    tg.fillStyle(COR.roxo, 1).fillRect(0, 0, W, 104);
+    tg.fillStyle(0xffffff, 0.15).fillRect(0, 0, W, 10);
+    topo.add(tg);
+    topo.add(iconButton(this, 48, 54, 'casa', () => this.sair()));
+    topo.add(outlinedText(this, W / 2 - 20, 54, 'Combina Pet', 40, '#ffffff', TXT.roxoEscuro));
+    topo.add(this.add.image(W - 120, 54, 'hud-estrela').setDisplaySize(52, 52));
+    topo.add(outlinedText(this, W - 70, 54, String(totalDeEstrelas(this.g.state.combina)), 32, '#ffffff', TXT.contorno));
+    layer.add(topo);
+
+    // rolar arrastando, começando na fase da vez
+    const minY = H - altura;
+    const centro = ponto(atualIdx).y;
+    mundo.y = Phaser.Math.Clamp(H / 2 + 80 - centro, minY, 0);
+    let arrastou = false;
+    let inicio: { y: number; mundo: number } | null = null;
+    let vel = 0;
+    let ultimo = 0;
+    const tocar = (p: Phaser.Input.Pointer) => {
+      inicio = { y: p.y, mundo: mundo.y };
+      arrastou = false;
+      vel = 0;
+      ultimo = p.y;
+    };
+    const mover = (p: Phaser.Input.Pointer) => {
+      if (!inicio || !p.isDown) return;
+      if (Math.abs(p.y - inicio.y) > 10) arrastou = true;
+      vel = p.y - ultimo;
+      ultimo = p.y;
+      mundo.y = Phaser.Math.Clamp(inicio.mundo + p.y - inicio.y, minY, 0);
+    };
+    const soltar = () => {
+      inicio = null;
+      // embalo
+      if (Math.abs(vel) > 2) {
+        this.tweens.add({ targets: mundo, y: Phaser.Math.Clamp(mundo.y + vel * 18, minY, 0), duration: 500, ease: 'Quad.Out' });
+      }
+      this.time.delayedCall(30, () => (arrastou = false));
+    };
+    this.input.on('pointerdown', tocar);
+    this.input.on('pointermove', mover);
+    this.input.on('pointerup', soltar);
+    layer.once('destroy', () => {
+      this.input.off('pointerdown', tocar);
+      this.input.off('pointermove', mover);
+      this.input.off('pointerup', soltar);
+    });
+  }
+
   private popupInicio() {
     const def = this.fase.def;
     const pac = PATIENTS.find((p) => p.id === def.paciente) ?? PATIENTS[0];
     const nome = PET_NAMES[(def.numero - 1) % PET_NAMES.length];
     const layer = this.camada();
-    const c = this.cartao(layer, 640, 900);
-    const titulo = outlinedText(this, 0, -300, `Fase ${def.numero}`, 60, '#ffffff', TXT.roxoEscuro);
+    const c = this.cartao(layer, 640, 900, `Fase ${def.numero}`, () => goTo(this, 'combina', { mapa: true }));
     const melhor = this.g.state.combina.estrelas[def.numero - 1] ?? 0;
     const estrelas = [0, 1, 2].map((k) =>
       this.add.image((k - 1) * 70, -228 + (k === 1 ? -10 : 0), 'hud-estrela').setDisplaySize(64, 64).setTint(k < melhor ? 0xffffff : 0x9a8aa8),
@@ -1667,7 +1951,7 @@ export class CombinaScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     const obj = this.add.text(0, 78, 'Objetivo', { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5);
-    c.add([titulo, ...estrelas, pet, sub, obj]);
+    c.add([...estrelas, pet, sub, obj]);
     this.linhaObjetivos(c, 135, false);
     const jog = this.add.text(0, 196, `em ${def.jogadas} jogadas`, { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5);
     c.add(jog);
@@ -1856,9 +2140,7 @@ export class CombinaScene extends Phaser.Scene {
     const raios = this.add.image(W / 2, 470, 'raios').setDisplaySize(900, 900).setAlpha(0.8);
     layer.add(raios);
     this.tweens.add({ targets: raios, angle: 360, duration: 12000, repeat: -1 });
-    const c = this.cartao(layer, 680, 640);
-    const titulo = outlinedText(this, 0, -265, 'Muito bem!', 64, '#ffe14d', TXT.roxoEscuro);
-    c.add(titulo);
+    const c = this.cartao(layer, 680, 640, 'Muito bem!', () => goTo(this, 'combina', { mapa: true }));
     [0, 1, 2].forEach((k) => {
       const x = (k - 1) * 130;
       const y = -150 + (k === 1 ? -24 : 0);
@@ -1883,12 +2165,50 @@ export class CombinaScene extends Phaser.Scene {
     c.add(outlinedText(this, 0, -30, `${pontos.toLocaleString('pt-BR')} pontos`, 40, TXT.texto, '#ffffff'));
     const moeda = this.add.image(-50, 50, 'hud-moeda').setDisplaySize(70, 70);
     c.add([moeda, outlinedText(this, 30, 50, `+${moedas}`, 44, TXT.dourado, TXT.contorno)]);
+    this.voarMoedas(W / 2 - 50, 680 + 50, moedas, 400 + estrelas * 350 + 300);
     const proxima = this.fase.def.numero < FASES.length;
     c.add(
-      button(this, proxima ? -140 : 0, 210, 250, 84, 'Menu', COR.roxo, COR.roxoEscuro, () => goTo(this, 'menu'), 32),
+      button(this, proxima ? -140 : 0, 210, 250, 84, 'Mapa', COR.roxo, COR.roxoEscuro, () => goTo(this, 'combina', { mapa: true }), 32),
     );
     if (proxima) c.add(button(this, 140, 210, 250, 84, 'Próxima', COR.verde, COR.verdeEscuro, () => goTo(this, 'combina', { fase: this.fase.def.numero + 1 }), 32));
     else c.add(this.add.text(0, 130, 'Você completou todas as fases! Novas fases em breve.', { fontFamily: FONT, fontSize: '22px', color: TXT.suave, fontStyle: 'bold', align: 'center', wordWrap: { width: 520 } }).setOrigin(0.5));
+  }
+
+  /** Moedinhas saem do cartão e voam até o contador, que vai subindo. */
+  private voarMoedas(x: number, y: number, total: number, atraso: number) {
+    const final = this.g.state.coins;
+    const inicio = final - total;
+    const n = Math.min(10, Math.max(3, Math.round(total / 5)));
+    this.moedasTxt.setText(String(inicio)).setDepth(260);
+    const alvo = { x: 510, y: 52 };
+    const icone = this.add.image(alvo.x, alvo.y, 'hud-moeda').setDisplaySize(62, 62).setDepth(259);
+    const base = icone.scale;
+    for (let k = 0; k < n; k++) {
+      const m = this.add.image(x, y, 'hud-moeda').setDisplaySize(46, 46).setDepth(261).setAlpha(0);
+      const meio = { x: x + Phaser.Math.Between(-140, 140), y: y - Phaser.Math.Between(120, 260) };
+      const curva = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(x, y), new Phaser.Math.Vector2(meio.x, meio.y), new Phaser.Math.Vector2(alvo.x, alvo.y));
+      const t = { v: 0 };
+      this.tweens.add({
+        targets: t,
+        v: 1,
+        delay: atraso + k * 90,
+        duration: 650,
+        ease: 'Sine.In',
+        onStart: () => m.setAlpha(1),
+        onUpdate: () => {
+          const pt = curva.getPoint(t.v);
+          m.setPosition(pt.x, pt.y).setAngle(t.v * 360);
+        },
+        onComplete: () => {
+          m.destroy();
+          this.moedasTxt.setText(String(Math.round(inicio + (total * (k + 1)) / n)));
+          this.tweens.killTweensOf(icone);
+          this.tweens.add({ targets: icone, scale: { from: base * 1.25, to: base }, duration: 120, ease: 'Quad.Out' });
+          this.faiscas.particleTint = 0xffe14d;
+          this.faiscas.explode(5, alvo.x, alvo.y);
+        },
+      });
+    }
   }
 
   private perder() {
@@ -1900,9 +2220,8 @@ export class CombinaScene extends Phaser.Scene {
     const tempo = this.fase.porTempo;
     this.dizer(estourou ? 'A bomba-relógio estourou! Vamos tentar de novo?' : 'Quase! Vamos tentar de novo?');
     const layer = this.camada();
-    const c = this.cartao(layer, 640, 640);
     const titulo = estourou ? 'A bomba estourou!' : tempo ? 'Acabou o tempo' : 'Acabaram as jogadas';
-    c.add(outlinedText(this, 0, -250, titulo, 46, '#ffffff', TXT.roxoEscuro));
+    const c = this.cartao(layer, 640, 640, titulo, () => goTo(this, 'combina', { mapa: true }));
     const pac = PATIENTS.find((p) => p.id === this.fase.def.paciente) ?? PATIENTS[0];
     c.add(this.add.image(0, -40, pac.sprite).setOrigin(0.5, 1).setDisplaySize(130, 130));
     c.add(this.add.text(0, 0, 'Faltou:', { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5));
@@ -1938,7 +2257,7 @@ export class CombinaScene extends Phaser.Scene {
         this.liberar();
       }, 30),
     );
-    c.add(button(this, -140, 245, 250, 84, 'Menu', COR.roxo, COR.roxoEscuro, () => goTo(this, 'menu'), 32));
+    c.add(button(this, -140, 245, 250, 84, 'Mapa', COR.roxo, COR.roxoEscuro, () => goTo(this, 'combina', { mapa: true }), 32));
     c.add(button(this, 140, 245, 250, 84, 'De novo', COR.verde, COR.verdeEscuro, () => goTo(this, 'combina', { fase: this.fase.def.numero }), 32));
   }
 
