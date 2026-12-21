@@ -243,10 +243,15 @@ export class CombinaScene extends Phaser.Scene {
     g.fillStyle(0x000000, 0.16).fillRoundedRect(BX - BORDA, BY - BORDA + 8, BW + BORDA * 2, BW + BORDA * 2, 28);
     g.fillStyle(COR.roxoBorda, 1).fillRoundedRect(BX - BORDA, BY - BORDA + 4, BW + BORDA * 2, BW + BORDA * 2, 28);
     g.fillStyle(COR.roxo, 1).fillRoundedRect(BX - BORDA, BY - BORDA, BW + BORDA * 2, BW + BORDA * 2, 28);
-    g.fillStyle(0xd9c6f0, 1).fillRect(BX, BY, BW, BW);
+    // grade escura (ameixa) para os petiscos coloridos saltarem aos olhos
+    g.fillStyle(0x24163a, 1).fillRect(BX, BY, BW, BW);
     for (let r = 0; r < LINHAS; r++) {
       for (let c = 0; c < COLUNAS; c++) {
-        g.fillStyle((r + c) % 2 ? 0xeee2fb : 0xf8f1ff, 1).fillRoundedRect(BX + c * STEP, BY + r * STEP, CELL, CELL, 12);
+        const x = BX + c * STEP;
+        const y = BY + r * STEP;
+        g.fillStyle((r + c) % 2 ? 0x3b2858 : 0x4a3470, 1).fillRoundedRect(x, y, CELL, CELL, 12);
+        g.fillStyle(0x000000, 0.22).fillRoundedRect(x, y, CELL, 10, { tl: 12, tr: 12, bl: 0, br: 0 }); // sombra interna em cima
+        g.fillStyle(0xffffff, 0.06).fillRoundedRect(x + 4, y + CELL - 8, CELL - 8, 5, 2); // luz embaixo
       }
     }
     // aro de cima: fica por cima das peças, para elas "saírem" de trás da moldura ao cair
@@ -264,7 +269,7 @@ export class CombinaScene extends Phaser.Scene {
     }
     const linha = peca.especial === 'linhaH' || peca.especial === 'linhaV';
     if (linha) {
-      const fundo = this.add.image(0, 0, 'combina-listras').setDisplaySize(76, 76).setTint(PECAS[peca.cor].cor).setAlpha(0.5);
+      const fundo = this.add.image(0, 0, 'combina-listras').setDisplaySize(76, 76).setTint(PECAS[peca.cor].cor).setAlpha(0.85);
       if (peca.especial === 'linhaV') fundo.setAngle(90);
       v.add(fundo);
     }
