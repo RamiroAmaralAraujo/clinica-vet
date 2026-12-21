@@ -3,6 +3,7 @@ import { BALANCE } from '../data/balance';
 import { BAUS } from '../data/baus';
 import { texturaDaClinica } from '../data/reforma';
 import { CAPITULOS } from '../data/historia';
+import { PREMIO_DIA_COMPLETO } from '../data/diarias';
 import { CHAINS, MAX_LEVEL, itemDef, itemSprite, type ChainId } from '../data/chains';
 import { GENERATORS } from '../data/generators';
 import { PATIENTS } from '../data/patients';
@@ -65,6 +66,7 @@ export class BoardScene extends Phaser.Scene {
     paws: Phaser.GameObjects.Text;
     pawIcon: Phaser.GameObjects.Image;
     taskAlert: Phaser.GameObjects.Container;
+    dailyAlert: Phaser.GameObjects.Container;
     taskBtn: Phaser.GameObjects.Container;
     level: Phaser.GameObjects.Text;
     badge: Phaser.GameObjects.Container;
@@ -86,6 +88,7 @@ export class BoardScene extends Phaser.Scene {
     run: () => void;
     bagCount: Phaser.GameObjects.Text;
     bag: Phaser.GameObjects.Container;
+    bookAlert: Phaser.GameObjects.Container;
   };
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
 
@@ -243,7 +246,7 @@ export class BoardScene extends Phaser.Scene {
     const y = HUD_Y;
     // nível: medalha dourada com o número e anel de experiência em volta
     const xpRing = this.add.graphics();
-    const badge = this.add.container(54, y);
+    const badge = this.add.container(50, y);
     const bg = this.add.graphics();
     bg.fillStyle(0x000000, 0.25).fillCircle(0, 5, 38);
     bg.fillStyle(0xc98a12, 1).fillCircle(0, 3, 36);
@@ -255,48 +258,75 @@ export class BoardScene extends Phaser.Scene {
     badge.add([bg, level]);
 
     // energia: tocar abre o lanche (energia por moedas)
-    hudPill(this, 118, y, 150);
-    const energyIcon = this.add.image(122, y, 'hud-energia').setDisplaySize(62, 62);
-    this.plusBadge(142, y + 18);
-    const energy = outlinedText(this, 208, y, '100', 28, TXT.texto, '#ffffff');
-    const energyTimer = this.add.text(208, y + 33, '', { fontFamily: FONT, fontSize: '17px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setStroke(TXT.roxoEscuro, 5);
-    this.add.rectangle(190, y, 170, 64, 0, 0).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+    hudPill(this, 104, y, 132);
+    const energyIcon = this.add.image(108, y, 'hud-energia').setDisplaySize(62, 62);
+    this.plusBadge(128, y + 18);
+    const energy = outlinedText(this, 186, y, '100', 28, TXT.texto, '#ffffff');
+    const energyTimer = this.add.text(186, y + 33, '', { fontFamily: FONT, fontSize: '17px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setStroke(TXT.roxoEscuro, 5);
+    this.add.rectangle(170, y, 150, 64, 0, 0).setInteractive({ useHandCursor: true }).on('pointerup', () => {
       if (this.busy || this.popupOpen) return;
       this.queuePopup(() => this.showEnergyShop());
     });
     // moedas
-    hudPill(this, 294, y, 132);
-    const coinIcon = this.add.image(296, y, 'hud-moeda').setDisplaySize(60, 60);
-    const coins = outlinedText(this, 372, y, '0', 28, TXT.texto, '#ffffff');
+    hudPill(this, 258, y, 118);
+    const coinIcon = this.add.image(262, y, 'hud-moeda').setDisplaySize(60, 60);
+    const coins = outlinedText(this, 330, y, '0', 28, TXT.texto, '#ffffff');
     // patinhas (moeda da reforma)
-    hudPill(this, 450, y, 112);
-    const pawIcon = this.add.image(452, y, 'combina-patinha').setDisplaySize(56, 56);
-    const paws = outlinedText(this, 518, y, '0', 28, TXT.texto, '#ffffff');
+    hudPill(this, 394, y, 100);
+    const pawIcon = this.add.image(396, y, 'combina-patinha').setDisplaySize(56, 56);
+    const paws = outlinedText(this, 456, y, '0', 28, TXT.texto, '#ffffff');
+    // tarefas do dia (prancheta)
+    const dailyBtn = this.squareButton(536, y, COR.ciano, COR.cianoEscuro, () => this.queuePopup(() => this.showDaily()));
+    const pr = this.add.graphics();
+    pr.fillStyle(0x1f7f93, 1).fillRoundedRect(-17, -19, 34, 40, 6);
+    pr.fillStyle(0xffffff, 1).fillRoundedRect(-14, -16, 28, 34, 4);
+    pr.fillStyle(0xffd23f, 1).fillRoundedRect(-8, -24, 16, 10, 4);
+    pr.lineStyle(3, COR.verdeEscuro, 1).beginPath().moveTo(-9, -4).lineTo(-6, -1).lineTo(-1, -7).strokePath();
+    pr.beginPath().moveTo(-9, 8).lineTo(-6, 11).lineTo(-1, 5).strokePath();
+    pr.fillStyle(0xb9a9c9, 1).fillRoundedRect(2, -5, 9, 3, 1).fillRoundedRect(2, 7, 9, 3, 1);
+    dailyBtn.add(pr);
+    const dailyAlert = this.alertBadge(560, y - 26);
     // tarefas da história (compra da clínica e reforma)
-    const taskBtn = this.add.container(608, y);
-    const tg = this.add.graphics();
-    tg.fillStyle(0x000000, 0.2).fillRoundedRect(-32, -28, 64, 64, 18);
-    tg.fillStyle(0xc98a12, 1).fillRoundedRect(-32, -32, 64, 66, 18);
-    tg.fillStyle(0xffd23f, 1).fillRoundedRect(-32, -32, 64, 58, 18);
-    tg.fillStyle(0xffffff, 0.35).fillRoundedRect(-24, -28, 48, 10, 5);
-    taskBtn.add([tg, this.add.image(0, -3, 'hud-martelo').setDisplaySize(52, 52)]);
-    taskBtn.setSize(64, 64).setInteractive({ useHandCursor: true });
-    taskBtn.on('pointerup', () => {
-      if (this.busy || this.popupOpen) return;
-      this.queuePopup(() => this.showStory());
-    });
-    const taskAlert = this.add.container(634, y - 26);
-    const ag = this.add.graphics();
-    ag.fillStyle(0xffffff, 1).fillCircle(0, 0, 16);
-    ag.fillStyle(0xd7263d, 1).fillCircle(0, 0, 13);
-    taskAlert.add([ag, outlinedText(this, 0, -1, '!', 20, '#ffffff', '#8a1020')]).setVisible(false);
-    this.tweens.add({ targets: taskAlert, scale: 1.2, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const taskBtn = this.squareButton(604, y, 0xffd23f, 0xc98a12, () => this.queuePopup(() => this.showStory()));
+    taskBtn.add(this.add.image(0, -3, 'hud-martelo').setDisplaySize(50, 50));
+    const taskAlert = this.alertBadge(628, y - 26);
     // volta ao menu principal (onde ficam os outros minigames e os ajustes)
-    iconButton(this, 678, y, 'casa', () => {
+    iconButton(this, 672, y, 'casa', () => {
       if (this.busy || this.popupOpen) return;
       goTo(this, 'menu');
     });
-    this.hud = { level, badge, xpRing, energy, energyTimer, energyIcon, coins, coinIcon, paws, pawIcon, taskAlert, taskBtn };
+    this.hud = { level, badge, xpRing, energy, energyTimer, energyIcon, coins, coinIcon, paws, pawIcon, taskAlert, taskBtn, dailyAlert };
+  }
+
+  /** Botão quadrado do topo (60 px) com volume; o desenho de dentro é colocado por quem chama. */
+  private squareButton(x: number, y: number, fill: number, edge: number, onTap: () => void) {
+    const c = this.add.container(x, y);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.2).fillRoundedRect(-30, -26, 60, 60, 17);
+    g.fillStyle(edge, 1).fillRoundedRect(-30, -30, 60, 60, 17);
+    g.fillStyle(fill, 1).fillRoundedRect(-30, -30, 60, 52, 17);
+    g.fillStyle(0xffffff, 0.3).fillRoundedRect(-22, -26, 44, 10, 5);
+    c.add(g);
+    c.setSize(60, 60).setInteractive({ useHandCursor: true });
+    c.on('pointerdown', () => c.setScale(0.92));
+    c.on('pointerout', () => c.setScale(1));
+    c.on('pointerup', () => {
+      c.setScale(1);
+      if (this.busy || this.popupOpen) return;
+      onTap();
+    });
+    return c;
+  }
+
+  /** Bolinha vermelha com "!" que pulsa quando há algo para pegar. */
+  private alertBadge(x: number, y: number) {
+    const c = this.add.container(x, y);
+    const ag = this.add.graphics();
+    ag.fillStyle(0xffffff, 1).fillCircle(0, 0, 15);
+    ag.fillStyle(0xd7263d, 1).fillCircle(0, 0, 12);
+    c.add([ag, outlinedText(this, 0, -1, '!', 19, '#ffffff', '#8a1020')]).setVisible(false);
+    this.tweens.add({ targets: c, scale: 1.2, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    return c;
   }
 
   /** Bolinha verde com "+" ao lado de um contador (dá para conseguir mais). */
@@ -315,15 +345,17 @@ export class BoardScene extends Phaser.Scene {
     this.hud.level.setText(String(s.level));
     const ratio = this.g.isMaxLevel() ? 1 : Math.min(1, s.xp / this.g.xpToNext());
     const r = this.hud.xpRing.clear();
-    r.lineStyle(9, COR.noite, 0.45).strokeCircle(54, HUD_Y, 41);
+    r.lineStyle(9, COR.noite, 0.45).strokeCircle(50, HUD_Y, 41);
     if (ratio > 0) {
       r.lineStyle(7, COR.ciano, 1).beginPath();
-      r.arc(54, HUD_Y, 41, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+      r.arc(50, HUD_Y, 41, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
       r.strokePath();
     }
     this.hud.coins.setText(String(s.coins));
     this.hud.paws.setText(String(s.patinhas));
     this.hud.taskAlert.setVisible(this.g.canRenovate() || this.g.canBuyClinic());
+    this.hud.dailyAlert.setVisible(this.g.dailyReady());
+    this.info.bookAlert.setVisible(this.g.unclaimedCollection() > 0);
     this.hud.energy.setText(String(s.energy));
     const secs = this.g.secondsToNextEnergy();
     this.hud.energyTimer.setText(secs > 0 ? relogio(secs) : '');
@@ -1218,6 +1250,105 @@ export class BoardScene extends Phaser.Scene {
     card.add(btn);
   }
 
+  /** Livro de coleção: tudo o que já foi descoberto em cada cadeia. Item brilhando tem prêmio para pegar. */
+  private showCollection() {
+    const p = popupFrame(this, 'Coleção', 680, 860, () => this.nextPopup(), { cy: 640 });
+    const { card } = p;
+    const chains = Object.keys(CHAINS) as ChainId[];
+    const total = chains.length * MAX_LEVEL;
+    card.add(plainText(this, 0, -350, `${this.g.state.discovered.length} de ${total} itens descobertos`, 24, TXT.suave));
+    const passo = 76;
+    const x0 = -((MAX_LEVEL - 1) * passo) / 2;
+    chains.forEach((chain, r) => {
+      const cy = -230 + r * 200;
+      card.add(outlinedText(this, 0, cy - 62, CHAINS[chain].name, 30, '#ffffff', TXT.roxo));
+      const fg = this.add.graphics();
+      fg.fillStyle(0xe9dcf8, 1).fillRoundedRect(x0 - 44, cy - 38, (MAX_LEVEL - 1) * passo + 88, 96, 24);
+      card.add(fg);
+      for (let lv = 1; lv <= MAX_LEVEL; lv++) {
+        const px = x0 + (lv - 1) * passo;
+        const achou = this.g.state.discovered.includes(`${chain}:${lv}`);
+        const premio = this.g.canClaimCollection(chain, lv);
+        const sg = this.add.graphics();
+        sg.fillStyle(premio ? 0xc98a12 : achou ? 0xcdb8e6 : 0xb9a9c9, 1).fillRoundedRect(px - 33, cy - 23, 66, 66, 14);
+        sg.fillStyle(premio ? 0xffd23f : achou ? 0xfff8ec : 0xd4cade, 1).fillRoundedRect(px - 33, cy - 26, 66, 66, 14);
+        card.add(sg);
+        if (!achou) {
+          card.add(outlinedText(this, px, cy + 6, '?', 32, '#ffffff', '#8e7ca3'));
+          continue;
+        }
+        const img = this.add.image(px, cy + 6, itemSprite(chain, lv)).setDisplaySize(58, 58);
+        card.add(img);
+        if (!premio) continue;
+        const moeda = this.add.image(px + 24, cy + 32, 'hud-moeda').setDisplaySize(28, 28);
+        card.add(moeda);
+        this.tweens.add({ targets: [img], scale: img.scale * 1.12, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        img.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+          const ganho = this.g.claimCollection(chain, lv);
+          if (!ganho) return;
+          floatText(this, W / 2 + px, 640 + cy - 20, `+${ganho}`, '#ffd23f', 250);
+          this.coinShower(W / 2 + px, 640 + cy, 4);
+          this.updateHud();
+          this.save();
+          p.layer.destroy();
+          this.showCollection();
+        });
+      }
+    });
+    card.add(plainText(this, 0, 350, 'Toque nos itens dourados para pegar o prêmio.', 22, TXT.roxoEscuro, 560));
+  }
+
+  /** Tarefas do dia: três metas que zeram à meia-noite, cada uma com seu prêmio, e um bônus pelas três. */
+  private showDaily() {
+    const p = popupFrame(this, 'Tarefas do dia', 660, 820, () => this.nextPopup(), { cy: 640 });
+    const { card } = p;
+    const refazer = () => {
+      this.renderAll();
+      this.save();
+      p.layer.destroy();
+      this.showDaily();
+    };
+    const premioTxt = (pr: { moedas?: number; energia?: number; presente?: boolean }): [string, string] =>
+      pr.moedas ? ['hud-moeda', `+${pr.moedas}`] : pr.energia ? ['hud-energia', `+${pr.energia}`] : ['tile-presente', 'Presente'];
+    const linha = (y: number, nome: string, done: number, meta: number, premio: [string, string], estado: 'andando' | 'pronto' | 'pego', pegar: () => void) => {
+      const g = this.add.graphics();
+      g.fillStyle(0xcdb8e6, 1).fillRoundedRect(-296, y - 62, 592, 132, 26);
+      g.fillStyle(estado === 'pronto' ? 0xe6f9a8 : 0xf3e7fe, 1).fillRoundedRect(-296, y - 66, 592, 130, 26);
+      g.fillStyle(0xd9c9ef, 1).fillRoundedRect(-270, y + 4, 330, 28, 14);
+      if (done > 0) g.fillStyle(COR.verde, 1).fillRoundedRect(-270, y + 4, Math.max(28, (330 * done) / meta), 28, 14);
+      card.add(g);
+      card.add(this.add.text(-270, y - 34, nome, { fontFamily: FONT, fontSize: '25px', color: TXT.texto, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      card.add(outlinedText(this, -105, y + 18, `${done} / ${meta}`, 20, '#ffffff', TXT.contorno));
+      card.add(this.add.image(104, y - 6, premio[0]).setDisplaySize(56, 56));
+      card.add(outlinedText(this, 104, y + 38, premio[1], 20, '#7a4a12', '#ffffff'));
+      if (estado === 'pego') card.add(this.checkMark(220, y, 26));
+      else {
+        const pronto = estado === 'pronto';
+        const b = button(this, 220, y, 130, 66, 'Pegar', pronto ? COR.verde : 0xb9a9c9, pronto ? COR.verdeEscuro : 0x8e7ca3, () => (pronto ? pegar() : this.toast('Ainda falta um pouco!')), 26);
+        card.add(b);
+        if (pronto) this.tweens.add({ targets: b, scale: 1.07, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
+    };
+    this.g.dailyTasks().forEach((t, k) => {
+      linha(-250 + k * 150, t.def.nome, t.done, t.def.meta, premioTxt(t.def.premio), t.claimed ? 'pego' : t.ready ? 'pronto' : 'andando', () => {
+        if (this.g.claimDaily(t.def.id)) {
+          confettiFx(this, W / 2, 640 - 250 + k * 150, 30);
+          refazer();
+        }
+      });
+    });
+    // bônus do dia completo
+    const feitas = this.g.dailyTasks().filter((t) => t.claimed).length;
+    const bonusPego = this.g.state.diarias.resgatadas.includes('dia');
+    linha(230, 'Dia completo: as três tarefas', feitas, 3, ['tile-bau', `+${PREMIO_DIA_COMPLETO.moedas} e +${PREMIO_DIA_COMPLETO.energia}`], bonusPego ? 'pego' : this.g.canClaimDayBonus() ? 'pronto' : 'andando', () => {
+      if (this.g.claimDayBonus()) {
+        confettiFx(this, W / 2, 870, 60);
+        refazer();
+      }
+    });
+    card.add(plainText(this, 0, 340, 'As tarefas mudam à meia-noite.', 21, TXT.suave));
+  }
+
   /** Maleta: itens guardados fora do tabuleiro. Tocar num item devolve ao tabuleiro; a casa com "+" compra mais uma vaga. */
   private showInventory() {
     const s = this.g.state;
@@ -1466,7 +1597,13 @@ export class BoardScene extends Phaser.Scene {
     const hint = this.add.text(146, y + 50, '', { fontFamily: FONT, fontSize: '21px', color: '#7a4a12', fontStyle: 'bold' }).setOrigin(0, 0.5);
     const hintName = this.add.text(146, y + 50, '', { fontFamily: FONT, fontSize: '21px', color: '#1f9a3d', fontStyle: 'bold' }).setOrigin(0, 0.5);
     const action = this.add.container(W - 78, y + 48);
-    this.info = { tab, title, hint, hintName, action, actionKey: '', run: () => {}, bagCount, bag };
+    // tocar na aba abre o livro de coleção
+    this.add.rectangle(246, y + 4, 240, 44, 0, 0).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+      if (this.busy || this.popupOpen || this.drag) return;
+      this.queuePopup(() => this.showCollection());
+    });
+    const bookAlert = this.alertBadge(132, y - 12);
+    this.info = { tab, title, hint, hintName, action, actionKey: '', run: () => {}, bagCount, bag, bookAlert };
   }
 
   /** Botão da barra: lixeira vermelha para vender, verde para comprar a bolha ou abrir o baú na hora. */

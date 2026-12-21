@@ -7,6 +7,7 @@ import { PATIENTS, PET_NAMES } from '../data/patients';
 import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
 import { CENAS, type CenaDef } from '../data/historia';
+import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../data/diarias';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData } from './types';
 
@@ -76,6 +77,8 @@ export class Game {
       clinicaComprada: false,
       inventario: [],
       inventarioVagas: BALANCE.inventorySlotsStart,
+      colecaoResgatada: [],
+      diarias: { dia: '', feito: {}, resgatadas: [] },
     };
   }
 
@@ -209,6 +212,7 @@ export class Game {
     }
     this.state.board[target] = { kind: 'item', chain: gen.chain, level };
     this.discover(gen.chain, level);
+    this.countDaily('geradores', now);
     return { ok: true, index: target };
   }
 
@@ -239,6 +243,7 @@ export class Game {
       this.discover(a.chain, a.level + 1);
       this.maybeBubble(a.chain, a.level + 1, to, now);
       this.placePending();
+      this.countDaily('juncoes', now);
       return unwrapped ? 'unwrapped' : 'merged';
     }
     if (c.kind === 'item' && c.wrapped) return 'invalid'; // não dá para trocar de lugar com item embalado
@@ -447,7 +452,7 @@ export class Game {
     };
   }
 
-  completeOrder(orderId: number): boolean {
+  completeOrder(orderId: number, now = Date.now()): boolean {
     const order = this.state.orders.find((o) => o.id === orderId);
     if (!order) return false;
     const match = this.matchOrder(order);
@@ -458,6 +463,7 @@ export class Game {
     this.state.coins += reward.coins;
     this.state.patinhas += reward.patinhas;
     this.state.ordersCompleted++;
+    this.countDaily('pedidos', now);
     this.state.orders = this.state.orders.filter((o) => o.id !== orderId);
     this.emit({ type: 'orderCompleted', order, coins: reward.coins, xp: reward.xp });
     if (reward.gift) this.giveChest('presente');
@@ -600,6 +606,91 @@ export class Game {
     this.state.coins -= BALANCE.energyPackPrice;
     this.state.energy += BALANCE.energyPack;
     return true;
+  }
+
+  // ---------- Livro de coleção ----------
+
+  /** Moedas que o livro de coleção paga por um item descoberto. */
+  collectionReward(level: number): number {
+    return BALANCE.collectionCoinsPerValue * 2 ** (level - 1);
+  }
+
+  canClaimCollection(chain: ChainId, level: number): boolean {
+    const key = `${chain}:${level}`;
+    return this.state.discovered.includes(key) && !this.state.colecaoResgatada.includes(key);
+  }
+
+  /** Pega o prêmio de um item do livro. Devolve as moedas ganhas (0 se não havia prêmio). */
+  claimCollection(chain: ChainId, level: number): number {
+    if (!this.canClaimCollection(chain, level)) return 0;
+    const coins = this.collectionReward(level);
+    this.state.colecaoResgatada.push(`${chain}:${level}`);
+    this.state.coins += coins;
+    return coins;
+  }
+
+  /** Quantos prêmios do livro estão esperando. */
+  unclaimedCollection(): number {
+    return this.state.discovered.filter((k) => !this.state.colecaoResgatada.includes(k)).length;
+  }
+
+  // ---------- Tarefas do dia ----------
+
+  private static dayKey(now: number): string {
+    const d = new Date(now);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  /** Virou o dia? Zera as tarefas. */
+  private rollDaily(now: number) {
+    const dia = Game.dayKey(now);
+    if (this.state.diarias.dia !== dia) this.state.diarias = { dia, feito: {}, resgatadas: [] };
+  }
+
+  private countDaily(id: DiariaId, now: number) {
+    this.rollDaily(now);
+    const f = this.state.diarias.feito;
+    f[id] = (f[id] ?? 0) + 1;
+  }
+
+  /** As tarefas de hoje com o andamento de cada uma. */
+  dailyTasks(now = Date.now()): { def: DiariaDef; done: number; claimed: boolean; ready: boolean }[] {
+    this.rollDaily(now);
+    const d = this.state.diarias;
+    return DIARIAS.map((def) => {
+      const done = Math.min(def.meta, d.feito[def.id] ?? 0);
+      const claimed = d.resgatadas.includes(def.id);
+      return { def, done, claimed, ready: done >= def.meta && !claimed };
+    });
+  }
+
+  /** Pega o prêmio de uma tarefa do dia já cumprida. */
+  claimDaily(id: DiariaId, now = Date.now()): boolean {
+    const t = this.dailyTasks(now).find((x) => x.def.id === id);
+    if (!t?.ready) return false;
+    this.state.diarias.resgatadas.push(id);
+    this.state.coins += t.def.premio.moedas ?? 0;
+    this.state.energy += t.def.premio.energia ?? 0;
+    if (t.def.premio.presente) this.giveChest('presente');
+    return true;
+  }
+
+  /** Bônus por terminar (e resgatar) as três tarefas no mesmo dia. */
+  canClaimDayBonus(now = Date.now()): boolean {
+    return this.dailyTasks(now).every((t) => t.claimed) && !this.state.diarias.resgatadas.includes('dia');
+  }
+
+  claimDayBonus(now = Date.now()): boolean {
+    if (!this.canClaimDayBonus(now)) return false;
+    this.state.diarias.resgatadas.push('dia');
+    this.state.coins += PREMIO_DIA_COMPLETO.moedas;
+    this.state.energy += PREMIO_DIA_COMPLETO.energia;
+    return true;
+  }
+
+  /** Tem prêmio de tarefa do dia esperando? (para o alerta do botão) */
+  dailyReady(now = Date.now()): boolean {
+    return this.dailyTasks(now).some((t) => t.ready) || this.canClaimDayBonus(now);
   }
 
   // ---------- Ajudas visuais ----------

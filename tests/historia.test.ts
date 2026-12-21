@@ -191,3 +191,58 @@ describe('Maleta, energia por moedas e ajudas', () => {
     expect(g.findMergePair()).toEqual([livres[1], livres[2]]);
   });
 });
+
+describe('Livro de coleção e tarefas do dia', () => {
+  it('cada item descoberto paga uma vez no livro', () => {
+    const g = new Game(undefined, fixo, 0);
+    expect(g.canClaimCollection('curativos', 3)).toBe(false);
+    expect(g.claimCollection('curativos', 3)).toBe(0);
+    g.state.discovered.push('curativos:3');
+    expect(g.unclaimedCollection()).toBe(1);
+    expect(g.claimCollection('curativos', 3)).toBe(4 * BALANCE.collectionCoinsPerValue);
+    expect(g.state.coins).toBe(4 * BALANCE.collectionCoinsPerValue);
+    expect(g.claimCollection('curativos', 3)).toBe(0);
+    expect(g.unclaimedCollection()).toBe(0);
+  });
+
+  it('tarefas do dia contam pedidos, junções e geradores, pagam uma vez e zeram no dia seguinte', () => {
+    const dia1 = new Date(2026, 0, 10, 9).getTime();
+    const g = new Game(undefined, fixo, dia1);
+    const gen = g.state.board.findIndex((c) => c?.kind === 'generator');
+    for (let k = 0; k < 3; k++) expect(g.tapGenerator(gen, dia1).ok).toBe(true);
+    const livres = g.emptyCells();
+    g.state.board[livres[0]] = { kind: 'item', chain: 'petshop', level: 1 };
+    g.state.board[livres[1]] = { kind: 'item', chain: 'petshop', level: 1 };
+    expect(g.move(livres[0], livres[1], dia1)).toBe('merged');
+    const t = Object.fromEntries(g.dailyTasks(dia1).map((x) => [x.def.id, x.done]));
+    expect(t).toEqual({ pedidos: 0, juncoes: 1, geradores: 3 });
+    expect(g.claimDaily('juncoes', dia1)).toBe(false); // ainda não cumpriu
+    g.state.diarias.feito.pedidos = 5;
+    expect(g.dailyReady(dia1)).toBe(true);
+    expect(g.claimDaily('pedidos', dia1)).toBe(true);
+    expect(g.state.coins).toBe(40);
+    expect(g.claimDaily('pedidos', dia1)).toBe(false);
+    expect(g.canClaimDayBonus(dia1)).toBe(false);
+    g.state.diarias.feito.juncoes = 20;
+    g.state.diarias.feito.geradores = 30;
+    const energia = g.state.energy;
+    expect(g.claimDaily('juncoes', dia1)).toBe(true);
+    expect(g.state.energy).toBe(energia + 20);
+    expect(g.claimDaily('geradores', dia1)).toBe(true); // dá um presente
+    expect(g.state.board.some((c) => c?.kind === 'chest' && c.chest === 'presente')).toBe(true);
+    expect(g.claimDayBonus(dia1)).toBe(true);
+    expect(g.claimDayBonus(dia1)).toBe(false);
+    const dia2 = new Date(2026, 0, 11, 0, 5).getTime();
+    expect(g.dailyTasks(dia2).every((x) => x.done === 0 && !x.claimed)).toBe(true);
+  });
+
+  it('save antigo ganha o livro e as tarefas vazios', () => {
+    const v5: any = { ...Game.newState(0), version: 5, discovered: ['curativos:1'] };
+    delete v5.colecaoResgatada;
+    delete v5.diarias;
+    const s = migrate(v5)!;
+    expect(s.colecaoResgatada).toEqual([]);
+    expect(s.diarias).toEqual({ dia: '', feito: {}, resgatadas: [] });
+    expect(new Game(s, fixo, 0).unclaimedCollection()).toBe(1);
+  });
+});

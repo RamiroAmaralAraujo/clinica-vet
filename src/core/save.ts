@@ -72,5 +72,8 @@ export function migrate(data: any): SaveData | undefined {
   }
   if (!Array.isArray(out.inventario)) out.inventario = [];
   if (typeof out.inventarioVagas !== 'number') out.inventarioVagas = fresh.inventarioVagas;
+  // (ainda v6) livro de coleção e tarefas do dia. Itens já descobertos antes desta versão ficam com o prêmio à espera.
+  if (!Array.isArray(out.colecaoResgatada)) out.colecaoResgatada = [];
+  if (!out.diarias || typeof out.diarias.dia !== 'string') out.diarias = fresh.diarias;
   return out;
 }

@@ -41,6 +41,14 @@ export interface SaveData {
   clinicaComprada: boolean; // história: antes disso a Fabrine atende a domicílio
   inventario: OrderItem[]; // itens guardados na maleta, fora do tabuleiro
   inventarioVagas: number; // quantas vagas a maleta tem
+  colecaoResgatada: string[]; // "cadeia:nível" cujo prêmio do livro de coleção já foi pego
+  diarias: ProgressoDiarias; // tarefas do dia
+}
+
+export interface ProgressoDiarias {
+  dia: string; // "aaaa-mm-dd" do aparelho; mudou o dia, zera tudo
+  feito: Record<string, number>; // quanto já andou cada tarefa
+  resgatadas: string[]; // ids com prêmio já pego ("dia" = bônus das três)
 }
 
 export interface ProgressoCombina {

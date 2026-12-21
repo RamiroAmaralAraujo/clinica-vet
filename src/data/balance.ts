@@ -32,6 +32,8 @@ export const BALANCE = {
   // Lanche da Fabrine: troca moedas por energia quando ela acaba.
   energyPack: 30,
   energyPackPrice: 40,
+  // Livro de coleção: moedas por item descoberto = 2 ^ (nível - 1) * isto.
+  collectionCoinsPerValue: 2,
 };
 
 /** Casas bloqueadas por caixas de papelão: índice da casa -> nível do jogador que libera. */
