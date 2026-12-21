@@ -4,3 +4,6 @@ dist
 *.kra~
 __pycache__
 *.blend1
+
+# ilustrações geradas no PC (originais e recortes ficam fora do git)
+arte/ia/saida/

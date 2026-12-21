@@ -1,0 +1,29 @@
+{
+  "estilo": "3d animated feature film style character art, stylized cartoon, pixar style, cute and charming, big expressive glossy eyes with bright catchlights, soft painterly shading, warm soft studio lighting with gentle rim light, vibrant saturated colors, smooth clean render, casual mobile game character, centered, plain soft light lavender background, high quality, masterpiece",
+  "negativo": "photo, photorealistic, realistic, uncanny, text, letters, watermark, logo, signature, frame, border, blurry, low quality, jpeg artifacts, deformed, disfigured, bad anatomy, extra fingers, extra limbs, extra legs, missing legs, mutated, cross-eyed, two heads, multiple characters, cropped head, dark background, busy background, scenery",
+  "personagens": {
+    "fabrine": {
+      "largura": 896,
+      "altura": 1152,
+      "prompt": "half body portrait from the waist up of a friendly young woman veterinary physiotherapist, fair skin, oval face, long straight silky hair past the shoulders with dark brown roots and honey caramel blonde ombre ends, side part, warm brown eyes, long eyelashes, natural makeup, big bright warm smile showing teeth, wearing burgundy wine red v-neck short sleeve medical scrubs, purple stethoscope around her neck, small gold stud earrings, thin gold bracelet, arms relaxed at her sides, looking at the viewer"
+    },
+    "cachorro": {
+      "prompt": "full body of a cute fluffy caramel colored mixed breed puppy dog, golden orange short fur with cream chest and muzzle, semi floppy ears, sitting facing the viewer, big glossy brown eyes, happy open mouth smile with pink tongue out, purple collar with small round gold tag"
+    },
+    "gato": {
+      "prompt": "full body of a cute fluffy gray and white kitten, gray tabby stripes on the forehead, white chest and white paws, pointy ears with pink inside, sitting facing the viewer with the tail around its paws, big round glossy green eyes, small pink nose, gentle closed mouth smile, light blue cyan collar"
+    },
+    "coelho": {
+      "prompt": "full body of a cute fluffy cream white bunny rabbit with a light brown patch around one eye, long upright ears with pink inside, sitting facing the viewer, big round glossy dark eyes, pink nose, two small front teeth, round fluffy body, small purple ribbon bow between the ears"
+    },
+    "hamster": {
+      "prompt": "full body of a cute chubby round golden orange and white hamster, very round fluffy body, white belly and cheeks, chubby cheeks, small round ears with pink inside, sitting up facing the viewer holding a sunflower seed with tiny pink paws, big round glossy black eyes, tiny pink nose, happy smile"
+    },
+    "salsicha": {
+      "prompt": "full body of a cute black and tan dachshund sausage dog, long body and short legs, long floppy ears, glossy short black fur with tan muzzle, tan eyebrows and tan legs, standing in three quarter view turned toward the viewer, big glossy brown eyes, happy open mouth smile with pink tongue out, purple collar"
+    },
+    "yorkshire": {
+      "prompt": "full body of a cute small yorkshire terrier puppy, silky long fur, golden tan head and steel blue gray body, small pointy upright ears, top knot tied with a purple ribbon bow, sitting facing the viewer, big glossy dark eyes, small black nose, happy smile"
+    }
+  }
+}
