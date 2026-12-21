@@ -40,13 +40,13 @@ Legenda: [x] já existe · [ ] a fazer · ⭐ entre as 10 propostas para começa
 - [x] Cascatas, recomposição do tabuleiro e embaralhar quando não há jogada
 
 ### A fazer
-- [ ] ⭐ 5. Multiplicador de cascata: cada cascata seguida multiplica os pontos (x2, x3...), com texto de elogio na tela ("Que fofura!", "Incrível!")
-- [ ] ⭐ 6. Final com chuva de especiais: jogadas que sobram viram peças especiais que explodem e dão pontos extras
-- [ ] ⭐ 7. Obstáculos: gelo (1 ou 2 camadas sobre a peça), caixa de papelão (quebra com combinação ao lado), grade que prende a peça
-- [ ] ⭐ 8. Gelatina no fundo da casa: objetivo de limpar todas as casas marcadas
-- [ ] ⭐ 9. Ingredientes que descem: levar o remédio/brinquedo até a última linha
-- [ ] ⭐ 10. Ferramentas (boosters): martelo (quebra 1 peça), troca livre, embaralhar, +5 jogadas; também escolher especiais antes da fase
-- [ ] 11. Chocolate (lama) que se espalha se não for limpo
+- [x] ⭐ 5. Multiplicador de cascata: cada cascata seguida multiplica os pontos (x2, x3...), com texto de elogio na tela ("Que fofura!", "Incrível!")
+- [x] ⭐ 6. Final com chuva de especiais: jogadas que sobram viram peças especiais que explodem e dão pontos extras
+- [x] ⭐ 7. Obstáculos: gelo (1 ou 2 camadas sobre a peça), caixa de papelão (quebra com combinação ao lado), grade que prende a peça
+- [x] ⭐ 8. Gelatina no fundo da casa: objetivo de limpar todas as casas marcadas
+- [x] ⭐ 9. Ingredientes que descem: levar o remédio/brinquedo até a última linha
+- [x] ⭐ 10. Ferramentas (boosters): martelo (quebra 1 peça), troca livre, embaralhar, +5 jogadas; também escolher especiais antes da fase
+- [ ] 11. Lama que se espalha se não for limpo
 - [ ] 12. Peixinhos (peça que vai atrás de obstáculos)
 - [ ] 13. Fases com tempo em vez de jogadas
 - [ ] 14. Esteira e portais (peças entram por um lado e saem por outro)
