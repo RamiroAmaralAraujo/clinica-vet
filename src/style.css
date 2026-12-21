@@ -1,0 +1,68 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #fdf6ec;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+/* O jogo ocupa a área segura (sem ficar embaixo do notch ou da barra de início). */
+#game {
+  position: fixed;
+  top: env(safe-area-inset-top);
+  bottom: env(safe-area-inset-bottom);
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+}
+#rotate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #fdf6ec;
+  color: #334155;
+  font-size: 24px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  z-index: 20;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #rotate { display: flex; }
+}
+#menu {
+  position: fixed;
+  inset: 0;
+  background: #0008;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+#menu[hidden] { display: none; }
+#menu .panel {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  width: min(86vw, 360px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#menu h2 { margin: 0 0 6px; color: #334155; }
+#menu button {
+  font-size: 17px;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #8b5cf6;
+  color: #fff;
+  font-weight: 600;
+}
+#menu button.secondary { background: #e2e8f0; color: #334155; }
+#menu button.danger { background: #ef4444; }
+#menu textarea { font-size: 14px; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; user-select: text; -webkit-user-select: text; }
+#menu-status { margin: 0; color: #16a34a; min-height: 1.2em; font-size: 15px; }
