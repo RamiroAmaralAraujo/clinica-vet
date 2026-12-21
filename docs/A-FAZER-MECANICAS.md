@@ -19,16 +19,16 @@ Legenda: [x] já existe · [ ] a fazer · ⭐ entre as 10 propostas para começa
 - [x] ⭐ 2. Baús e presentes no tabuleiro: abrir com toques (ou esperar o tempo) e soltar vários itens
 - [x] ⭐ 3. Tarefas de reforma na cena: gastar estrelas dos pedidos para reformar a clínica por partes, com animação de obra, poeira e confete
 - [x] ⭐ 4. Pedidos com tempo e pacientes VIP: recompensa maior, cronômetro no cartão
-- [ ] 5. Tesoura: divide um item em dois do nível de baixo
-- [ ] 6. Coringa: vira qualquer item do mesmo nível para completar um merge
+- [x] 5. Tesoura: divide um item em dois do nível de baixo
+- [x] 6. Coringa: vira qualquer item do mesmo nível para completar um merge
 - [ ] 7. Geradores que sobem de nível e soltam itens melhores
-- [ ] 8. Livro de coleção com recompensa ao descobrir item novo
-- [ ] 9. Tarefas diárias e sequência de dias seguidos
+- [x] 8. Livro de coleção com recompensa ao descobrir item novo
+- [x] 9. Tarefas diárias (a sequência de dias seguidos fica para depois)
 - [ ] 10. Evento de tempo limitado com tabuleiro e prêmios próprios
-- [ ] 11. Inventário (guardar itens fora do tabuleiro)
-- [ ] 12. Vender item por moedas e recarregar energia com gemas
-- [ ] 13. Dica automática (dois itens iguais pulando) depois de um tempo parado
-- [ ] 14. Animações de pedido: itens voando até o paciente, troca para a cara feliz, corações e moedas voando até o contador
+- [x] 11. Inventário (guardar itens fora do tabuleiro)
+- [x] 12. Vender item por moedas e recarregar energia com moedas
+- [x] 13. Dica automática (dois itens iguais pulando) depois de um tempo parado
+- [x] 14. Animações de pedido: itens voando até o paciente, troca para a cara feliz, corações e moedas voando até o contador
 
 ## Combina Pet (combinar 3)
 
@@ -55,8 +55,17 @@ Legenda: [x] já existe · [ ] a fazer · ⭐ entre as 10 propostas para começa
 - [ ] 17. Vidas (tentativas) que recarregam com o tempo
 - [x] 18. Peça com contagem regressiva (bomba-relógio)
 
+### História e tela no padrão do gênero
+- [x] Capítulos: domicílio, compra da clínica quebrada, reforma, inauguração
+- [x] Cenas de conversa com retratos, expressões e fundos pintados
+- [x] HUD com medalha de nível e anel de XP, energia com "+", tarefas do dia e da história
+- [x] Pedidos com retrato grande, visto nos itens que você já tem e botão verde de atender
+- [x] Tabuleiro com casas encostadas, itens grandes com contorno, casa verde no item pedido, cantoneiras na seleção
+- [x] Barra de baixo com aba do item, dica com o nome do próximo item, lixeira e maleta
+- [x] Pop-ups: item novo com a trilha da cadeia, nível, gerador, capítulo, energia, maleta, coleção, tarefas do dia
+
 ## Visual (os dois jogos)
 - [x] Mais contraste entre itens e fundo do tabuleiro (casas mais escuras, contorno e sombra nos itens)
-- [ ] Ícones, botões e cores revisados seguindo a paleta FisioVet
-- [ ] Animações de toque, de merge, de explosão e de recompensa mais fortes (elástico, brilho, partículas)
+- [x] Ícones, botões e cores revisados seguindo a paleta FisioVet
+- [x] Animações de toque, de merge, de explosão e de recompensa mais fortes (elástico, brilho, partículas)
 - [x] Mascote salsicha animado no menu
