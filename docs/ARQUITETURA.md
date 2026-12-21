@@ -20,6 +20,14 @@ O jogo é um conjunto de minigames ligados pela história. Por enquanto todos fi
 - Cada minigame guarda o próprio progresso dentro do save (`SaveData.combina` para o Combina Pet).
 - Para entrar num minigame a partir da história no futuro: `this.scene.start('combina', { fase: 3 })`.
 
+### Clínica: mecânicas além do merge
+
+- **Bolha:** em 10% dos merges, uma cópia do item novo aparece numa bolha ao lado. Dá para comprar com moedas em 60 s; depois ela estoura. Itens na bolha não mexem, não juntam e não entregam.
+- **Presentes e baús** (`src/data/baus.ts`): casas do tipo `chest` que soltam um item por toque. O presente abre na hora; o baú destranca em 2 minutos (ou na hora, pagando moedas). Chegam a cada 4 pedidos, com pacientes VIP e a cada subida de nível. Sem casa livre, esperam em `SaveData.pendingCells`.
+- **Pacientes VIP:** no máximo um por vez, a partir do nível 2. Têm tempo (8 min), pagam o dobro de moedas, dão presente e 2 patinhas extras. Se o tempo acaba, vão embora.
+- **Patinhas e reforma** (`src/data/reforma.ts`): cada pedido dá 1 patinha por item. As 7 tarefas de reforma são feitas em ordem e cada uma muda a fachada (`cena-clinica-antes`, `cena-clinica-etapa-1..6`, `cena-clinica-depois`, renderizadas por `arte/blender/extras.py`).
+- `Game.tick(now)` cuida de tudo que anda com o relógio (energia, bolhas, VIP); a cena chama a cada segundo.
+
 ### Combina Pet
 
 - Grade 8x8 com 5 ou 6 tipos de petisco (ossinho, peixinho, patinha, cenoura, coração, folhinha).

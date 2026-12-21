@@ -946,6 +946,13 @@ export class BoardScene extends Phaser.Scene {
     if (to !== null && (result === 'merged' || result === 'unwrapped')) {
       if (result === 'unwrapped') this.unwrapFx(to);
       this.mergeFx(to);
+    } else if (to !== null) {
+      // item solto: quica de leve na casa nova
+      const v = this.cellViews[to];
+      if (v) {
+        v.setScale(1.12, 0.88);
+        this.tweens.add({ targets: v, scaleX: 1, scaleY: 1, duration: 320, ease: 'Back.Out' });
+      }
     }
     this.save();
   }

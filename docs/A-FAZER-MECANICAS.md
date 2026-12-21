@@ -15,10 +15,10 @@ Legenda: [x] já existe · [ ] a fazer · ⭐ entre as 10 propostas para começa
 - [x] Reforma da fachada da clínica
 
 ### A fazer
-- [ ] ⭐ 1. Bolha de item: às vezes um merge solta uma cópia extra numa bolha; dá para comprar com gemas antes que ela estoure
-- [ ] ⭐ 2. Baús e presentes no tabuleiro: abrir com toques (ou esperar o tempo) e soltar vários itens
-- [ ] ⭐ 3. Tarefas de reforma na cena: gastar estrelas dos pedidos para reformar a clínica por partes, com animação de obra, poeira e confete
-- [ ] ⭐ 4. Pedidos com tempo e pacientes VIP: recompensa maior, cronômetro no cartão
+- [x] ⭐ 1. Bolha de item: às vezes um merge solta uma cópia extra numa bolha; dá para comprar com gemas antes que ela estoure
+- [x] ⭐ 2. Baús e presentes no tabuleiro: abrir com toques (ou esperar o tempo) e soltar vários itens
+- [x] ⭐ 3. Tarefas de reforma na cena: gastar estrelas dos pedidos para reformar a clínica por partes, com animação de obra, poeira e confete
+- [x] ⭐ 4. Pedidos com tempo e pacientes VIP: recompensa maior, cronômetro no cartão
 - [ ] 5. Tesoura: divide um item em dois do nível de baixo
 - [ ] 6. Coringa: vira qualquer item do mesmo nível para completar um merge
 - [ ] 7. Geradores que sobem de nível e soltam itens melhores
@@ -56,7 +56,7 @@ Legenda: [x] já existe · [ ] a fazer · ⭐ entre as 10 propostas para começa
 - [ ] 18. Peça com contagem regressiva (bomba-relógio)
 
 ## Visual (os dois jogos)
-- [ ] Mais contraste entre itens e fundo do tabuleiro (casas mais escuras, contorno e sombra nos itens)
+- [x] Mais contraste entre itens e fundo do tabuleiro (casas mais escuras, contorno e sombra nos itens)
 - [ ] Ícones, botões e cores revisados seguindo a paleta FisioVet
 - [ ] Animações de toque, de merge, de explosão e de recompensa mais fortes (elástico, brilho, partículas)
-- [ ] Mascote salsicha animado no menu
+- [x] Mascote salsicha animado no menu
