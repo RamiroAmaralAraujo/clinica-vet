@@ -77,7 +77,7 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     expect(g.pendingScene()?.id).toBe('cena_compra');
     g.markSceneSeen('cena_compra');
     expect(g.pendingScene()).toBeNull(); // a Bia só chega depois de duas tarefas
-    g.state.reforma = ['lixo', 'janelas'];
+    g.state.reforma = ['terreno', 'banco'];
     expect(g.pendingScene()?.id).toBe('cena_bia');
     g.markSceneSeen('cena_bia');
     g.markSceneSeen('cena_bia');

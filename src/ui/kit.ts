@@ -4,7 +4,6 @@ import { CHAINS, MAX_LEVEL, itemSprite, type ChainId } from '../data/chains';
 import { GENERATORS } from '../data/generators';
 import { PATIENTS } from '../data/patients';
 import { NOVELO, PECAS } from '../data/combina';
-import { TAREFAS_REFORMA, texturaDaClinica } from '../data/reforma';
 import { FUNDOS, HUMORES, PERSONAGENS } from '../data/historia';
 import { COR, TXT } from './paleta';
 
@@ -20,7 +19,6 @@ export function preloadAssets(scene: Phaser.Scene) {
   for (const p of PATIENTS) scene.load.image(p.sprite, `${base}pets/${p.sprite}.png`);
   for (const k of ['hud-moeda', 'hud-energia', 'hud-estrela', 'hud-maleta', 'hud-martelo', 'hud-chave']) scene.load.image(k, `${base}hud/${k}.png`);
   for (const k of ['tile-caixa', 'tile-embalagem', 'tile-presente', 'tile-bau']) scene.load.image(k, `${base}tabuleiro/${k}.png`);
-  for (let k = 0; k <= TAREFAS_REFORMA.length; k++) scene.load.image(texturaDaClinica(k), `${base}cenario/${texturaDaClinica(k)}.png`);
   scene.load.image('cena-clinica-venda', `${base}cenario/cena-clinica-venda.png`);
   for (const k of FUNDOS) scene.load.image(k, `${base}cenario/${k}.jpg`);
   for (const p of Object.values(PERSONAGENS)) {
@@ -30,8 +28,6 @@ export function preloadAssets(scene: Phaser.Scene) {
   for (const h of HUMORES) scene.load.image(`fabrine-${h}`, `${base}personagens/fabrine-${h}.png`);
   for (const k of ['brilho', 'faisca', 'raios', 'fumaca']) scene.load.image(k, `${base}efeitos/${k}.png`);
   for (const k of [...PECAS.map((p) => p.sprite), NOVELO.sprite]) scene.load.image(k, `${base}combina/${k}.png`);
-  for (const k of ['mascote-parado', 'mascote-feliz']) scene.load.spritesheet(k, `${base}mascote/${k}.png`, { frameWidth: 256, frameHeight: 256 });
-  for (const k of ['icone-clinica', 'icone-combina']) scene.load.image(k, `${base}menu/${k}.png`);
 }
 
 /** Botão arredondado com volume (cor de cima + borda escura embaixo) que afunda ao tocar. */

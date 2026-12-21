@@ -107,7 +107,7 @@ export const CENAS: CenaDef[] = [
     quando: { capitulo: 3, reforma: 4 },
     falas: [
       { quem: 'teo', texto: 'Tia Fabrine, a clínica está ficando linda! A Pipoca, minha coelha, já quer ser a primeira da fila.' },
-      { quem: 'fabrine', texto: 'Falta pouco, Téo. Letreiro, toldo e jardim, e a gente abre as portas.' },
+      { quem: 'fabrine', texto: 'Falta pouco, Téo. Piscina, jardim e a fachada nova, e a gente abre as portas.' },
     ],
   },
   {

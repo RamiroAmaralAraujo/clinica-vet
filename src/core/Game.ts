@@ -6,12 +6,13 @@ import { GENERATORS, GENERATOR_MAX_LEVEL, GENERATOR_UPGRADES, type GeneratorDef,
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
+import type { EstadoMundo } from './mundo';
 import { CENAS, type CenaDef } from '../data/historia';
 import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../data/diarias';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -80,6 +81,7 @@ export class Game {
       inventarioVagas: BALANCE.inventorySlotsStart,
       colecaoResgatada: [],
       diarias: { dia: '', feito: {}, resgatadas: [] },
+      mundoVisto: 0,
     };
   }
 
@@ -549,7 +551,7 @@ export class Game {
     return this.state.clinicaComprada && !!t && this.state.patinhas >= t.patinhas;
   }
 
-  /** Faz a próxima tarefa: gasta patinhas, muda a fachada e dá moedas e XP. */
+  /** Faz a próxima tarefa: gasta patinhas, muda um pedaço do mini mundo e dá moedas e XP. */
   renovate(): TarefaReforma | null {
     const t = this.nextRenovation();
     if (!t || !this.canRenovate()) return null;
@@ -561,6 +563,23 @@ export class Game {
     this.addXp(t.xp);
     this.checkChapter(antes);
     return t;
+  }
+
+  // ---------- Mini mundo ----------
+
+  /** Situação do mapa para montar os ícones. */
+  estadoMundo(): EstadoMundo {
+    return { capitulo: this.chapter(), feitas: this.state.reforma.length, podeComprar: this.canBuyClinic(), podeReformar: this.canRenovate() };
+  }
+
+  /** Número da próxima tarefa de reforma que o mapa ainda não mostrou acontecendo (ou null). */
+  revelacaoPendente(): number | null {
+    return this.state.mundoVisto < this.state.reforma.length ? this.state.mundoVisto + 1 : null;
+  }
+
+  /** O mapa mostrou a mudança da próxima tarefa. */
+  marcarRevelado() {
+    this.state.mundoVisto = Math.min(this.state.mundoVisto + 1, this.state.reforma.length);
   }
 
   // ---------- História ----------

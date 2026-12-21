@@ -3,7 +3,7 @@ import { Game } from './core/Game';
 import { clearSave, exportSave, importSave, loadSave, lockSaves, writeSave } from './core/save';
 import { BoardScene, H, W } from './scenes/BoardScene';
 import { CombinaScene } from './scenes/CombinaScene';
-import { MenuScene } from './scenes/MenuScene';
+import { MundoScene } from './scenes/MundoScene';
 import './style.css';
 
 const game = new Game(loadSave());
@@ -23,7 +23,7 @@ const phaserGame = new Phaser.Game({
       pg.registry.set('game', game);
       pg.scene.add('board', BoardScene, false);
       pg.scene.add('combina', CombinaScene, false);
-      pg.scene.add('menu', MenuScene, true);
+      pg.scene.add('mundo', MundoScene, true);
     },
   },
 });

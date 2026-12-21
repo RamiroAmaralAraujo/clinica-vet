@@ -47,6 +47,7 @@ export interface SaveData {
   inventarioVagas: number; // quantas vagas a maleta tem
   colecaoResgatada: string[]; // "cadeia:nível" cujo prêmio do livro de coleção já foi pego
   diarias: ProgressoDiarias; // tarefas do dia
+  mundoVisto: number; // quantas tarefas de reforma o mini mundo já mostrou acontecendo
 }
 
 export interface ProgressoDiarias {

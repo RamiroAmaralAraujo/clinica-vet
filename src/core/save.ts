@@ -1,6 +1,7 @@
 import { Game, SAVE_VERSION } from './Game';
 import type { SaveData } from './types';
 import { RETIRED_PATIENTS } from '../data/patients';
+import { TAREFAS_ANTIGAS, TAREFAS_REFORMA } from '../data/reforma';
 
 const KEY = 'clinica-vet-save';
 
@@ -75,5 +76,12 @@ export function migrate(data: any): SaveData | undefined {
   // (ainda v6) livro de coleção e tarefas do dia. Itens já descobertos antes desta versão ficam com o prêmio à espera.
   if (!Array.isArray(out.colecaoResgatada)) out.colecaoResgatada = [];
   if (!out.diarias || typeof out.diarias.dia !== 'string') out.diarias = fresh.diarias;
+  // v6 -> v7: a reforma virou o mini mundo (terreno, banco, casinha...). As tarefas antigas da fachada
+  // viram as novas na mesma ordem, e quem já tinha feito algumas não revê a mudança no mapa.
+  if (data.version < 7) {
+    out.reforma = out.reforma.map((id, i) => (TAREFAS_ANTIGAS.includes(id) ? (TAREFAS_REFORMA[i]?.id ?? id) : id));
+    out.mundoVisto = out.reforma.length;
+  }
+  if (typeof out.mundoVisto !== 'number') out.mundoVisto = out.reforma.length;
   return out;
 }

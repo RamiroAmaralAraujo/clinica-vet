@@ -1,0 +1,514 @@
+// Mini mundo 2.5D: a tela que abre o jogo. A clínica e os arredores numa ilhinha isométrica,
+// a Fabrine andando por ali e cada minigame como um ícone em cima de um objeto do mapa.
+// A cada tarefa de reforma feita no tabuleiro, o mapa mostra a mudança acontecendo.
+import * as Phaser from 'phaser';
+import type { Game } from '../core/Game';
+import { camadasVisiveis, caminho, mudancaDaTarefa, pontosDeInteresse, profundidade } from '../core/mundo';
+import { writeSave } from '../core/save';
+import type { PontoDeInteresse } from '../data/mundo';
+import { CAMADAS, FOLHAS, PONTOS, TAMANHO_MAPA } from '../data/mundoCamadas';
+import { CAPITULOS } from '../data/historia';
+import { TAREFAS_REFORMA } from '../data/reforma';
+import { confettiFx, floatText, heartsFx } from '../ui/fx';
+import { FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon } from '../ui/kit';
+import { COR, TXT } from '../ui/paleta';
+
+const W = 720;
+const H = 1280;
+const MAPA_Y = 190; // onde o mapa começa (abaixo do topo)
+const ALTURA_FABRINE = 150; // altura do quadro (o corpo fica com uns 105 px; o resto é a folga do aceno)
+const ALTURA_MASCOTE = 90;
+const VELOCIDADE = 170; // px por segundo
+const ICONES = 5000; // profundidade dos ícones (acima de tudo do mapa)
+
+const FALAS = ['Hoje tem visita a domicílio. Vamos?', 'Falta pouco para comprar a clínica!', 'A reforma está a todo vapor!', 'A clínica está linda. Bora atender?'];
+
+/** Ponto do mapa em coordenadas do mundo do Phaser. */
+function ponto(nome: string) {
+  const p = PONTOS[nome];
+  return { x: p.x, y: p.y + MAPA_Y };
+}
+
+export class MundoScene extends Phaser.Scene {
+  private g!: Game;
+  private camadas = new Map<string, Phaser.GameObjects.Image>();
+  private icones: Phaser.GameObjects.Container[] = [];
+  private fabrine!: Phaser.GameObjects.Sprite;
+  private fabPonto = 'calcada-meio';
+  private andando = false;
+  private arrasto: { x: number; scroll: number; moveu: boolean } | null = null;
+  private revelando = false;
+  private mascote?: Phaser.GameObjects.Sprite;
+
+  constructor() {
+    super('mundo');
+  }
+
+  init() {
+    this.g = this.registry.get('game');
+    this.camadas = new Map();
+    this.icones = [];
+    this.andando = false;
+    this.arrasto = null;
+    this.revelando = false;
+  }
+
+  preload() {
+    if (this.textures.exists('mundo-chao-verde')) return;
+    const barra = this.add.graphics();
+    const txt = this.add.text(W / 2, H / 2 - 50, 'Carregando...', { fontFamily: FONT, fontSize: '30px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0.5);
+    this.load.on('progress', (v: number) => {
+      barra.clear();
+      barra.fillStyle(COR.lavandaMedia, 1).fillRoundedRect(160, H / 2, 400, 26, 13);
+      barra.fillStyle(COR.roxo, 1).fillRoundedRect(160, H / 2, Math.max(26, 400 * v), 26, 13);
+    });
+    this.load.once('complete', () => {
+      barra.destroy();
+      txt.destroy();
+    });
+    preloadAssets(this);
+    const base = 'assets/mundo/';
+    for (const n of Object.keys(CAMADAS)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
+    for (const [n, f] of Object.entries(FOLHAS)) this.load.spritesheet(`mundo-${n}`, `${base}${n}.webp`, { frameWidth: f.w, frameHeight: f.h });
+    this.load.image('mundo-icone-maca', `${base}icone-maca.webp`);
+  }
+
+  create() {
+    this.cameras.main.fadeIn(260, 243, 231, 254);
+    this.criarAnimacoes();
+    this.ceu();
+    const visto = Math.min(this.g.state.mundoVisto, this.g.state.reforma.length);
+    for (const n of camadasVisiveis(visto)) this.porCamada(n);
+    this.criarPersonagens(visto);
+    this.criarHud();
+    this.cameras.main.setBounds(0, 0, TAMANHO_MAPA.w, H);
+    const foco = ponto(this.fabPonto);
+    this.cameras.main.scrollX = Phaser.Math.Clamp(foco.x - W / 2, 0, TAMANHO_MAPA.w - W);
+    this.arrastar();
+    this.ambiente();
+    if (this.g.revelacaoPendente()) this.time.delayedCall(700, () => this.revelarProxima());
+    else {
+      this.montarIcones();
+      this.falar(FALAS[this.g.chapter() - 1]);
+    }
+  }
+
+  // =============================================================== mapa
+
+  private ceu() {
+    const sky = this.add.graphics().setScrollFactor(0).setDepth(-10);
+    sky.fillGradientStyle(0x9fd2f5, 0x9fd2f5, 0xe6f4ff, 0xe6f4ff, 1).fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) {
+      const n = this.add.image(Phaser.Math.Between(-100, TAMANHO_MAPA.w), Phaser.Math.Between(80, H - 120), 'fumaca').setAlpha(0.75).setScale(Phaser.Math.FloatBetween(1.6, 2.6)).setDepth(-9).setScrollFactor(0.35);
+      this.tweens.add({ targets: n, x: n.x + 900, duration: Phaser.Math.Between(50000, 80000), repeat: -1, onRepeat: () => (n.x = -300) });
+    }
+  }
+
+  private porCamada(nome: string, aparecer = false) {
+    const c = CAMADAS[nome];
+    if (!c || this.camadas.has(nome)) return;
+    // árvores e arbustos balançam pelo pé
+    const balanca = nome.startsWith('arv-') || nome.startsWith('arb-');
+    const img = this.add.image(c.x + c.w / 2, MAPA_Y + c.y + c.h, `mundo-${nome}`).setOrigin(0.5, 1);
+    img.setDepth(nome.startsWith('chao-') ? 1 : profundidade(c.base));
+    if (nome === 'entulho') img.setDepth(2);
+    this.camadas.set(nome, img);
+    if (balanca) {
+      const amp = nome.startsWith('arv-') ? 1.1 : 0.6;
+      this.tweens.add({ targets: img, angle: { from: -amp, to: amp }, duration: Phaser.Math.Between(2400, 3400), yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: Phaser.Math.Between(0, 1500) });
+    }
+    if (nome === 'van') this.tweens.add({ targets: img, y: img.y - 2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    if (aparecer) {
+      img.setAlpha(0).setScale(0.6);
+      this.tweens.add({ targets: img, alpha: 1, duration: 300 });
+      this.tweens.add({ targets: img, scale: 1, duration: 700, ease: 'Back.Out' });
+    }
+  }
+
+  private tirarCamada(nome: string) {
+    const img = this.camadas.get(nome);
+    if (!img) return;
+    this.camadas.delete(nome);
+    this.tweens.killTweensOf(img);
+    this.tweens.add({ targets: img, alpha: 0, scale: 0.9, duration: 450, onComplete: () => img.destroy() });
+  }
+
+  /** Vida no mapa: folhas caindo das árvores, brilho na piscina e borboletas nos canteiros. */
+  private ambiente() {
+    this.time.addEvent({
+      delay: 1400,
+      loop: true,
+      callback: () => {
+        const arvores = [...this.camadas.keys()].filter((n) => n.startsWith('arv-'));
+        if (!arvores.length) return;
+        const c = CAMADAS[Phaser.Utils.Array.GetRandom(arvores)];
+        const verde = this.g.state.mundoVisto >= 6;
+        const f = this.add.ellipse(c.x + c.w * Phaser.Math.FloatBetween(0.3, 0.7), MAPA_Y + c.y + c.h * 0.35, 9, 5, verde ? 0x5cc46a : 0xb9a35a).setDepth(ICONES - 1);
+        this.tweens.add({ targets: f, y: f.y + c.h * 0.55, duration: 2600, ease: 'Sine.In', onComplete: () => f.destroy() });
+        this.tweens.add({ targets: f, x: f.x + 24, angle: 180, duration: 650, yoyo: true, repeat: 1, ease: 'Sine.InOut' });
+        this.tweens.add({ targets: f, alpha: 0, delay: 2000, duration: 600 });
+      },
+    });
+    this.time.addEvent({
+      delay: 700,
+      loop: true,
+      callback: () => {
+        const p = this.camadas.get('piscina') && CAMADAS.piscina;
+        if (!p) return;
+        const s = this.add.image(p.x + p.w * Phaser.Math.FloatBetween(0.3, 0.75), MAPA_Y + p.y + p.h * Phaser.Math.FloatBetween(0.3, 0.55), 'brilho').setScale(0).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
+        this.tweens.add({ targets: s, scale: 0.18, duration: 350, yoyo: true, onComplete: () => s.destroy() });
+      },
+    });
+    for (let i = 0; i < 3; i++) this.borboleta(i);
+  }
+
+  private borboleta(i: number) {
+    const cores = [0xff9fcf, 0xffe066, 0xb9a0ff];
+    const b = this.add.container(0, 0).setDepth(ICONES - 2);
+    const asaE = this.add.ellipse(-4, 0, 9, 12, cores[i]);
+    const asaD = this.add.ellipse(4, 0, 9, 12, cores[i]);
+    b.add([asaE, asaD]);
+    this.tweens.add({ targets: [asaE, asaD], scaleX: 0.25, duration: 110, yoyo: true, repeat: -1 });
+    const voar = () => {
+      const arbustos = [...this.camadas.keys()].filter((n) => n.startsWith('arb-'));
+      if (!arbustos.length || this.g.state.mundoVisto < 6) {
+        b.setVisible(false);
+        this.time.delayedCall(4000, voar);
+        return;
+      }
+      const c = CAMADAS[Phaser.Utils.Array.GetRandom(arbustos)];
+      b.setVisible(true);
+      this.tweens.add({ targets: b, x: c.x + c.w / 2 + Phaser.Math.Between(-20, 20), y: MAPA_Y + c.y + Phaser.Math.Between(-10, 20), duration: Phaser.Math.Between(2500, 4000), ease: 'Sine.InOut', onComplete: () => this.time.delayedCall(Phaser.Math.Between(800, 2500), voar) });
+    };
+    const c0 = CAMADAS['arb-0-flor'];
+    b.setPosition(c0.x + i * 120, MAPA_Y + c0.y - 40);
+    voar();
+  }
+
+  // =============================================================== personagens
+
+  private criarAnimacoes() {
+    const quadros = (k: string, fps: number, repetir = -1) => {
+      if (!this.anims.exists(k)) this.anims.create({ key: k, frames: this.anims.generateFrameNumbers(`mundo-${k}`, {}), frameRate: fps, repeat: repetir });
+    };
+    quadros('fabrine-andando', 11);
+    quadros('fabrine-acenando', 10, 0);
+    quadros('mascote-abanando', 10);
+    quadros('mascote-andando', 10);
+  }
+
+  private criarPersonagens(visto: number) {
+    const cap = this.g.chapter();
+    this.fabPonto = (this.registry.get('fabrinePonto') as string) ?? (cap <= 2 ? 'banco' : 'porta');
+    const p = ponto(this.fabPonto);
+    this.fabrine = this.add.sprite(p.x, p.y, 'mundo-fabrine-parada').setOrigin(0.5, 1);
+    this.fabrine.setScale(ALTURA_FABRINE / FOLHAS['fabrine-parada'].h);
+    this.fabrine.setDepth(profundidade(p.y - MAPA_Y));
+    this.sombra(this.fabrine);
+    this.respirar();
+    this.fabrine.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+      if (this.arrasto?.moveu || this.andando) return;
+      this.acenar();
+      this.falar(FALAS[this.g.chapter() - 1]);
+    });
+
+    // o mascote: com a bola na porta da clínica pronta; antes disso, abanando o rabo perto da casinha
+    const pronta = visto >= TAREFAS_REFORMA.length;
+    const mp = ponto(pronta ? 'mascote-porta' : 'mascote-casinha');
+    const chave = pronta ? 'mundo-mascote-bola' : 'mundo-mascote-abanando';
+    const m = this.add.sprite(mp.x, mp.y, chave).setOrigin(0.5, 1);
+    this.mascote = m;
+    m.setScale(ALTURA_MASCOTE / FOLHAS[pronta ? 'mascote-bola' : 'mascote-abanando'].h);
+    m.setDepth(profundidade(mp.y - MAPA_Y));
+    if (pronta) this.tweens.add({ targets: m, y: m.y - 4, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    else m.play('mascote-abanando');
+    this.sombra(m);
+    m.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+      if (this.arrasto?.moveu) return;
+      heartsFx(this, m.x, m.y - m.displayHeight, 5);
+      this.tweens.add({ targets: m, y: m.y - 16, duration: 160, yoyo: true, ease: 'Quad.Out' });
+    });
+  }
+
+  /** Sombrinha no chão que acompanha o personagem. */
+  private sombra(s: Phaser.GameObjects.Sprite) {
+    const sh = this.add.ellipse(s.x, s.y - 2, s.displayWidth * 0.7, 14, 0x2b1e38, 0.25).setDepth(s.depth - 0.5);
+    const seguir = () => sh.setPosition(s.x, s.y - 2).setDepth(s.depth - 0.5).setVisible(s.visible && s.alpha > 0.5);
+    this.events.on('update', seguir);
+    this.events.once('shutdown', () => this.events.off('update', seguir));
+  }
+
+  private respirar() {
+    this.tweens.killTweensOf(this.fabrine);
+    const sy = ALTURA_FABRINE / FOLHAS['fabrine-parada'].h;
+    this.fabrine.setTexture('mundo-fabrine-parada').setScale(sy);
+    this.tweens.add({ targets: this.fabrine, scaleY: sy * 1.02, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+
+  private acenar(depois?: () => void) {
+    this.tweens.killTweensOf(this.fabrine);
+    this.fabrine.setScale(ALTURA_FABRINE / FOLHAS['fabrine-acenando'].h).play('fabrine-acenando');
+    this.fabrine.once('animationcomplete', () => {
+      this.respirar();
+      depois?.();
+    });
+  }
+
+  /** Anda pela rede de caminhos até o ponto `destino`. */
+  private andarAte(destino: string, chegou: () => void) {
+    const rota = caminho(this.fabPonto, destino);
+    if (rota.length <= 1) {
+      chegou();
+      return;
+    }
+    this.andando = true;
+    this.tweens.killTweensOf(this.fabrine);
+    this.fabrine.setScale(ALTURA_FABRINE / FOLHAS['fabrine-andando'].h).play('fabrine-andando');
+    const passo = (i: number) => {
+      if (i >= rota.length) {
+        this.andando = false;
+        this.fabPonto = destino;
+        this.registry.set('fabrinePonto', destino);
+        this.fabrine.setFlipX(false);
+        this.respirar();
+        chegou();
+        return;
+      }
+      const alvo = ponto(rota[i]);
+      const dist = Phaser.Math.Distance.Between(this.fabrine.x, this.fabrine.y, alvo.x, alvo.y);
+      // os quadros andam para a direita (rumo à câmera); para a esquerda, espelha
+      this.fabrine.setFlipX(alvo.x < this.fabrine.x - 1);
+      this.tweens.add({
+        targets: this.fabrine,
+        x: alvo.x,
+        y: alvo.y,
+        duration: (dist / VELOCIDADE) * 1000,
+        onUpdate: () => {
+          this.fabrine.setDepth(profundidade(this.fabrine.y - MAPA_Y));
+          const cam = this.cameras.main;
+          if (this.fabrine.x - cam.scrollX < 140 || this.fabrine.x - cam.scrollX > W - 140) cam.scrollX = Phaser.Math.Clamp(this.fabrine.x - W / 2, 0, TAMANHO_MAPA.w - W);
+        },
+        onComplete: () => passo(i + 1),
+      });
+    };
+    passo(1);
+  }
+
+  private falar(texto: string) {
+    const f = this.fabrine;
+    const c = this.add.container(f.x, f.y - ALTURA_FABRINE * 0.72 - 30).setDepth(ICONES + 10);
+    const t = this.add.text(0, 0, texto, { fontFamily: FONT, fontSize: '22px', color: TXT.texto, fontStyle: 'bold', align: 'center', wordWrap: { width: 250 } }).setOrigin(0.5);
+    const bw = t.width + 36;
+    const bh = t.height + 26;
+    const g = this.add.graphics();
+    g.fillStyle(COR.roxoBorda, 1).fillRoundedRect(-bw / 2 - 3, -bh / 2 - 3, bw + 6, bh + 6, 22);
+    g.fillStyle(0xfff8ec, 1).fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 20);
+    g.fillStyle(0xfff8ec, 1).fillTriangle(-12, bh / 2 - 2, 12, bh / 2 - 2, 0, bh / 2 + 16);
+    c.add([g, t]).setScale(0);
+    c.y -= bh / 2;
+    this.tweens.add({ targets: c, scale: 1, duration: 260, ease: 'Back.Out' });
+    this.tweens.add({ targets: c, alpha: 0, delay: 3400, duration: 400, onComplete: () => c.destroy() });
+  }
+
+  // =============================================================== ícones
+
+  private montarIcones() {
+    for (const i of this.icones) i.destroy();
+    this.icones = pontosDeInteresse(this.g.estadoMundo()).map((p, k) => this.icone(p, k));
+  }
+
+  private icone(p: PontoDeInteresse, k: number) {
+    const a = ponto(p.ancora);
+    const c = this.add.container(a.x, a.y).setDepth(ICONES + k);
+    const g = this.add.graphics();
+    const r = 50;
+    const cy = -r - 34;
+    g.fillStyle(0x000000, 0.18).fillCircle(0, cy + 6, r + 6);
+    g.fillStyle(COR.roxoBorda, 1).fillTriangle(-16, cy + r - 6, 16, cy + r - 6, 0, 0);
+    g.fillStyle(p.trancado ? 0x9b8fb0 : COR.roxo, 1).fillCircle(0, cy, r + 6);
+    g.fillStyle(p.trancado ? 0xe1dbe9 : 0xfff8ec, 1).fillCircle(0, cy, r - 2);
+    c.add(g);
+    const ic = this.add.image(0, cy + 2, p.icone);
+    const lado = r * 1.45;
+    ic.setScale(Math.min(lado / ic.width, lado / ic.height));
+    if (p.trancado) ic.setTint(0x8a8398);
+    c.add(ic);
+    if (p.trancado) {
+      const cad = this.add.graphics();
+      cad.lineStyle(6, 0x6a5e80, 1).beginPath().arc(26, cy + 18, 10, Math.PI, 0).strokePath();
+      cad.fillStyle(0xffc83c, 1).fillRoundedRect(12, cy + 18, 28, 24, 6);
+      c.add(cad);
+    }
+    if (p.alerta) {
+      const al = this.add.container(r - 4, cy - r + 6);
+      const ag = this.add.graphics();
+      ag.fillStyle(0xffffff, 1).fillCircle(0, 0, 18);
+      ag.fillStyle(0xe2463f, 1).fillCircle(0, 0, 14);
+      al.add([ag, outlinedText(this, 0, -1, '!', 22, '#ffffff', '#a02020')]);
+      c.add(al);
+      this.tweens.add({ targets: al, scale: 1.2, duration: 500, yoyo: true, repeat: -1 });
+    }
+    // fita com o nome embaixo do balão
+    const cor = p.acao === 'combina' ? 0xff7aa8 : p.acao === 'reforma' || p.acao === 'comprar' ? 0xffb020 : p.trancado ? 0xaaa0b9 : COR.ciano;
+    const borda = p.acao === 'combina' ? 0xc2456f : p.acao === 'reforma' || p.acao === 'comprar' ? 0xb36b00 : p.trancado ? 0x7d7390 : COR.cianoEscuro;
+    const nome = outlinedText(this, 0, 18, p.rotulo, 21, '#ffffff', '#' + borda.toString(16).padStart(6, '0'));
+    const fita = this.add.graphics();
+    fita.fillStyle(0xffffff, 1).fillRoundedRect(-nome.width / 2 - 16, 0, nome.width + 32, 38, 14);
+    fita.fillStyle(cor, 1).fillRoundedRect(-nome.width / 2 - 13, 3, nome.width + 26, 32, 12);
+    c.add([fita, nome]);
+    // a área de toque de um container conta a partir do canto (0,0 = -largura/2, -altura/2)
+    const larg = Math.max(2 * r + 20, nome.width + 40);
+    const alt = 2 * r + 80;
+    c.setSize(larg, alt);
+    c.setInteractive(new Phaser.Geom.Rectangle(0, cy - r - 8 + alt / 2, larg, 2 * r + 70), Phaser.Geom.Rectangle.Contains);
+    this.tweens.add({ targets: c, y: a.y - 8, duration: 1100 + k * 130, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    c.setScale(0);
+    this.tweens.add({ targets: c, scale: 1, duration: 320, delay: 150 + k * 90, ease: 'Back.Out' });
+    c.on('pointerup', () => {
+      if (this.arrasto?.moveu || this.andando || this.revelando) return;
+      this.tweens.add({ targets: c, scale: 0.9, duration: 80, yoyo: true });
+      this.tocar(p);
+    });
+    return c;
+  }
+
+  private tocar(p: PontoDeInteresse) {
+    if (p.acao === 'em-breve') {
+      this.aviso('Novo minigame chega em breve!');
+      return;
+    }
+    this.andarAte(p.destino, () =>
+      this.acenar(() => {
+        writeSave(this.g.state);
+        if (p.acao === 'combina') goTo(this, 'combina');
+        else if (p.acao === 'atendimentos') goTo(this, 'board');
+        else goTo(this, 'board', { abrir: 'historia' });
+      }),
+    );
+  }
+
+  // =============================================================== reforma acontecendo
+
+  private revelarProxima() {
+    const k = this.g.revelacaoPendente();
+    if (!k) {
+      this.revelando = false;
+      this.montarIcones();
+      return;
+    }
+    this.revelando = true;
+    const m = mudancaDaTarefa(k);
+    const c = CAMADAS[m.foco];
+    const cx = c.x + c.w / 2;
+    const cy = MAPA_Y + c.y + c.h * 0.6;
+    const cam = this.cameras.main;
+    this.tweens.add({
+      targets: cam,
+      scrollX: Phaser.Math.Clamp(cx - W / 2, 0, TAMANHO_MAPA.w - W),
+      duration: 700,
+      ease: 'Sine.InOut',
+      onComplete: () => {
+        // poeira de obra, as peças trocam e chove confete
+        for (let i = 0; i < 12; i++) {
+          const f = this.add.image(cx + Phaser.Math.Between(-c.w * 0.35, c.w * 0.35), cy + Phaser.Math.Between(-40, 40), 'fumaca').setScale(0.3).setAlpha(0).setDepth(ICONES - 3);
+          this.tweens.add({ targets: f, alpha: 0.95, scale: Phaser.Math.FloatBetween(0.8, 1.4), duration: 420, delay: i * 40, ease: 'Quad.Out' });
+          this.tweens.add({ targets: f, alpha: 0, y: f.y - 50, duration: 500, delay: 900 + i * 20, onComplete: () => f.destroy() });
+        }
+        this.time.delayedCall(650, () => {
+          for (const n of m.saem) this.tirarCamada(n);
+          for (const n of m.entram) this.porCamada(n, true);
+          if (m.entram.includes('clinica-nova')) this.mascoteNaPorta();
+        });
+        this.time.delayedCall(1100, () => {
+          confettiFx(this, cx, cy - 80, 60, ICONES + 15);
+          const t = TAREFAS_REFORMA[k - 1];
+          floatText(this, Phaser.Math.Clamp(cx, cam.scrollX + 200, cam.scrollX + W - 200), cy - 60, `${t.nome}: pronto!`, '#ffe14d', ICONES + 20);
+          this.g.marcarRevelado();
+          writeSave(this.g.state);
+        });
+        this.time.delayedCall(2300, () => this.revelarProxima());
+      },
+    });
+  }
+
+  /** Quando a fachada nova aparece, o mascote sai da casinha correndo até a porta e pega a bola. */
+  private mascoteNaPorta() {
+    const m = this.mascote;
+    if (!m) return;
+    const rota = ['trilha-esq-1', 'calcada-esq', 'calcada-meio', 'mascote-porta'].map(ponto);
+    m.setScale(ALTURA_MASCOTE / FOLHAS['mascote-andando'].h).play('mascote-andando');
+    const correr = (i: number) => {
+      if (i >= rota.length) {
+        m.stop().setFlipX(false).setTexture('mundo-mascote-bola').setScale(ALTURA_MASCOTE / FOLHAS['mascote-bola'].h);
+        heartsFx(this, m.x, m.y - m.displayHeight, 4);
+        this.tweens.add({ targets: m, y: m.y - 4, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        return;
+      }
+      const alvo = rota[i];
+      // os quadros andam para a esquerda; para a direita, espelha
+      m.setFlipX(alvo.x > m.x + 1);
+      const dist = Phaser.Math.Distance.Between(m.x, m.y, alvo.x, alvo.y);
+      this.tweens.add({
+        targets: m,
+        x: alvo.x,
+        y: alvo.y,
+        duration: (dist / (VELOCIDADE * 1.6)) * 1000,
+        onUpdate: () => m.setDepth(profundidade(m.y - MAPA_Y)),
+        onComplete: () => correr(i + 1),
+      });
+    };
+    correr(0);
+  }
+
+  // =============================================================== topo e arrastar
+
+  private criarHud() {
+    const s = this.g.state;
+    const fixo = (o: Phaser.GameObjects.GameObject & { setScrollFactor: (v: number) => unknown; setDepth: (v: number) => unknown }) => {
+      o.setScrollFactor(0);
+      o.setDepth(ICONES + 100);
+      return o;
+    };
+    fixo(hudPill(this, 52, 52, 170));
+    fixo(this.add.image(42, 52, 'hud-moeda').setDisplaySize(62, 62));
+    fixo(outlinedText(this, 126, 52, String(s.coins), 28, TXT.texto, '#ffffff'));
+    if (this.g.chapter() >= 2) {
+      fixo(hudPill(this, 262, 52, 150));
+      fixo(this.add.image(252, 52, 'combina-patinha').setDisplaySize(54, 54));
+      fixo(outlinedText(this, 326, 52, String(s.patinhas), 28, TXT.texto, '#ffffff'));
+    }
+    fixo(iconButton(this, 668, 52, 'engrenagem', () => window.dispatchEvent(new CustomEvent('open-menu'))));
+    const cap = this.g.chapter();
+    const rotulo = `Capítulo ${cap}: ${CAPITULOS[cap - 1].titulo}`;
+    const faixa = this.add.container(W / 2, 132);
+    faixa.add([ribbon(this, Math.max(360, rotulo.length * 16 + 80), 50, COR.ciano, COR.cianoEscuro), outlinedText(this, 0, -2, rotulo, 25, '#ffffff', TXT.cianoEscuro)]);
+    fixo(faixa);
+    faixa.setScale(0);
+    this.tweens.add({ targets: faixa, scale: 1, duration: 380, delay: 200, ease: 'Back.Out' });
+    const dica = outlinedText(this, W / 2, H - 70, 'Arraste para passear e toque nos ícones', 24, '#ffffff', TXT.contorno);
+    fixo(dica);
+    this.tweens.add({ targets: dica, alpha: 0, delay: 5000, duration: 800 });
+  }
+
+  private arrastar() {
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => (this.arrasto = { x: p.x, scroll: this.cameras.main.scrollX, moveu: false }));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!this.arrasto || !p.isDown || this.revelando) return;
+      const dx = p.x - this.arrasto.x;
+      if (Math.abs(dx) > 12) this.arrasto.moveu = true;
+      if (this.arrasto.moveu) this.cameras.main.scrollX = Phaser.Math.Clamp(this.arrasto.scroll - dx, 0, TAMANHO_MAPA.w - W);
+    });
+    // o "moveu" vale até o fim deste toque (os objetos leem no pointerup)
+    this.input.on('pointerup', () => this.time.delayedCall(0, () => (this.arrasto = null)));
+  }
+
+  private aviso(msg: string) {
+    const c = this.add.container(W / 2, H - 150).setDepth(ICONES + 200).setScrollFactor(0);
+    const t = outlinedText(this, 0, 0, msg, 26, '#ffffff', TXT.contorno);
+    const g = this.add.graphics();
+    g.fillStyle(COR.texto, 0.85).fillRoundedRect(-t.width / 2 - 24, -30, t.width + 48, 60, 30);
+    c.add([g, t]).setScale(0.6);
+    this.tweens.add({ targets: c, scale: 1, duration: 220, ease: 'Back.Out' });
+    this.tweens.add({ targets: c, alpha: 0, y: c.y - 40, delay: 1300, duration: 350, onComplete: () => c.destroy() });
+  }
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../src/core/Game';
 import { BALANCE } from '../src/data/balance';
 import { BAUS } from '../src/data/baus';
-import { TAREFAS_REFORMA, texturaDaClinica } from '../src/data/reforma';
+import { TAREFAS_REFORMA } from '../src/data/reforma';
 
 const fixo = (v = 0) => () => v; // 0 = nenhum sorteio "pelo alto" acontece (sem bolha, sem VIP)
 const alto = () => 0.999; // sempre dá bolha e VIP
@@ -106,9 +106,6 @@ describe('Clínica: bolhas, baús, VIP e reforma', () => {
     expect(g.state.patinhas).toBe(100 - TAREFAS_REFORMA[0].patinhas);
     expect(g.state.coins).toBe(antes + TAREFAS_REFORMA[0].moedas);
     expect(g.nextRenovation()?.id).toBe(TAREFAS_REFORMA[1].id);
-    expect(texturaDaClinica(0)).toBe('cena-clinica-antes');
-    expect(texturaDaClinica(1)).toBe('cena-clinica-etapa-1');
-    expect(texturaDaClinica(TAREFAS_REFORMA.length)).toBe('cena-clinica-depois');
   });
 
   it('subir de nível dá um baú', () => {

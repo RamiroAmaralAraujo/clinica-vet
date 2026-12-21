@@ -2220,6 +2220,6 @@ export class CombinaScene extends Phaser.Scene {
 
   private sair() {
     this.pararDica();
-    goTo(this, 'menu');
+    goTo(this, 'mundo');
   }
 }

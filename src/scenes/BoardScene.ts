@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
 import { BALANCE } from '../data/balance';
 import { BAUS } from '../data/baus';
-import { texturaDaClinica } from '../data/reforma';
+import { TAREFAS_REFORMA } from '../data/reforma';
+import { IMAGEM_DA_TAREFA } from '../data/mundo';
 import { CAPITULOS } from '../data/historia';
 import { PREMIO_DIA_COMPLETO } from '../data/diarias';
 import { CHAINS, MAX_LEVEL, itemDef, itemSprite, type ChainId } from '../data/chains';
@@ -92,13 +93,16 @@ export class BoardScene extends Phaser.Scene {
   };
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
 
+  private abrirHistoria = false;
+
   constructor() {
     super('board');
   }
 
-  init() {
-    // a mesma cena é reaberta toda vez que o jogador volta do menu: zera o que é da visita anterior
+  init(data?: { abrir?: string }) {
+    // a mesma cena é reaberta toda vez que o jogador volta do mapa: zera o que é da visita anterior
     this.g = this.registry.get('game');
+    this.abrirHistoria = data?.abrir === 'historia';
     this.cellViews = [];
     this.lockViews = [];
     this.selected = null;
@@ -140,6 +144,8 @@ export class BoardScene extends Phaser.Scene {
     this.renderAll();
     // a história entra sozinha: se houver cena de conversa pendente, ela toca agora
     this.time.delayedCall(350, () => {
+      // veio do martelo (ou da chave) no mapa: abre direto o painel da história
+      if (this.abrirHistoria) this.popupQueue.push(() => this.showStory());
       if (!this.popupOpen) this.nextPopup();
     });
 
@@ -219,7 +225,8 @@ export class BoardScene extends Phaser.Scene {
     // capítulos 1 e 2: rua do bairro; 3: a fachada em obra; 4: a recepção da clínica pronta
     if (cap <= 2 && this.textures.exists('fundo-bairro')) this.bgLayer.add(this.add.image(W / 2, H / 2, 'fundo-bairro').setDisplaySize(W, H));
     if (cap === 4 && this.textures.exists('fundo-clinica-dentro')) this.bgLayer.add(this.add.image(W / 2, H / 2 - 60, 'fundo-clinica-dentro').setDisplaySize(W, H));
-    else if (cap >= 2) this.bgLayer.add(this.add.image(W / 2, 150, cap === 2 ? 'cena-clinica-venda' : this.clinicTexture()).setDisplaySize(700, 700));
+    else if (cap === 2) this.bgLayer.add(this.add.image(W / 2, 150, 'cena-clinica-venda').setDisplaySize(700, 700));
+    else if (cap === 3) this.bgLayer.add(this.encaixar(this.add.image(W / 2, 170, this.clinicTexture()), 460));
     for (let i = 0; i < 3; i++) {
       const c = this.add.image(Phaser.Math.Between(0, W), 30 + i * 44, 'fumaca').setAlpha(0.55).setScale(1.3 - i * 0.3);
       this.bgLayer.add(c);
@@ -232,9 +239,20 @@ export class BoardScene extends Phaser.Scene {
     this.bgLayer.add(veu);
   }
 
-  /** A fachada muda a cada tarefa de reforma feita. */
+  /** A clínica do mini mundo: a velha até a última tarefa da reforma, depois a nova. */
   private clinicTexture() {
-    return texturaDaClinica(this.g.state.reforma.length);
+    return this.g.state.reforma.length >= TAREFAS_REFORMA.length ? 'mundo-clinica-nova' : 'mundo-clinica-velha';
+  }
+
+  /** Imagem do painel da reforma: a próxima peça em silhueta (ou a clínica pronta, no fim). */
+  private imagemDaReforma() {
+    const t = this.g.nextRenovation();
+    return `mundo-${t ? IMAGEM_DA_TAREFA[t.id] : 'clinica-nova'}`;
+  }
+
+  /** Ajusta a imagem para caber num quadrado de `lado` px sem distorcer. */
+  private encaixar<T extends Phaser.GameObjects.Image>(img: T, lado: number): T {
+    return img.setScale(Math.min(lado / img.width, lado / img.height));
   }
 
   /** Fachada que as cenas de conversa mostram (com a placa de vende-se antes da compra). */
@@ -295,7 +313,7 @@ export class BoardScene extends Phaser.Scene {
     // volta ao menu principal (onde ficam os outros minigames e os ajustes)
     iconButton(this, 672, y, 'casa', () => {
       if (this.busy || this.popupOpen) return;
-      goTo(this, 'menu');
+      goTo(this, 'mundo');
     });
     this.hud = { level, badge, xpRing, energy, energyTimer, energyIcon, coins, coinIcon, paws, pawIcon, taskAlert, taskBtn, dailyAlert };
   }
@@ -1104,7 +1122,9 @@ export class BoardScene extends Phaser.Scene {
       img.setScale(400 / img.height);
       card.add([img, this.add.image(130, 56, 'pet-salsicha').setOrigin(0.5, 1).setDisplaySize(210, 210)]);
     } else {
-      img = this.add.image(0, -130, cap === 2 ? 'cena-clinica-venda' : this.clinicTexture()).setDisplaySize(500, 500);
+      img = cap === 2 ? this.add.image(0, -130, 'cena-clinica-venda').setDisplaySize(500, 500) : this.encaixar(this.add.image(0, -150, this.imagemDaReforma()), 400);
+      const proxima = this.g.nextRenovation();
+      if (cap === 3 && proxima && proxima.id !== 'terreno') img.setTint(0x5a4a78).setTintMode(Phaser.TintModes.FILL).setAlpha(0.5);
       card.add(img);
     }
     card.add(plainText(this, 0, 110, def.resumo, 23, TXT.texto, 560));
@@ -1188,7 +1208,7 @@ export class BoardScene extends Phaser.Scene {
       }
       this.sparks.explode(40, cx, cy);
       confettiFx(this, cx, cy - 80, 80);
-      const nova = this.add.image(img.x, img.y, this.clinicTexture()).setDisplaySize(500, 500).setAlpha(0);
+      const nova = this.encaixar(this.add.image(img.x, img.y, this.clinicTexture()), 400).setAlpha(0);
       card.addAt(nova, card.getIndex(img) + 1);
       this.tweens.add({ targets: nova, alpha: 1, duration: 500 });
       this.tweens.add({ targets: key, alpha: 0, scale: key.scale * 1.6, duration: 450, onComplete: () => key.destroy() });
@@ -1219,7 +1239,9 @@ export class BoardScene extends Phaser.Scene {
     this.time.delayedCall(1100, () => {
       const t = this.g.renovate();
       if (!t) return;
-      const nova = this.add.image(img.x, img.y, this.clinicTexture()).setDisplaySize(500, 500).setAlpha(0);
+      // a peça nova (que era só a silhueta) aparece colorida
+      const nova = this.encaixar(this.add.image(img.x, img.y, img.texture.key), 400).setAlpha(0);
+      img.setVisible(false);
       card.addAt(nova, card.getIndex(img) + 1);
       this.tweens.add({ targets: nova, alpha: 1, duration: 500 });
       nova.setScale(nova.scale * 0.92);

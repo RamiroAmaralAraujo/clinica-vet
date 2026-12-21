@@ -31,7 +31,10 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
       if (scene.textures.exists('fundo-bairro')) novo.add(scene.add.image(W / 2, H / 2, 'fundo-bairro').setDisplaySize(W, H).setTint(0xcfc4e8));
       const chao = scene.add.graphics();
       chao.fillStyle(COR.noite, 0.35).fillEllipse(W / 2, 640, 900, 240);
-      novo.add([chao, scene.add.image(W / 2, 470, fachada).setDisplaySize(780, 780)]);
+      // a fachada pode ser quadrada (vende-se) ou a clínica do mini mundo: encaixa sem distorcer
+      const img = scene.add.image(W / 2, fachada.startsWith('mundo-') ? 560 : 470, fachada).setOrigin(0.5, fachada.startsWith('mundo-') ? 1 : 0.5);
+      img.setScale(Math.min(780 / img.width, 780 / img.height) * (fachada.startsWith('mundo-') ? 0.85 : 1));
+      novo.add([chao, img]);
     } else if (scene.textures.exists(fundo)) {
       novo.add(scene.add.image(W / 2, H / 2, fundo).setDisplaySize(W, H));
     }

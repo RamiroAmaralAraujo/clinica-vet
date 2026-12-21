@@ -8,11 +8,11 @@
 
 ## Minigames
 
-O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. Todos ficam livres no menu principal, que mostra o capítulo atual.
+O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tela inicial é o **mini mundo**: os arredores da clínica em ilustração isométrica (2.5D), com a Fabrine e o mascote andando por ali. Cada minigame é um ícone em cima de um objeto do mapa; tocar faz a Fabrine caminhar até lá e abre o minigame.
 
 | Tela | Arquivo | Regras | Conteúdo |
 | --- | --- | --- | --- |
-| Menu principal (ícone de cada minigame, moedas, ajustes) | `src/scenes/MenuScene.ts` | – | – |
+| Mini mundo (ícones dos minigames, moedas, ajustes, reforma acontecendo no mapa) | `src/scenes/MundoScene.ts` | `src/core/mundo.ts` | `src/data/mundo.ts`, `src/data/mundoCamadas.ts` |
 | Clínica (merge) | `src/scenes/BoardScene.ts` | `src/core/Game.ts` | `src/data/chains.ts`, `generators.ts`, `patients.ts`... |
 | Combina Pet (combinar 3) | `src/scenes/CombinaScene.ts` | `src/core/combina.ts` | `src/data/combina.ts` |
 
@@ -25,7 +25,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. Todos
 - **Bolha:** em 10% dos merges, uma cópia do item novo aparece numa bolha ao lado. Dá para comprar com moedas em 60 s; depois ela estoura. Itens na bolha não mexem, não juntam e não entregam.
 - **Presentes e baús** (`src/data/baus.ts`): casas do tipo `chest` que soltam um item por toque. O presente abre na hora; o baú destranca em 2 minutos (ou na hora, pagando moedas). Chegam a cada 4 pedidos, com pacientes VIP e a cada subida de nível. Sem casa livre, esperam em `SaveData.pendingCells`.
 - **Pacientes VIP:** no máximo um por vez, a partir do nível 2. Têm tempo (8 min), pagam o dobro de moedas, dão presente e 2 patinhas extras. Se o tempo acaba, vão embora.
-- **Patinhas e reforma** (`src/data/reforma.ts`): cada pedido dá 1 patinha por item. As 7 tarefas de reforma são feitas em ordem e cada uma muda a fachada (`cena-clinica-antes`, `cena-clinica-etapa-1..6`, `cena-clinica-depois`, renderizadas por `arte/blender/extras.py`).
+- **Patinhas e reforma** (`src/data/reforma.ts`): cada pedido dá 1 patinha por item. As 7 tarefas de reforma (terreno, banco, casinha dos pets, parquinho, piscina, jardim e fachada) são feitas em ordem e cada uma muda uma parte do mini mundo.
 - **Maleta (inventário):** arrastar um item até a maleta guarda; tocar nela abre as vagas (4 no começo, até 12 compradas com moedas, preço dobrando).
 - **Lanche:** sem energia (ou tocando no contador) dá para trocar moedas por energia.
 - **Tesoura e coringa** (casas do tipo `tool`): a tesoura divide um item em dois do nível de baixo; o coringa junta com qualquer item. A tesoura chega nos níveis ímpares e o coringa no bônus do dia completo.
@@ -52,7 +52,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. Todos
 | --- | --- | --- | --- |
 | 1. De casa em casa | Atende a domicílio | Atender 5 pacientes (`BALANCE.chapter1Orders`) | Rua do bairro |
 | 2. A placa de vende-se | Acha a clínica antiga à venda | Juntar 150 moedas e comprar (`BALANCE.clinicPrice`) | Bairro e a clínica com a placa |
-| 3. Mãos à obra | Reforma a clínica quebrada | As 7 tarefas de reforma, pagas com patinhas | Fachada no estado da reforma |
+| 3. Mãos à obra | Reforma a clínica e os arredores | As 7 tarefas de reforma, pagas com patinhas | Clínica no estado da reforma |
 | 4. Portas abertas | Clínica inaugurada | Continuar atendendo | Recepção da clínica |
 
 - Mudou de capítulo: o jogo emite `chapterChanged`; a tela mostra a faixa do capítulo e depois a cena de conversa.
@@ -60,8 +60,16 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. Todos
 - A cena de conversa (`src/ui/dialogo.ts`) mostra o fundo pintado, o retrato de quem fala entrando pelo lado dele, a fita com o nome e o texto digitado; toque completa ou avança, "Pular" fecha.
 - O botão do martelo no topo abre o painel do capítulo: compra da clínica no capítulo 2 e a próxima tarefa de reforma no 3.
 - Save versão 6: quem vinha da versão 5 com alguma reforma feita já é dono da clínica e pula as duas primeiras cenas.
+- Save versão 7: as tarefas antigas da fachada viram as novas (pela ordem) e `mundoVisto` conta quantas reformas o mini mundo já mostrou.
 
 Personagens: Dra. Fabrine (normal, surpresa e pensativa), Dona Lurdes, Seu Antônio, Bia e Téo, ilustrados no PC (`arte/ia/personagens.json`). Fundos: `fundo-bairro`, `fundo-sala`, `fundo-clinica-velha`, `fundo-clinica-dentro`.
+
+## Mini mundo
+
+- **Camadas.** `arte/blender/mundo_camadas.py` renderiza cada peça do mapa sozinha (chão seco e verde, clínica velha e nova, casinha, parquinho, piscina, banco, van, postes, cada árvore seca e verde) com a mesma câmera, e anota os pontos do caminho e dos ícones. `arte/scripts/mundo_jogo.py` recorta tudo para `public/assets/mundo/*.webp`, monta as folhas de animação da Fabrine e do mascote (modelos do Meshy) e gera `src/data/mundoCamadas.ts`.
+- **Reforma no mapa.** `REGRAS_CAMADAS` (`src/data/mundo.ts`) diz com quantas tarefas feitas cada camada entra ou sai. Ao voltar do tabuleiro depois de uma reforma, a câmera vai até a peça, sobe poeira, a peça troca e chove confete (`revelacaoPendente` / `marcarRevelado` no `Game`).
+- **Ícones.** `pontosDeInteresse` escolhe os ícones de cada capítulo: Combina Pet (no lote vazio, depois no parquinho), Atendimentos (maleta no banco nos capítulos 1 e 2, maca na clínica depois), Comprar no capítulo 2 e o martelo da próxima reforma no capítulo 3. A Fabrine anda pelo grafo `CAMINHOS` (busca em largura em `caminho`).
+- **Animações.** Árvores e arbustos balançam, folhas caem, nuvens passam, a água da piscina brilha, borboletas aparecem com tudo pronto, a Fabrine respira, anda e acena, e o mascote abana o rabo, corre até a porta quando a fachada fica pronta e brinca com a bola.
 
 ## Progressão por nível
 
@@ -80,4 +88,5 @@ Pedido atendido ──► moedas + XP + patinhas ──► sobe de nível ──
 | --- | --- |
 | Evento de tempo limitado | tabuleiro e prêmios próprios |
 | Capítulo 5 em diante (hidroterapia, sala de exercícios, segundo andar) | novas tarefas de reforma e cenas em `historia.ts` |
-| Mais minigames (banho e tosa, vacina...) | uma cena por minigame + um cartão no `MenuScene` |
+| Mais minigames (banho e tosa, vacina...) | uma cena por minigame + um ponto em `pontosDeInteresse` (`src/core/mundo.ts`) |
+| Piscina como minigame | hoje o ícone da piscina mostra "Em breve" |
