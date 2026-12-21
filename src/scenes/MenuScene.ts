@@ -5,6 +5,7 @@ import { faseAtual } from '../core/combina';
 import type { Game } from '../core/Game';
 import { writeSave } from '../core/save';
 import { FASES } from '../data/combina';
+import { texturaDaClinica } from '../data/reforma';
 import { FONT, goTo, hudPill, iconButton, outlinedText, panel, preloadAssets } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
 
@@ -58,7 +59,7 @@ export class MenuScene extends Phaser.Scene {
       const c = this.add.image(Phaser.Math.Between(0, W), 60 + i * 60, 'fumaca').setAlpha(0.7).setScale(1.4 - i * 0.3);
       this.tweens.add({ targets: c, x: c.x + W + 200, duration: 40000 + i * 9000, repeat: -1, onRepeat: () => (c.x = -150) });
     }
-    this.add.image(470, 395, s.level >= 4 ? 'cena-clinica-depois' : 'cena-clinica-antes').setDisplaySize(560, 560);
+    this.add.image(470, 395, texturaDaClinica(s.reforma.length)).setDisplaySize(560, 560);
     const veil = this.add.graphics();
     veil.fillGradientStyle(COR.lavanda, COR.lavanda, COR.lavanda, COR.lavanda, 0, 0, 1, 1);
     veil.fillRect(0, 520, W, 110);

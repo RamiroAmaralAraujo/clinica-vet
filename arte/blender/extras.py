@@ -114,6 +114,38 @@ def embalagem_plastico():
     return juntar('EmbalagemPlastico', p)
 
 
+def presente():
+    """Presente do tabuleiro: caixa lavanda com laço roxo (solta itens ao tocar)."""
+    caixa_m = mat('PresenteCaixa', '#7fd8ea', rug=0.35, brilho=0.4)
+    tampa_m = mat('PresenteTampa', '#9be3f0', rug=0.3, brilho=0.45)
+    fita = mat('PresenteFita', '#8859B1', rug=0.25, brilho=0.6)
+    p = [caixa('Caixa', (0, 0, 0.6), (1.6, 1.6, 1.2), caixa_m, bevel=0.1),
+         caixa('Tampa', (0, 0, 1.28), (1.8, 1.8, 0.32), tampa_m, bevel=0.1),
+         caixa('FitaV', (0, 0, 0.73), (0.34, 1.84, 1.5), fita, bevel=0.04),
+         caixa('FitaH', (0, 0, 0.73), (1.84, 0.34, 1.5), fita, bevel=0.04)]
+    for lado in (-1, 1):
+        p.append(toro(f'Laco{lado}', (lado * 0.38, 0, 1.68), 0.38, 0.13, fita, rot=(R(90), R(lado * 30), 0), escala=(1, 1, 0.75)))
+    p.append(esfera('No', (0, 0, 1.55), 0.2, (1, 1, 0.8), fita))
+    return juntar('Presente', p)
+
+
+def bau():
+    """Baú de suprimentos: madeira com faixas roxas e fecho dourado (abre depois de um tempo)."""
+    madeira = mat('BauMadeira', '#b8733a', rug=0.55, brilho=0.25)
+    tampa_m = mat('BauTampa', '#c98a4b', rug=0.5, brilho=0.3)
+    faixa = mat('BauFaixa', '#6E4592', rug=0.3, brilho=0.5)
+    ouro = mat('BauOuro', DOURADO, metal=0.7, rug=0.25)
+    p = [caixa('Corpo', (0, 0, 0.5), (2.0, 1.4, 1.0), madeira, bevel=0.1),
+         caixa('Tampa', (0, 0, 1.22), (2.06, 1.46, 0.62), tampa_m, bevel=0.26, segs=6),
+         caixa('Junta', (0, 0, 0.98), (2.08, 1.48, 0.08), mat('BauJunta', '#7a4a22', rug=0.6), bevel=0.03)]
+    for x in (-0.72, 0.72):
+        p.append(caixa(f'Faixa{x}', (x, 0, 0.5), (0.24, 1.46, 1.04), faixa, bevel=0.04))
+        p.append(caixa(f'FaixaTampa{x}', (x, 0, 1.22), (0.24, 1.52, 0.66), faixa, bevel=0.2, segs=6))
+    p.append(caixa('Fecho', (0, -0.74, 0.98), (0.46, 0.14, 0.56), ouro, bevel=0.06))
+    p.append(esfera('Pata', (0, -0.83, 0.98), 0.11, (1, 0.4, 1), mat('BauPata', '#ffffff', rug=0.3)))
+    return juntar('Bau', p)
+
+
 # ======================= CENÁRIO =======================
 
 def _tijolos(nome, cor1, cor2, escala=1.4):
@@ -156,8 +188,13 @@ def _texto(txt, loc, tam, material, rot=(R(90), 0, 0)):
     return t
 
 
-def clinica(reformada=False):
-    """Fachada isométrica da clínica: antes (abandonada) e depois (reformada)."""
+# Tarefas de reforma da clínica, na ordem em que o jogador faz (iguais a src/data/reforma.ts).
+REFORMA = ['lixo', 'janelas', 'porta', 'pintura', 'letreiro', 'toldo', 'jardim']
+
+
+def clinica(feitas=()):
+    """Fachada isométrica da clínica. `feitas` = tarefas de reforma já concluídas (vazio = abandonada)."""
+    f = set(feitas)
     random.seed(4)
     p = []
     calcada = mat('Calcada', '#d9d3cf', rug=0.8)
@@ -168,38 +205,46 @@ def clinica(reformada=False):
         p.append(caixa(f'Faixa{i}', (-6 + i * 2.6, -5.2, 0.01), (1.2, 0.2, 0.02), mat('FaixaRua', '#ffffff'), bevel=0))
     p.append(caixa('Calcada', (0, -2.4, 0.05), (16, 1.6, 0.3), calcada, bevel=0.04))
     p.append(caixa('Terreno', (0, 3.0, 0.0), (16, 9.2, 0.2), grama, bevel=0))
-    parede = _tijolos('Tijolo', '#c8663f', '#b25836') if not reformada else _tijolos('TijoloPintado', '#efe2fb', '#e4d2f6')
+    pintada = 'pintura' in f
+    parede = _tijolos('TijoloPintado', '#efe2fb', '#e4d2f6') if pintada else _tijolos('Tijolo', '#c8663f', '#b25836')
     p.append(caixa('Predio', (0, 2.0, 2.5), (9, 4.5, 5.0), parede, bevel=0.05))
-    p.append(caixa('Platibanda', (0, 2.0, 5.15), (9.4, 4.9, 0.35), mat('Cimalha', '#f3eee6' if reformada else '#b9b2a8', rug=0.6), bevel=0.06))
-    telhado = mat('TelhadoVerde', '#6E4592' if reformada else '#8a9a83', rug=0.95)
+    p.append(caixa('Platibanda', (0, 2.0, 5.15), (9.4, 4.9, 0.35), mat('Cimalha', '#f3eee6' if pintada else '#b9b2a8', rug=0.6), bevel=0.06))
+    telhado = mat('TelhadoVerde', '#6E4592' if pintada else '#8a9a83', rug=0.95)
     p.append(caixa('Telhado', (0, 2.0, 5.35), (9.0, 4.5, 0.1), telhado, bevel=0.02))
-    vid = vidro('Vitrine', '#bfe9ff') if reformada else mat('VidroSujo', '#7e8f99', rug=0.6)
+    janelas = 'janelas' in f
+    vid = vidro('Vitrine', '#bfe9ff') if janelas else mat('VidroSujo', '#7e8f99', rug=0.6)
     for i, x in enumerate((-2.8, 2.8)):
         p.append(caixa(f'Janela{i}', (x, -0.27, 2.2), (2.4, 0.12, 2.2), vid, bevel=0.04))
-        p.append(caixa(f'Moldura{i}', (x, -0.25, 2.2), (2.6, 0.1, 2.4), mat('Moldura', '#ffffff' if reformada else '#8b7d70', rug=0.5), bevel=0.04))
-        if not reformada:
+        p.append(caixa(f'Moldura{i}', (x, -0.25, 2.2), (2.6, 0.1, 2.4), mat('Moldura', '#ffffff' if janelas else '#8b7d70', rug=0.5), bevel=0.04))
+        if not janelas:
             for k in range(2):
                 p.append(caixa(f'Tabua{i}{k}', (x, -0.38, 1.8 + k * 0.8), (2.7, 0.08, 0.3), mat('Tabua', '#a0703f', rug=0.8), rot=(0, R((-1) ** k * 12), 0), bevel=0.03))
-    p.append(caixa('Porta', (0, -0.27, 1.25), (1.6, 0.12, 2.5), mat('PortaClinica', '#8859B1' if reformada else '#6d5a4a', rug=0.4, brilho=0.3), bevel=0.05))
-    p.append(caixa('VidroPorta', (0, -0.35, 1.55), (1.0, 0.04, 1.3), vid, bevel=0.03))
+    porta = 'porta' in f
+    vidro_porta = vidro('VitrinePorta', '#bfe9ff') if porta else mat('VidroSujoPorta', '#7e8f99', rug=0.6)
+    p.append(caixa('Porta', (0, -0.27, 1.25), (1.6, 0.12, 2.5), mat('PortaClinica', '#8859B1' if porta else '#6d5a4a', rug=0.4, brilho=0.3), bevel=0.05))
+    p.append(caixa('VidroPorta', (0, -0.35, 1.55), (1.0, 0.04, 1.3), vidro_porta, bevel=0.03))
+    if porta:
+        p.append(esfera('PataPorta', (0, -0.4, 2.7), 0.25, (1, 0.3, 0.9), mat('PataDourada', DOURADO, metal=0.6, rug=0.3)))
     # letreiro
-    placa_m = mat('Letreiro', '#ffffff' if reformada else '#c9c1b6', rug=0.4, brilho=0.4)
+    letreiro = 'letreiro' in f
+    placa_m = mat('Letreiro', '#ffffff' if letreiro else '#c9c1b6', rug=0.4, brilho=0.4)
     p.append(caixa('Letreiro', (0, -0.4, 4.15), (5.0, 0.25, 1.0), placa_m, bevel=0.2))
-    if reformada:
+    if letreiro:
         p.append(_texto('CLÍNICA VET', (0, -0.56, 4.15), 0.62, mat('TextoLetreiro', '#6E4592', rug=0.3, brilho=0.5)))
         p.append(caixa('CruzLetreiroV', (-2.15, -0.56, 4.15), (0.18, 0.06, 0.6), mat('Cruz', '#42C9E0'), bevel=0.03))
         p.append(caixa('CruzLetreiroH', (-2.15, -0.57, 4.15), (0.6, 0.06, 0.18), mat('Cruz', '#42C9E0'), bevel=0.03))
-        # toldo
+    if 'toldo' in f:
         for i in range(10):
             c = '#8859B1' if i % 2 == 0 else '#ffffff'  # toldo nas cores da FisioVet
             p.append(caixa(f'Toldo{i}', (-4.05 + i * 0.9, -0.75, 3.35), (0.9, 1.2, 0.1), mat(f'Toldo{c}', c, rug=0.4, brilho=0.4), rot=(R(-25), 0, 0), bevel=0.03))
+    jardim = 'jardim' in f
+    if jardim:
         for i, x in enumerate((-4.2, 4.2)):
             p.append(cilindro(f'Vaso{i}', (x, -1.1, 0.55), 0.4, 0.7, mat('Vaso', '#e8735a', rug=0.4, brilho=0.4), bevel=0.08))
             for k in range(5):
                 p.append(esfera(f'Flor{i}{k}', (x + random.uniform(-0.3, 0.3), -1.1 + random.uniform(-0.3, 0.3), 1.05 + random.uniform(0, 0.4)), 0.22, material=mat(f'Flor{k}', ['#ff7aa8', '#ffd23f', '#ffffff', '#ff9f43', '#c77dff'][k], rug=0.6, sss=0.2)))
             p.append(esfera(f'Folhas{i}', (x, -1.1, 0.95), 0.5, (1, 1, 0.6), mat('Folhas', '#4cbb5a', rug=0.6)))
-        p.append(esfera('PataPorta', (0, -0.4, 2.7), 0.25, (1, 0.3, 0.9), mat('PataDourada', DOURADO, metal=0.6, rug=0.3)))
-    else:
+    if 'lixo' not in f:
         papelao = mat('Papelao', '#cfa36d', rug=0.8)
         for i, (x, y, s, r) in enumerate([(3.6, -1.1, 0.8, 10), (4.4, -0.9, 0.6, -15), (3.9, -1.2, 0.5, 30), (-4.0, -1.0, 0.7, 5)]):
             p.append(caixa(f'Caixote{i}', (x, y, 0.2 + s / 2 + (0.6 if i == 2 else 0)), (s, s, s), papelao, rot=(0, 0, R(r)), bevel=0.04))
@@ -207,24 +252,28 @@ def clinica(reformada=False):
         p.append(esfera('SacoLixo', (-3.7, -1.4, 0.45), 0.4, (1, 1, 0.8), mat('SacoPreto', '#2f3138', rug=0.3, brilho=0.5)))
         lona = mat('Lona', '#9b8e74', rug=0.9)
         p.append(deformar_ruido(esfera('Lona', (4.2, 0.1, 0.4), 0.9, (1.3, 1, 0.6), lona), 0.15, 0.5))
-    # poste e árvores
+    # poste e árvores (ficam verdes e com a luz acesa quando o jardim é feito)
     p.append(cilindro('Poste', (-6.0, -2.6, 2.0), 0.1, 4.0, mat('Poste', '#3b4a6b', rug=0.4, brilho=0.4), bevel=0.02))
-    p.append(esfera('Luminaria', (-6.0, -2.6, 4.1), 0.3, material=mat('Luz', '#fff2b0', emissao=4 if reformada else 0.2)))
+    p.append(esfera('Luminaria', (-6.0, -2.6, 4.1), 0.3, material=mat('Luz', '#fff2b0', emissao=4 if jardim else 0.2)))
     for i, (x, y) in enumerate([(6.3, 0.8), (-6.4, 1.5), (6.8, 3.5)]):
         p.append(cilindro(f'Tronco{i}', (x, y, 0.9), 0.18, 1.8, mat('Tronco', '#8a5a34', rug=0.7), bevel=0.04))
         for k in range(3):
-            p.append(esfera(f'Copa{i}{k}', (x + random.uniform(-0.4, 0.4), y + random.uniform(-0.4, 0.4), 2.2 + k * 0.4), 0.9 - k * 0.15, material=mat('Copa', '#4cbb5a' if reformada else '#7a9a5a', rug=0.6, sss=0.1)))
+            p.append(esfera(f'Copa{i}{k}', (x + random.uniform(-0.4, 0.4), y + random.uniform(-0.4, 0.4), 2.2 + k * 0.4), 0.9 - k * 0.15, material=mat('Copa', '#4cbb5a' if jardim else '#7a9a5a', rug=0.6, sss=0.1)))
     for i in range(6):
-        p.append(esfera(f'Arbusto{i}', (-5 + i * 2.0 + random.uniform(-0.3, 0.3), 4.6, 0.4), 0.55, (1.3, 1, 0.8), mat('Arbusto', '#5cc46a' if reformada else '#83a066', rug=0.6)))
+        p.append(esfera(f'Arbusto{i}', (-5 + i * 2.0 + random.uniform(-0.3, 0.3), 4.6, 0.4), 0.55, (1.3, 1, 0.8), mat('Arbusto', '#5cc46a' if jardim else '#83a066', rug=0.6)))
     return juntar('Clinica', p)
 
 
 def clinica_antes():
-    return clinica(False)
+    return clinica(())
 
 
 def clinica_depois():
-    return clinica(True)
+    return clinica(REFORMA)
+
+
+def _etapa(k):
+    return lambda: clinica(REFORMA[:k])
 
 
 TRABALHOS = [
@@ -233,9 +282,13 @@ TRABALHOS = [
     ('gerador-petshop', 'geradores', prateleira_petshop, {}),
     ('tile-caixa', 'tabuleiro', caixa_papelao, {'elevacao': 70, 'giro': 0, 'margem': 1.02}),
     ('tile-embalagem', 'tabuleiro', embalagem_plastico, {'elevacao': 70, 'giro': 0, 'margem': 1.02}),
+    ('tile-presente', 'tabuleiro', presente, {}),
+    ('tile-bau', 'tabuleiro', bau, {}),
     ('cena-clinica-antes', 'cenario', clinica_antes, {'elevacao': 30, 'giro': -35, 'res': 1024, 'amostras': 64, 'margem': 1.0}),
     ('cena-clinica-depois', 'cenario', clinica_depois, {'elevacao': 30, 'giro': -35, 'res': 1024, 'amostras': 64, 'margem': 1.0}),
 ]
+# etapas intermediárias da reforma (1 a 6 tarefas feitas)
+TRABALHOS += [(f'cena-clinica-etapa-{k}', 'cenario', _etapa(k), {'elevacao': 30, 'giro': -35, 'res': 1024, 'amostras': 64, 'margem': 1.0}) for k in range(1, len(REFORMA))]
 
 
 # ======================= ÍCONES DO HUD =======================

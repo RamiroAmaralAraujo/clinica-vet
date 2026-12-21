@@ -25,6 +25,18 @@ describe('migração do save', () => {
     expect(s.combina).toEqual({ nivel: 1, estrelas: [] });
   });
 
+  it('save da versão 4 ganha patinhas, reforma e fila de presentes vazias', () => {
+    const antigo: any = { ...Game.newState(), version: 4 };
+    delete antigo.patinhas;
+    delete antigo.reforma;
+    delete antigo.pendingCells;
+    const s = migrate(antigo)!;
+    expect(s.version).toBe(SAVE_VERSION);
+    expect(s.patinhas).toBe(0);
+    expect(s.reforma).toEqual([]);
+    expect(s.pendingCells).toEqual([]);
+  });
+
   it('recusa save de versão mais nova que o jogo', () => {
     expect(migrate({ ...Game.newState(), version: SAVE_VERSION + 1 })).toBeUndefined();
   });

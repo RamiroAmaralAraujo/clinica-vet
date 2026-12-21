@@ -4,6 +4,7 @@ import { CHAINS, MAX_LEVEL, itemSprite, type ChainId } from '../data/chains';
 import { GENERATORS } from '../data/generators';
 import { PATIENTS } from '../data/patients';
 import { NOVELO, PECAS } from '../data/combina';
+import { TAREFAS_REFORMA, texturaDaClinica } from '../data/reforma';
 import { COR, TXT } from './paleta';
 
 export const FONT = '"Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -16,8 +17,8 @@ export function preloadAssets(scene: Phaser.Scene) {
   for (const g of GENERATORS) scene.load.image(g.sprite, `${base}geradores/${g.sprite}.png`);
   for (const p of PATIENTS) scene.load.image(p.sprite, `${base}pets/${p.sprite}.png`);
   for (const k of ['hud-moeda', 'hud-energia', 'hud-estrela']) scene.load.image(k, `${base}hud/${k}.png`);
-  for (const k of ['tile-caixa', 'tile-embalagem']) scene.load.image(k, `${base}tabuleiro/${k}.png`);
-  for (const k of ['cena-clinica-antes', 'cena-clinica-depois']) scene.load.image(k, `${base}cenario/${k}.png`);
+  for (const k of ['tile-caixa', 'tile-embalagem', 'tile-presente', 'tile-bau']) scene.load.image(k, `${base}tabuleiro/${k}.png`);
+  for (let k = 0; k <= TAREFAS_REFORMA.length; k++) scene.load.image(texturaDaClinica(k), `${base}cenario/${texturaDaClinica(k)}.png`);
   for (const k of ['fabrine', 'fabrine-rosto']) scene.load.image(k, `${base}personagens/${k}.png`);
   for (const k of ['brilho', 'faisca', 'raios', 'fumaca']) scene.load.image(k, `${base}efeitos/${k}.png`);
   for (const k of [...PECAS.map((p) => p.sprite), NOVELO.sprite]) scene.load.image(k, `${base}combina/${k}.png`);

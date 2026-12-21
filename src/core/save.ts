@@ -60,5 +60,9 @@ export function migrate(data: any): SaveData | undefined {
   }
   // v3 -> v4: progresso do minigame Combina Pet (o valor padrão vem de newState).
   if (!out.combina || typeof out.combina.nivel !== 'number') out.combina = fresh.combina;
+  // v4 -> v5: patinhas e reforma por tarefas, presentes e baús esperando casa livre.
+  if (typeof out.patinhas !== 'number') out.patinhas = 0;
+  if (!Array.isArray(out.reforma)) out.reforma = [];
+  if (!Array.isArray(out.pendingCells)) out.pendingCells = [];
   return out;
 }

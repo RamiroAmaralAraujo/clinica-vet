@@ -10,6 +10,18 @@ export const BALANCE = {
   // Recompensa de um pedido = soma por item de (2 ^ (nível - 1)) * multiplicador
   orderCoinMultiplier: 3,
   orderXpMultiplier: 1,
+  // Bolha: às vezes um merge solta uma cópia extra numa bolha, que some se não for comprada.
+  bubbleChance: 0.1,
+  bubbleSeconds: 60,
+  bubblePricePerValue: 4, // preço = 2 ^ (nível - 1) * isto
+  // Pacientes VIP: pedido com tempo, paga em dobro e dá presente.
+  vipChance: 0.2,
+  vipFromLevel: 2,
+  vipMinutes: 8,
+  // A cada tantos pedidos atendidos, um presente aparece no tabuleiro.
+  giftEveryOrders: 4,
+  // Abrir baú na hora: moedas por minuto que falta.
+  chestSkipCoinsPerMinute: 5,
 };
 
 /** Casas bloqueadas por caixas de papelão: índice da casa -> nível do jogador que libera. */

@@ -1,9 +1,11 @@
+import type { BauId } from '../data/baus';
 import type { ChainId } from '../data/chains';
 
 export type Cell =
   | null
-  | { kind: 'item'; chain: ChainId; level: number; wrapped?: boolean }
-  | { kind: 'generator'; id: string };
+  | { kind: 'item'; chain: ChainId; level: number; wrapped?: boolean; bubbleUntil?: number } // bubbleUntil: item numa bolha até essa hora (epoch ms)
+  | { kind: 'generator'; id: string }
+  | { kind: 'chest'; chest: BauId; contents: OrderItem[]; openAt?: number }; // openAt: hora em que o baú destranca
 
 export interface OrderItem {
   chain: ChainId;
@@ -15,6 +17,8 @@ export interface Order {
   patientId: string;
   petName: string;
   items: OrderItem[];
+  vip?: boolean; // paciente VIP: paga em dobro, dá presente e tem tempo
+  expiresAt?: number; // epoch ms em que o paciente VIP vai embora
 }
 
 export interface SaveData {
@@ -31,6 +35,9 @@ export interface SaveData {
   ordersCompleted: number;
   seenChapters: string[]; // capítulos da história já mostrados (lore futura)
   combina: ProgressoCombina; // minigame de combinar 3
+  patinhas: number; // moeda da reforma, ganha nos pedidos
+  reforma: string[]; // tarefas de reforma feitas (ids, em ordem)
+  pendingCells: Cell[]; // presentes e baús esperando casa livre no tabuleiro
 }
 
 export interface ProgressoCombina {

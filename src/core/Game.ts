@@ -1,26 +1,39 @@
 // Toda a regra do jogo, sem nada de desenho. A cena só chama estes métodos e redesenha.
 import { BALANCE, LOCKED_CELLS, START_WRAPPED } from '../data/balance';
+import { BAUS, type BauId } from '../data/baus';
 import { CHAINS, MAX_LEVEL, type ChainId } from '../data/chains';
 import { GENERATORS, type GeneratorDef } from '../data/generators';
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { LEVELS, levelDef, unlockedChains } from '../data/progression';
+import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData } from './types';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number; chapter?: string }
   | { type: 'generatorUnlocked'; generator: GeneratorDef }
   | { type: 'discovered'; chain: ChainId; level: number }
   | { type: 'orderCompleted'; order: Order; coins: number; xp: number }
-  | { type: 'cellsUnlocked'; cells: number[] };
+  | { type: 'cellsUnlocked'; cells: number[] }
+  | { type: 'bubbleSpawned'; index: number }
+  | { type: 'chestPlaced'; index: number; chest: BauId }
+  | { type: 'orderExpired'; order: Order }
+  | { type: 'renovated'; task: TarefaReforma };
 
 export type TapResult =
   | { ok: true; index: number }
   | { ok: false; reason: 'noEnergy' | 'boardFull' | 'notGenerator' };
 
 export type MoveResult = 'moved' | 'merged' | 'swapped' | 'unwrapped' | 'invalid';
+
+export type ChestTap =
+  | { kind: 'started'; seconds: number } // começou a destrancar
+  | { kind: 'waiting'; seconds: number } // ainda trancado
+  | { kind: 'dropped'; index: number; emptied: boolean } // soltou um item na casa `index`
+  | { kind: 'boardFull' }
+  | { kind: 'notChest' };
 
 export class Game {
   state: SaveData;
@@ -32,7 +45,8 @@ export class Game {
     this.state = state ?? Game.newState(now);
     this.relocateFromLocked();
     this.ensureGeneratorsPlaced();
-    this.fillOrders();
+    this.placePending();
+    this.fillOrders(now);
   }
 
   static newState(now = Date.now()): SaveData {
@@ -53,6 +67,9 @@ export class Game {
       ordersCompleted: 0,
       seenChapters: [],
       combina: { nivel: 1, estrelas: [] },
+      patinhas: 0,
+      reforma: [],
+      pendingCells: [],
     };
   }
 
@@ -190,13 +207,14 @@ export class Game {
   }
 
   /** Arrastar de `from` para `to`. Dois itens iguais viram o próximo nível. */
-  move(from: number, to: number): MoveResult {
+  move(from: number, to: number, now = Date.now()): MoveResult {
     if (from === to || this.isLocked(to) || this.isLocked(from)) return 'invalid';
     const b = this.state.board;
     const a = b[from];
     const c = b[to];
     if (!a) return 'invalid';
-    if (a.kind === 'item' && a.wrapped) return 'invalid'; // item embalado não sai do lugar
+    if (a.kind === 'item' && (a.wrapped || a.bubbleUntil)) return 'invalid'; // embalado ou na bolha não sai do lugar
+    if (c?.kind === 'item' && c.bubbleUntil) return 'invalid';
     if (c === null) {
       b[to] = a;
       b[from] = null;
@@ -213,6 +231,8 @@ export class Game {
       b[to] = { kind: 'item', chain: a.chain, level: a.level + 1 };
       b[from] = null;
       this.discover(a.chain, a.level + 1);
+      this.maybeBubble(a.chain, a.level + 1, to, now);
+      this.placePending();
       return unwrapped ? 'unwrapped' : 'merged';
     }
     if (c.kind === 'item' && c.wrapped) return 'invalid'; // não dá para trocar de lugar com item embalado
@@ -224,11 +244,117 @@ export class Game {
   /** Vende um item por moedas. Geradores não podem ser vendidos. */
   sell(index: number): number {
     const cell = this.state.board[index];
-    if (cell?.kind !== 'item' || cell.wrapped) return 0;
+    if (cell?.kind !== 'item' || cell.wrapped || cell.bubbleUntil) return 0;
     const value = CHAINS[cell.chain].items[cell.level - 1].sellValue;
     this.state.board[index] = null;
     this.state.coins += value;
+    this.placePending();
     return value;
+  }
+
+  // ---------- Bolhas ----------
+
+  /** Depois de um merge, às vezes uma cópia do item novo aparece numa bolha ao lado. */
+  private maybeBubble(chain: ChainId, level: number, near: number, now: number) {
+    // sorteio "pelo alto" (rng perto de 1): com rng fixo em 0 os testes ficam sem bolhas
+    if (this.rng() <= 1 - BALANCE.bubbleChance) return;
+    const idx = this.nearestEmpty(near);
+    if (idx === null) return;
+    this.state.board[idx] = { kind: 'item', chain, level, bubbleUntil: now + BALANCE.bubbleSeconds * 1000 };
+    this.emit({ type: 'bubbleSpawned', index: idx });
+  }
+
+  bubblePrice(index: number): number {
+    const c = this.state.board[index];
+    if (c?.kind !== 'item' || !c.bubbleUntil) return 0;
+    return 2 ** (c.level - 1) * BALANCE.bubblePricePerValue;
+  }
+
+  /** Compra o item da bolha com moedas: ele vira um item normal. */
+  buyBubble(index: number): boolean {
+    const c = this.state.board[index];
+    const price = this.bubblePrice(index);
+    if (c?.kind !== 'item' || !price || this.state.coins < price) return false;
+    this.state.coins -= price;
+    delete c.bubbleUntil;
+    return true;
+  }
+
+  /** Bolhas que passaram do tempo estouram e somem. Devolve as casas que estouraram. */
+  popBubbles(now = Date.now()): number[] {
+    const out: number[] = [];
+    this.state.board.forEach((c, i) => {
+      if (c?.kind === 'item' && c.bubbleUntil && c.bubbleUntil <= now) {
+        this.state.board[i] = null;
+        out.push(i);
+      }
+    });
+    if (out.length) this.placePending();
+    return out;
+  }
+
+  // ---------- Presentes e baús ----------
+
+  /** Coloca um presente ou baú no tabuleiro (ou na fila, se não houver casa livre). */
+  giveChest(id: BauId) {
+    const def = BAUS[id];
+    const chains = unlockedChains(this.state.level);
+    const max = Math.max(1, Math.min(def.nivelMax, levelDef(this.state.level).maxOrderLevel - 1));
+    const contents: OrderItem[] = [];
+    for (let k = 0; k < def.itens; k++) contents.push({ chain: pick(chains, this.rng), level: randInt(1, max, this.rng) });
+    this.state.pendingCells.push({ kind: 'chest', chest: id, contents });
+    this.placePending();
+  }
+
+  /** Põe no tabuleiro o que estava esperando casa livre (perto do centro). */
+  placePending() {
+    const center = Math.floor(BALANCE.boardRows / 2) * BALANCE.boardCols + Math.floor(BALANCE.boardCols / 2);
+    while (this.state.pendingCells.length) {
+      const idx = this.nearestEmpty(center);
+      if (idx === null) return;
+      const cell = this.state.pendingCells.shift()!;
+      this.state.board[idx] = cell;
+      if (cell?.kind === 'chest') this.emit({ type: 'chestPlaced', index: idx, chest: cell.chest });
+    }
+  }
+
+  /** Toque no baú: destranca (se tiver tempo) ou solta o próximo item numa casa livre. */
+  tapChest(index: number, now = Date.now()): ChestTap {
+    const c = this.state.board[index];
+    if (c?.kind !== 'chest') return { kind: 'notChest' };
+    const def = BAUS[c.chest];
+    if (def.segundos > 0 && c.openAt === undefined) {
+      c.openAt = now + def.segundos * 1000;
+      return { kind: 'started', seconds: def.segundos };
+    }
+    if (c.openAt !== undefined && now < c.openAt) return { kind: 'waiting', seconds: Math.ceil((c.openAt - now) / 1000) };
+    const target = this.nearestEmpty(index);
+    if (target === null) return { kind: 'boardFull' };
+    const it = c.contents.shift()!;
+    this.state.board[target] = { kind: 'item', chain: it.chain, level: it.level };
+    this.discover(it.chain, it.level);
+    const emptied = c.contents.length === 0;
+    if (emptied) {
+      this.state.board[index] = null;
+      this.placePending();
+    }
+    return { kind: 'dropped', index: target, emptied };
+  }
+
+  /** Moedas para abrir o baú na hora (0 se já está aberto ou nem começou). */
+  chestSkipPrice(index: number, now = Date.now()): number {
+    const c = this.state.board[index];
+    if (c?.kind !== 'chest' || c.openAt === undefined || now >= c.openAt) return 0;
+    return Math.ceil((c.openAt - now) / 60000) * BALANCE.chestSkipCoinsPerMinute;
+  }
+
+  skipChest(index: number, now = Date.now()): boolean {
+    const price = this.chestSkipPrice(index, now);
+    const c = this.state.board[index];
+    if (!price || c?.kind !== 'chest' || this.state.coins < price) return false;
+    this.state.coins -= price;
+    c.openAt = now;
+    return true;
   }
 
   private discover(chain: ChainId, level: number) {
@@ -241,13 +367,13 @@ export class Game {
 
   // ---------- Pedidos ----------
 
-  fillOrders() {
+  fillOrders(now = Date.now()) {
     while (this.state.orders.length < BALANCE.ordersVisible) {
-      this.state.orders.push(this.makeOrder());
+      this.state.orders.push(this.makeOrder(now));
     }
   }
 
-  private makeOrder(): Order {
+  private makeOrder(now: number): Order {
     const def = levelDef(this.state.level);
     const chains = unlockedChains(this.state.level);
     const count = randInt(1, def.maxItemsPerOrder, this.rng);
@@ -256,12 +382,35 @@ export class Game {
       // Pedidos variam entre nível 2 e o máximo do nível atual do jogador.
       items.push({ chain: pick(chains, this.rng), level: randInt(2, def.maxOrderLevel, this.rng) });
     }
-    return {
+    const order: Order = {
       id: this.state.nextOrderId++,
       patientId: pick(PATIENTS, this.rng).id,
       petName: pick(PET_NAMES, this.rng),
       items,
     };
+    // no máximo um VIP por vez; sorteio "pelo alto" como nas bolhas
+    const temVip = this.state.orders.some((o) => o.vip);
+    if (!temVip && this.state.level >= BALANCE.vipFromLevel && this.rng() > 1 - BALANCE.vipChance) {
+      order.vip = true;
+      order.expiresAt = now + BALANCE.vipMinutes * 60000;
+    }
+    return order;
+  }
+
+  /** Pacientes VIP que esperaram demais vão embora. Devolve os pedidos que saíram. */
+  expireOrders(now = Date.now()): Order[] {
+    const out = this.state.orders.filter((o) => o.expiresAt !== undefined && o.expiresAt <= now);
+    if (!out.length) return out;
+    this.state.orders = this.state.orders.filter((o) => !out.includes(o));
+    for (const o of out) this.emit({ type: 'orderExpired', order: o });
+    this.fillOrders(now);
+    return out;
+  }
+
+  /** Tudo o que anda com o relógio: energia, bolhas e pacientes VIP. */
+  tick(now = Date.now()) {
+    this.tickEnergy(now);
+    return { popped: this.popBubbles(now), expired: this.expireOrders(now) };
   }
 
   /** Para cada item do pedido, a casa do tabuleiro que o atende (ou null). */
@@ -269,7 +418,7 @@ export class Game {
     const used = new Set<number>();
     return order.items.map((it) => {
       const idx = this.state.board.findIndex(
-        (c, i) => !used.has(i) && c?.kind === 'item' && !c.wrapped && c.chain === it.chain && c.level === it.level,
+        (c, i) => !used.has(i) && c?.kind === 'item' && !c.wrapped && !c.bubbleUntil && c.chain === it.chain && c.level === it.level,
       );
       if (idx === -1) return null;
       used.add(idx);
@@ -283,7 +432,13 @@ export class Game {
 
   orderReward(order: Order) {
     const base = order.items.reduce((sum, it) => sum + 2 ** (it.level - 1), 0);
-    return { coins: base * BALANCE.orderCoinMultiplier, xp: Math.max(1, Math.round(base * BALANCE.orderXpMultiplier)) };
+    const vip = order.vip ? 2 : 1;
+    return {
+      coins: base * BALANCE.orderCoinMultiplier * vip,
+      xp: Math.max(1, Math.round(base * BALANCE.orderXpMultiplier)),
+      patinhas: order.items.length + (order.vip ? 2 : 0),
+      gift: !!order.vip,
+    };
   }
 
   completeOrder(orderId: number): boolean {
@@ -294,12 +449,39 @@ export class Game {
     for (const i of match) this.state.board[i!] = null;
     const reward = this.orderReward(order);
     this.state.coins += reward.coins;
+    this.state.patinhas += reward.patinhas;
     this.state.ordersCompleted++;
     this.state.orders = this.state.orders.filter((o) => o.id !== orderId);
-    this.emit({ type: 'orderCompleted', order, ...reward });
+    this.emit({ type: 'orderCompleted', order, coins: reward.coins, xp: reward.xp });
+    if (reward.gift) this.giveChest('presente');
+    if (this.state.ordersCompleted % BALANCE.giftEveryOrders === 0) this.giveChest('presente');
     this.addXp(reward.xp);
     this.fillOrders();
     return true;
+  }
+
+  // ---------- Reforma ----------
+
+  /** Próxima tarefa de reforma (ou null se a clínica já está toda reformada). */
+  nextRenovation(): TarefaReforma | null {
+    return TAREFAS_REFORMA[this.state.reforma.length] ?? null;
+  }
+
+  canRenovate(): boolean {
+    const t = this.nextRenovation();
+    return !!t && this.state.patinhas >= t.patinhas;
+  }
+
+  /** Faz a próxima tarefa: gasta patinhas, muda a fachada e dá moedas e XP. */
+  renovate(): TarefaReforma | null {
+    const t = this.nextRenovation();
+    if (!t || this.state.patinhas < t.patinhas) return null;
+    this.state.patinhas -= t.patinhas;
+    this.state.reforma.push(t.id);
+    this.state.coins += t.moedas;
+    this.emit({ type: 'renovated', task: t });
+    this.addXp(t.xp);
+    return t;
   }
 
   // ---------- Progressão ----------
@@ -324,6 +506,7 @@ export class Game {
       if (def.reward?.energy) this.state.energy += def.reward.energy; // pode passar do máximo
       this.emit({ type: 'levelUp', level: this.state.level, chapter: def.chapter });
       this.ensureGeneratorsPlaced();
+      this.giveChest('bau'); // presente de subida de nível
     }
   }
 }
