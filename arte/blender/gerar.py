@@ -23,6 +23,9 @@ except ImportError:
     pass
 
 
+import combina  # noqa: E402  (peças do minigame Combina Pet)
+trabalhos += combina.TRABALHOS
+
 for nome, sub, f, opts in trabalhos:
     if args and not any(a in nome for a in args):
         continue

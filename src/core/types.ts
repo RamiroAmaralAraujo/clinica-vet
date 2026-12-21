@@ -30,4 +30,10 @@ export interface SaveData {
   discovered: string[]; // "cadeia:nível" já criados (livro de coleção)
   ordersCompleted: number;
   seenChapters: string[]; // capítulos da história já mostrados (lore futura)
+  combina: ProgressoCombina; // minigame de combinar 3
+}
+
+export interface ProgressoCombina {
+  nivel: number; // maior fase liberada (começa em 1)
+  estrelas: number[]; // melhor resultado de cada fase (índice 0 = fase 1)
 }

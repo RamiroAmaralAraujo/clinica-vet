@@ -58,5 +58,7 @@ export function migrate(data: any): SaveData | undefined {
   if (data.version < 3 && Array.isArray(out.orders)) {
     out.orders = out.orders.map((o) => (RETIRED_PATIENTS[o.patientId] ? { ...o, patientId: RETIRED_PATIENTS[o.patientId] } : o));
   }
+  // v3 -> v4: progresso do minigame Combina Pet (o valor padrão vem de newState).
+  if (!out.combina || typeof out.combina.nivel !== 'number') out.combina = fresh.combina;
   return out;
 }

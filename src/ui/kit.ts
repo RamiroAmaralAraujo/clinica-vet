@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import { CHAINS, MAX_LEVEL, itemSprite, type ChainId } from '../data/chains';
 import { GENERATORS } from '../data/generators';
 import { PATIENTS } from '../data/patients';
+import { NOVELO, PECAS } from '../data/combina';
 import { COR, TXT } from './paleta';
 
 export const FONT = '"Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -19,6 +20,75 @@ export function preloadAssets(scene: Phaser.Scene) {
   for (const k of ['cena-clinica-antes', 'cena-clinica-depois']) scene.load.image(k, `${base}cenario/${k}.png`);
   for (const k of ['fabrine', 'fabrine-rosto']) scene.load.image(k, `${base}personagens/${k}.png`);
   for (const k of ['brilho', 'faisca', 'raios', 'fumaca']) scene.load.image(k, `${base}efeitos/${k}.png`);
+  for (const k of [...PECAS.map((p) => p.sprite), NOVELO.sprite]) scene.load.image(k, `${base}combina/${k}.png`);
+  for (const k of ['icone-clinica', 'icone-combina']) scene.load.image(k, `${base}menu/${k}.png`);
+}
+
+/** Botão arredondado com volume (cor de cima + borda escura embaixo) que afunda ao tocar. */
+export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, fill: number, edge: number, onTap: () => void, size = 30) {
+  const c = scene.add.container(x, y);
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.18).fillRoundedRect(-w / 2, -h / 2 + 8, w, h, h / 2.6);
+  g.fillStyle(edge, 1).fillRoundedRect(-w / 2, -h / 2 + 5, w, h, h / 2.6);
+  g.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2.6);
+  g.fillStyle(0xffffff, 0.35).fillRoundedRect(-w / 2 + 12, -h / 2 + 5, w - 24, h / 4, h / 8);
+  const t = outlinedText(scene, 0, -1, label, size, '#ffffff', '#00000055');
+  c.add([g, t]);
+  c.setSize(w, h).setInteractive({ useHandCursor: true });
+  c.on('pointerdown', () => c.setScale(0.94));
+  c.on('pointerout', () => c.setScale(1));
+  c.on('pointerup', () => {
+    c.setScale(1);
+    onTap();
+  });
+  return c;
+}
+
+/** Botão quadrado pequeno do topo da tela, com o desenho de uma casinha (volta ao menu) ou engrenagem (ajustes). */
+export function iconButton(scene: Phaser.Scene, x: number, y: number, kind: 'casa' | 'engrenagem', onTap: () => void) {
+  const c = scene.add.container(x, y);
+  const g = scene.add.graphics();
+  g.fillStyle(COR.roxoEscuro, 1).fillRoundedRect(-30, -30, 60, 60, 17);
+  g.fillStyle(COR.roxo, 1).fillRoundedRect(-30, -30, 60, 52, 17);
+  g.fillStyle(0xffffff, 0.25).fillRoundedRect(-22, -26, 44, 10, 5);
+  const d = scene.add.graphics();
+  const desenhar = (cor: number, dy: number) => {
+    d.fillStyle(cor, 1);
+    if (kind === 'casa') {
+      d.fillTriangle(-17, -2 + dy, 0, -17 + dy, 17, -2 + dy);
+      d.fillRoundedRect(-12, -4 + dy, 24, 18, 3);
+    } else {
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        d.fillCircle(Math.cos(a) * 13, -4 + dy + Math.sin(a) * 13, 5);
+      }
+      d.fillCircle(0, -4 + dy, 13);
+    }
+  };
+  desenhar(COR.roxoBorda, 3); // sombra
+  desenhar(0xffffff, 0);
+  if (kind === 'casa') d.fillStyle(COR.roxo, 1).fillRoundedRect(-4, 3, 8, 11, 2);
+  else d.fillStyle(COR.roxo, 1).fillCircle(0, -4, 5);
+  c.add([g, d]);
+  c.setSize(60, 60).setInteractive({ useHandCursor: true });
+  c.on('pointerdown', () => c.setScale(0.92));
+  c.on('pointerout', () => c.setScale(1));
+  c.on('pointerup', () => {
+    c.setScale(1);
+    onTap();
+  });
+  return c;
+}
+
+/** Troca de tela com um esmaecer rápido. */
+export function goTo(scene: Phaser.Scene, key: string, data?: object) {
+  if (scene.registry.get('trocandoTela')) return;
+  scene.registry.set('trocandoTela', true);
+  scene.cameras.main.fadeOut(180, 243, 231, 254);
+  scene.cameras.main.once('camerafadeoutcomplete', () => {
+    scene.registry.set('trocandoTela', false);
+    scene.scene.start(key, data);
+  });
 }
 
 /** Texto grosso branco com contorno colorido (padrão dos jogos casuais). */

@@ -1,6 +1,9 @@
 # Clínica Vet (protótipo)
 
-Jogo de merge com tema de clínica veterinária, feito para rodar no iPhone como web app (PWA), sem App Store.
+Coleção de minigames com tema de clínica veterinária, feita para rodar no iPhone como web app (PWA), sem App Store. O menu principal tem um ícone para cada minigame:
+
+- **Clínica**: jogo de merge (gerar itens, juntar iguais e atender os pacientes).
+- **Combina Pet**: combinar 3 petiscos iguais, com 10 fases (cada fase é uma sessão de fisioterapia de um paciente).
 
 ## Rodar no PC
 
@@ -39,7 +42,7 @@ O primeiro protótipo estático continua em `public/visual/` (`/visual/`).
 ## Estrutura
 
 - `src/data/` números e conteúdo do jogo (cadeias, geradores, pacientes, progressão, balanceamento)
-- `src/core/` regras do jogo sem desenho (`Game.ts`) e salvamento (`save.ts`)
+- `src/core/` regras sem desenho: clínica (`Game.ts`), Combina Pet (`combina.ts`) e salvamento (`save.ts`)
 - `src/scenes/` telas em Phaser
 - `tests/` testes da lógica
 - `docs/` arquitetura, cadeias de merge

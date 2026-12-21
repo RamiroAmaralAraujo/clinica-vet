@@ -2,12 +2,14 @@ import * as Phaser from 'phaser';
 import { Game } from './core/Game';
 import { clearSave, exportSave, importSave, loadSave, lockSaves, writeSave } from './core/save';
 import { BoardScene, H, W } from './scenes/BoardScene';
+import { CombinaScene } from './scenes/CombinaScene';
+import { MenuScene } from './scenes/MenuScene';
 import './style.css';
 
 const game = new Game(loadSave());
 writeSave(game.state);
 
-new Phaser.Game({
+const phaserGame = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: W,
@@ -16,9 +18,18 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [],
   callbacks: {
-    postBoot: (pg) => pg.scene.add('board', BoardScene, true, { game }),
+    // o estado do jogo (moedas, progresso de cada minigame) é um só, compartilhado por todas as telas
+    postBoot: (pg) => {
+      pg.registry.set('game', game);
+      pg.scene.add('board', BoardScene, false);
+      pg.scene.add('combina', CombinaScene, false);
+      pg.scene.add('menu', MenuScene, true);
+    },
   },
 });
+
+// acesso para os testes automáticos de tela (não muda nada no jogo)
+(window as unknown as { clinicaVet: Phaser.Game }).clinicaVet = phaserGame;
 
 // ---------- Menu (HTML por cima do jogo) ----------
 const menu = document.getElementById('menu')!;

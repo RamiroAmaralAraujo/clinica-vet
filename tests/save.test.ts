@@ -18,6 +18,13 @@ describe('migração do save', () => {
     for (const o of s.orders) expect(ids).toContain(o.patientId);
   });
 
+  it('save antigo ganha o progresso do Combina Pet começando na fase 1', () => {
+    const antigo: any = { ...Game.newState(), version: 3 };
+    delete antigo.combina;
+    const s = migrate(antigo)!;
+    expect(s.combina).toEqual({ nivel: 1, estrelas: [] });
+  });
+
   it('recusa save de versão mais nova que o jogo', () => {
     expect(migrate({ ...Game.newState(), version: SAVE_VERSION + 1 })).toBeUndefined();
   });

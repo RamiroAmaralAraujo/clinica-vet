@@ -30,6 +30,17 @@ As cores ficam no código em `src/ui/paleta.ts`. Moedas continuam douradas e a e
 - A Fabrine e os pacientes **não** são modelos 3D: são ilustrações no estilo de filme de animação, geradas no PC (veja abaixo).
 - Luz de estúdio: principal quente no alto à esquerda, preenchimento frio e contraluz. Câmera ortográfica em 3/4.
 
+## Combina Pet (peças e ícones)
+
+| Elemento | Regra |
+| --- | --- |
+| Peças | Petiscos e mimos dos pacientes, em 3D do Blender como os itens: ossinho amarelo, peixinho azul, patinha roxa, cenoura laranja, coração vermelho, folhinha verde. Cada uma com cor e silhueta diferentes. |
+| Peça listrada | Fundo com listras na cor da peça e setinhas brancas nas pontas mostrando a direção. |
+| Peça brilhante | Brilho dourado atrás e anel de estrelinhas douradas girando. |
+| Novelo arco-íris | Bola de lã com fios de todas as cores, girando devagar. |
+| Grade | Moldura roxa, casas claras alternando branco e lavanda (igual ao tabuleiro da clínica). |
+| Ícones do menu | Quadrado arredondado de 512 px com degradê da marca, brilho no alto e a arte do minigame no centro. |
+
 ## Personagens e pets
 
 Ilustrações no estilo de filme de animação 3D, pintadas, como os personagens dos jogos casuais de merge: geradas no PC com o ComfyUI (`arte/ia/`). Cada personagem tem a descrição em `arte/ia/personagens.json`; a imagem escolhida fica em `arte/ia/escolhidas/` e `arte/ia/finalizar.py` recorta e prepara para o jogo.

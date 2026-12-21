@@ -83,7 +83,7 @@ def camera(elevacao=28, giro=-18, ortho=True):
 def enquadrar(cam, margem=1.12, objetos=None):
     """Ajusta escala e posição da câmera ortográfica para o modelo ocupar o quadro."""
     bpy.context.view_layer.update()
-    objs = objetos or [o for o in bpy.context.scene.objects if o.type in {'MESH', 'CURVE'} and not o.get('ignorar_enquadro')]
+    objs = objetos or [o for o in bpy.context.scene.objects if o.type in {'MESH', 'CURVE', 'META'} and not o.get('ignorar_enquadro')]
     inv = cam.matrix_world.inverted()
     xs, ys = [], []
     dg = bpy.context.evaluated_depsgraph_get()

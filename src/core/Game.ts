@@ -7,7 +7,7 @@ import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData } from './types';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number; chapter?: string }
@@ -52,11 +52,16 @@ export class Game {
       discovered: [],
       ordersCompleted: 0,
       seenChapters: [],
+      combina: { nivel: 1, estrelas: [] },
     };
   }
 
+  /** Escuta os eventos do jogo. Devolve a função que para de escutar (usada quando a tela fecha). */
   on(fn: (e: GameEvent) => void) {
     this.listeners.push(fn);
+    return () => {
+      this.listeners = this.listeners.filter((f) => f !== fn);
+    };
   }
 
   private emit(e: GameEvent) {

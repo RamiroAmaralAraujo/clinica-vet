@@ -7,7 +7,7 @@ import { Game, type GameEvent } from '../core/Game';
 import { writeSave } from '../core/save';
 import type { Cell, Order } from '../core/types';
 import { COR, TXT } from '../ui/paleta';
-import { FONT, hudPill, outlinedText, panel, preloadAssets } from '../ui/kit';
+import { FONT, goTo, hudPill, iconButton, outlinedText, panel } from '../ui/kit';
 
 export const W = 720;
 export const H = 1280;
@@ -56,16 +56,22 @@ export class BoardScene extends Phaser.Scene {
     super('board');
   }
 
-  init(data: { game: Game }) {
-    this.g = data.game;
-  }
-
-  preload() {
-    preloadAssets(this);
+  init() {
+    // a mesma cena é reaberta toda vez que o jogador volta do menu: zera o que é da visita anterior
+    this.g = this.registry.get('game');
+    this.cellViews = [];
+    this.lockViews = [];
+    this.selected = null;
+    this.selectTween = undefined;
+    this.drag = null;
+    this.busy = false;
+    this.popupQueue = [];
+    this.popupOpen = false;
   }
 
   create() {
-    this.g.on((e) => this.onGameEvent(e));
+    this.cameras.main.fadeIn(220, 243, 231, 254);
+    const stopListening = this.g.on((e) => this.onGameEvent(e));
     this.g.tickEnergy();
 
     this.createBackground();
@@ -93,12 +99,18 @@ export class BoardScene extends Phaser.Scene {
 
     this.time.addEvent({ delay: 1000, loop: true, callback: () => this.updateHud() });
     this.time.addEvent({ delay: 5000, loop: true, callback: () => this.save() });
-    document.addEventListener('visibilitychange', () => {
+    const onVisibility = () => {
       if (document.hidden) this.save();
       else {
         this.g.tickEnergy();
         this.updateHud();
       }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      stopListening();
+      document.removeEventListener('visibilitychange', onVisibility);
+      this.save();
     });
   }
 
@@ -147,14 +159,11 @@ export class BoardScene extends Phaser.Scene {
     hudPill(this, 450, y, 170);
     const coinIcon = this.add.image(440, y, 'hud-moeda').setDisplaySize(62, 62);
     const coins = outlinedText(this, 522, y, '0', 28, TXT.texto, '#ffffff').setOrigin(0.5);
-    // menu
-    const menu = this.add.container(668, y);
-    const mg = this.add.graphics();
-    mg.fillStyle(COR.roxoEscuro, 1).fillRoundedRect(-28, -28, 56, 56, 16);
-    mg.fillStyle(COR.roxo, 1).fillRoundedRect(-28, -28, 56, 48, 16);
-    menu.add([mg, outlinedText(this, 0, -2, '≡', 34)]);
-    menu.setSize(56, 56).setInteractive({ useHandCursor: true });
-    menu.on('pointerup', () => window.dispatchEvent(new CustomEvent('open-menu')));
+    // volta ao menu principal (onde ficam os outros minigames e os ajustes)
+    iconButton(this, 668, y, 'casa', () => {
+      if (this.busy || this.popupOpen) return;
+      goTo(this, 'menu');
+    });
     this.hud = { level, levelIcon, xpBar, energy, energyTimer, energyIcon, coins, coinIcon };
   }
 

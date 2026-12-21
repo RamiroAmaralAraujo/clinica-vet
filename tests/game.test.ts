@@ -113,4 +113,16 @@ describe('Game', () => {
     expect(g.state.board[0]).toBeNull();
     expect(g.state.board.some((c) => c?.kind === 'item' && c.level === 4)).toBe(true);
   });
+
+  it('quem para de escutar não recebe mais eventos', () => {
+    const g = new Game(undefined, fixedRng(), 0);
+    let ouvindo = 0;
+    let parou = 0;
+    g.on(() => ouvindo++);
+    const parar = g.on(() => parou++);
+    parar();
+    g.addXp(10_000); // sobe de nível: dispara eventos
+    expect(ouvindo).toBeGreaterThan(0);
+    expect(parou).toBe(0);
+  });
 });
