@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
-import { camadasVisiveis, caminho, limitarCamera, mudancaDaTarefa, pontosDeInteresse } from '../src/core/mundo';
+import { camadasVisiveis, caminho, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, sentido } from '../src/core/mundo';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
 import { CAMADAS, PONTOS, TAMANHO_MAPA } from '../src/data/mundoCamadas';
@@ -115,5 +115,16 @@ describe('câmera do mini mundo', () => {
   it('a área da câmera cabe dentro do mapa renderizado', () => {
     expect(AREA_CAMERA.x).toBeGreaterThanOrEqual(0);
     expect(AREA_CAMERA.x + AREA_CAMERA.w).toBeLessThanOrEqual(TAMANHO_MAPA.w);
+  });
+});
+
+describe('trânsito do mini mundo', () => {
+  it('sabe o sentido pela altura na tela', () => {
+    expect(sentido({ y: 100 }, { y: 400 })).toBe('desce');
+    expect(sentido({ y: 400 }, { y: 100 })).toBe('sobe');
+  });
+  it('só usa figurantes com os dois sentidos renderizados', () => {
+    const tem = new Set(['carro-1-desce', 'carro-1-sobe', 'carro-2-desce']);
+    expect(figurantes(['carro-1', 'carro-2', 'carro-3'], (n) => tem.has(n))).toEqual(['carro-1']);
   });
 });

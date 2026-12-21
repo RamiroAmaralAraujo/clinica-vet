@@ -92,3 +92,9 @@ export const IMAGEM_DA_TAREFA: Record<string, string> = {
  * mostram o céu acima dele). A cidade passa um pouco dessa área, então a borda fica fora da tela.
  */
 export const AREA_CAMERA = { x: 0, y: -190, w: 1260, h: 1280 };
+
+/**
+ * Onde a guia prende em quem passeia com cachorro, por folha ('passeio-1-desce'...): a mão da pessoa
+ * e a coleira do cachorro, em fração do quadro a partir do pé (x para o lado do movimento, y para cima).
+ */
+export const GUIA_DO_PASSEIO: Record<string, { mao: { x: number; y: number }; coleira: { x: number; y: number } }> = {};

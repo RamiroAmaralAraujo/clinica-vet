@@ -3,9 +3,10 @@
 // A cada tarefa de reforma feita no tabuleiro, o mapa mostra a mudança acontecendo.
 import * as Phaser from 'phaser';
 import type { Game } from '../core/Game';
-import { camadasVisiveis, caminho, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade } from '../core/mundo';
+import { camadasVisiveis, caminho, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
 import { writeSave } from '../core/save';
-import { AREA_CAMERA, type PontoDeInteresse } from '../data/mundo';
+import { AREA_CAMERA, GUIA_DO_PASSEIO, type PontoDeInteresse } from '../data/mundo';
+import * as ARTE from '../data/mundoCamadas';
 import { CAMADAS, FOLHAS, PONTOS, TAMANHO_MAPA } from '../data/mundoCamadas';
 import { CAPITULOS } from '../data/historia';
 import { TAREFAS_REFORMA } from '../data/reforma';
@@ -15,6 +16,8 @@ import { COR, TXT } from '../ui/paleta';
 
 import { W, H, prepararCamera, toque } from '../ui/tela';
 const MAPA_Y = 190; // onde o mapa começa (abaixo do topo)
+/** As camadas são renderizadas com mais pixels que o tamanho lógico (para a tela nítida). */
+const ESCALA = (ARTE as { ESCALA_ARTE?: number }).ESCALA_ARTE ?? 1;
 const ALTURA_FABRINE = 150; // altura do quadro (o corpo fica com uns 105 px; o resto é a folga do aceno)
 const ALTURA_MASCOTE = 90;
 const VELOCIDADE = 170; // px por segundo
@@ -55,6 +58,7 @@ export class MundoScene extends Phaser.Scene {
   }
 
   preload() {
+    prepararCamera(this);
     if (this.textures.exists('mundo-chao-verde')) return;
     const barra = this.add.graphics();
     const txt = this.add.text(W / 2, H / 2 - 50, 'Carregando...', { fontFamily: FONT, fontSize: '30px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0.5);
@@ -88,6 +92,7 @@ export class MundoScene extends Phaser.Scene {
     this.rolar(foco.x - W / 2, foco.y - H * 0.6);
     this.arrastar();
     this.ambiente();
+    this.transito();
     if (this.g.revelacaoPendente()) this.time.delayedCall(700, () => this.revelarProxima());
     else {
       this.montarIcones();
@@ -111,7 +116,7 @@ export class MundoScene extends Phaser.Scene {
     if (!c || this.camadas.has(nome)) return;
     // árvores e arbustos balançam pelo pé
     const balanca = nome.startsWith('arv-') || nome.startsWith('arb-');
-    const img = this.add.image(c.x + c.w / 2, MAPA_Y + c.y + c.h, `mundo-${nome}`).setOrigin(0.5, 1);
+    const img = this.add.image(c.x + c.w / 2, MAPA_Y + c.y + c.h, `mundo-${nome}`).setOrigin(0.5, 1).setScale(1 / ESCALA);
     img.setDepth(nome.startsWith('chao-') ? 1 : profundidade(c.base));
     if (nome === 'entulho') img.setDepth(2);
     this.camadas.set(nome, img);
@@ -121,9 +126,9 @@ export class MundoScene extends Phaser.Scene {
     }
     if (nome === 'van') this.tweens.add({ targets: img, y: img.y - 2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     if (aparecer) {
-      img.setAlpha(0).setScale(0.6);
+      img.setAlpha(0).setScale(0.6 / ESCALA);
       this.tweens.add({ targets: img, alpha: 1, duration: 300 });
-      this.tweens.add({ targets: img, scale: 1, duration: 700, ease: 'Back.Out' });
+      this.tweens.add({ targets: img, scale: 1 / ESCALA, duration: 700, ease: 'Back.Out' });
     }
   }
 
@@ -132,7 +137,7 @@ export class MundoScene extends Phaser.Scene {
     if (!img) return;
     this.camadas.delete(nome);
     this.tweens.killTweensOf(img);
-    this.tweens.add({ targets: img, alpha: 0, scale: 0.9, duration: 450, onComplete: () => img.destroy() });
+    this.tweens.add({ targets: img, alpha: 0, scale: 0.9 / ESCALA, duration: 450, onComplete: () => img.destroy() });
   }
 
   /** Vida no mapa: folhas caindo das árvores, brilho na piscina e borboletas nos canteiros. */
@@ -193,6 +198,8 @@ export class MundoScene extends Phaser.Scene {
     const quadros = (k: string, fps: number, repetir = -1) => {
       if (!this.anims.exists(k)) this.anims.create({ key: k, frames: this.anims.generateFrameNumbers(`mundo-${k}`, {}), frameRate: fps, repeat: repetir });
     };
+    // figurantes da cidade: tudo que tem várias folhas e anda (pedestres, passeios com cachorro)
+    for (const [k, f] of Object.entries(FOLHAS)) if (f.quadros > 1 && /^(pedestre|passeio)-/.test(k)) quadros(k, k.includes('-cao-') ? 12 : 10);
     quadros('fabrine-andando', 11);
     quadros('fabrine-acenando', 10, 0);
     quadros('mascote-abanando', 10);
@@ -490,6 +497,94 @@ export class MundoScene extends Phaser.Scene {
       });
     };
     correr(0);
+  }
+
+  // =============================================================== a cidade em movimento
+
+  /** Carros na rua, pedestres nas calçadas e gente passeando com cachorro, sem parar. */
+  private transito() {
+    const tem = (n: string) => n in FOLHAS && this.textures.exists(`mundo-${n}`);
+    const faixa = (n: string) => (PONTOS[`${n}-ini`] && PONTOS[`${n}-fim`] ? { ini: ponto(`${n}-ini`), fim: ponto(`${n}-fim`) } : null);
+    const ruas = ['rua-a', 'rua-b'].map(faixa).filter((f) => f !== null);
+    const calcadas = ['calcada-1', 'calcada-2'].map(faixa).filter((f) => f !== null);
+    const carros = figurantes(['carro-1', 'carro-2', 'carro-3', 'carro-4'], tem);
+    const pedestres = figurantes(['pedestre-1', 'pedestre-2', 'pedestre-3', 'pedestre-4', 'pedestre-5', 'pedestre-6'], tem);
+    const passeios = ['passeio-1', 'passeio-2', 'passeio-3'].filter((p) => figurantes([`${p}-pessoa`, `${p}-cao`], tem).length === 2);
+
+    // cada faixa da rua tem a sua velocidade, então um carro nunca atravessa o da frente
+    ruas.forEach((f, k) => {
+      if (!carros.length) return;
+      const vel = 150 + k * 25;
+      const vem = () => {
+        this.passar(`${Phaser.Utils.Array.GetRandom(carros)}-${sentido(f.ini, f.fim)}`, f, vel, false);
+        this.time.delayedCall(Phaser.Math.Between(2600, 6500), vem);
+      };
+      this.time.delayedCall(Phaser.Math.Between(200, 2500), vem);
+    });
+    calcadas.forEach((f) => {
+      const vem = () => {
+        const ida = Math.random() < 0.5;
+        const rota = ida ? f : { ini: f.fim, fim: f.ini };
+        const lado = sentido(rota.ini, rota.fim);
+        if (passeios.length && Math.random() < 0.35) this.passear(Phaser.Utils.Array.GetRandom(passeios), lado, rota);
+        else if (pedestres.length) this.passar(`${Phaser.Utils.Array.GetRandom(pedestres)}-${lado}`, rota, Phaser.Math.Between(42, 58), true);
+        this.time.delayedCall(Phaser.Math.Between(3500, 8000), vem);
+      };
+      this.time.delayedCall(Phaser.Math.Between(300, 3000), vem);
+    });
+  }
+
+  /** Um figurante atravessa a faixa e some no fim. */
+  private passar(chave: string, f: { ini: { x: number; y: number }; fim: { x: number; y: number } }, vel: number, anda: boolean, atras = 0) {
+    const s = this.add.sprite(f.ini.x, f.ini.y, `mundo-${chave}`).setOrigin(0.5, 1).setScale(1 / ESCALA);
+    if (anda) s.play({ key: chave, startFrame: Phaser.Math.Between(0, FOLHAS[chave].quadros - 1) });
+    // um balanço leve: carro na rua, gente andando
+    if (!anda) this.tweens.add({ targets: s, scaleY: (1 / ESCALA) * 1.015, duration: 180, yoyo: true, repeat: -1 });
+    const dist = Phaser.Math.Distance.BetweenPoints(f.ini, f.fim);
+    const pos = { t: -atras / dist };
+    const sombra = this.add.ellipse(0, 0, s.displayWidth * (anda ? 0.55 : 0.8), anda ? 12 : 22, 0x2b1e38, 0.22);
+    const mover = () => {
+      const t = Phaser.Math.Clamp(pos.t, 0, 1);
+      s.setPosition(Phaser.Math.Linear(f.ini.x, f.fim.x, t), Phaser.Math.Linear(f.ini.y, f.fim.y, t));
+      s.setDepth(profundidade(s.y - MAPA_Y));
+      sombra.setPosition(s.x, s.y - 3).setDepth(s.depth - 0.5);
+    };
+    mover();
+    this.tweens.add({
+      targets: pos,
+      t: 1,
+      duration: (dist / vel) * 1000 * (1 + atras / dist),
+      onUpdate: mover,
+      onComplete: () => {
+        s.destroy();
+        sombra.destroy();
+      },
+    });
+    return s;
+  }
+
+  /** Uma pessoa com o cachorro na guia, o cachorro um pouco à frente. */
+  private passear(nome: string, lado: 'desce' | 'sobe', f: { ini: { x: number; y: number }; fim: { x: number; y: number } }) {
+    const vel = 44;
+    const cao = this.passar(`${nome}-cao-${lado}`, f, vel, true);
+    const pessoa = this.passar(`${nome}-pessoa-${lado}`, f, vel, true, 46);
+    const guia = this.add.graphics();
+    const pontos = GUIA_DO_PASSEIO[`${nome}-${lado}`] ?? { mao: { x: 0.22, y: 0.5 }, coleira: { x: 0.25, y: 0.6 } };
+    const desenhar = () => {
+      if (!pessoa.active || !cao.active) {
+        guia.destroy();
+        this.events.off('update', desenhar);
+        return;
+      }
+      const m = { x: pessoa.x + pontos.mao.x * pessoa.displayWidth * (lado === 'desce' ? 1 : -1), y: pessoa.y - pontos.mao.y * pessoa.displayHeight };
+      const c = { x: cao.x + pontos.coleira.x * cao.displayWidth * (lado === 'desce' ? 1 : -1), y: cao.y - pontos.coleira.y * cao.displayHeight };
+      const meio = { x: (m.x + c.x) / 2, y: Math.max(m.y, c.y) + 10 };
+      guia.clear().lineStyle(2.5, 0xd2335f, 1);
+      new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(m.x, m.y), new Phaser.Math.Vector2(meio.x, meio.y), new Phaser.Math.Vector2(c.x, c.y)).draw(guia, 12);
+      guia.setDepth(Math.max(pessoa.depth, cao.depth) + 0.1);
+    };
+    this.events.on('update', desenhar);
+    this.events.once('shutdown', () => this.events.off('update', desenhar));
   }
 
   // =============================================================== topo e arrastar

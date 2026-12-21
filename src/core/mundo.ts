@@ -107,3 +107,16 @@ export function limitarCamera(x: number, y: number, area: Area, larg: number, al
   const eixo = (v: number, ini: number, tam: number, tela: number) => (tam <= tela ? ini + (tam - tela) / 2 : Math.min(Math.max(v, ini), ini + tam - tela));
   return { x: eixo(x, area.x, area.w, larg), y: eixo(y, area.y, area.h, alt) };
 }
+
+/** Sentido de quem anda de `ini` até `fim`: "desce" vai para baixo na tela, "sobe" vai para cima. */
+export function sentido(ini: { y: number }, fim: { y: number }): 'desce' | 'sobe' {
+  return fim.y >= ini.y ? 'desce' : 'sobe';
+}
+
+/**
+ * Quem pode passar numa faixa: só entra quem tem as folhas dos dois sentidos.
+ * `prefixos` são nomes como 'carro-1'; `existe` diz se uma folha foi renderizada.
+ */
+export function figurantes(prefixos: string[], existe: (nome: string) => boolean): string[] {
+  return prefixos.filter((p) => existe(`${p}-desce`) && existe(`${p}-sobe`));
+}
