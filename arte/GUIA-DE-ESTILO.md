@@ -2,7 +2,18 @@
 
 Direção atual: **cartoon "semi-3D" brilhante**, o mesmo tipo de visual dos jogos de merge casuais do gênero (como o jogo de referência), com desenhos 100% originais. Não copiamos nem decalcamos arte, personagens ou ícones de outros jogos.
 
-Protótipo visual: `public/visual/index.html` (publicado em `/visual/` no GitHub Pages) e captura em `arte/estilo/prototipo-visual.png`.
+Protótipo visual atual (2.5D, com animações): `prototipo/index.html`, publicado em `/prototipo/` no GitHub Pages. Padrões observados no vídeo de referência: `docs/REFERENCIA-VISUAL.md`.
+
+O primeiro protótipo estático (`public/visual/`, captura em `arte/estilo/prototipo-visual.png`) fica como histórico.
+
+## Modelos 3D (2.5D)
+
+- Todos os itens, geradores, personagens, peças do cenário e ícones da interface são **modelos 3D feitos por código** em `src/prototipo/modelos/` (um arquivo por grupo, uma função por entidade).
+- No jogo, os itens aparecem como **imagens pré-renderizadas** dos modelos (vista 3/4, luz de cima à esquerda, sombra suave no chão). A cena da clínica é 3D ao vivo, em vista isométrica.
+- Luz e acabamento ficam no "estúdio" (`src/prototipo/estudio.ts`): luz de ambiente suave, uma luz principal com sombra e uma contraluz azulada.
+- Formas sempre arredondadas (caixas com canto, cápsulas, tornos); plástico com verniz brilhante; vidro translúcido; tecidos foscos.
+- PNGs de cada entidade (512x512, fundo transparente): `arte/entidades/`. Para gerar de novo: `npm run dev` e, em outro terminal, `npm run arte:exportar`.
+- Quando o Blender estiver instalado, os mesmos modelos podem ser refeitos no Blender (com mais detalhe e render melhor) mantendo esta paleta e este enquadramento.
 
 ## O que define o estilo
 

@@ -24,9 +24,17 @@ No GitHub: Settings → Pages → Source = **GitHub Actions** (só na primeira v
 2. Toque em **Compartilhar** → **Adicionar à Tela de Início**.
 3. Abra pelo ícone. O jogo funciona offline depois da primeira abertura.
 
-## Protótipo visual
+## Protótipo visual 2.5D
 
-Tela estática com a direção de arte (cartoon semi-3D, arte original): `public/visual/index.html`, publicada em `/visual/`.
+`prototipo/index.html`, publicado em `/prototipo/`. Tem três abas:
+
+- **Tabuleiro**: gerar itens, arrastar, juntar, atender pacientes, com animações e efeitos.
+- **Clínica**: cena 3D isométrica com uma tarefa de reforma.
+- **Modelos**: todas as entidades 3D separadas, com visualização girando.
+
+Os modelos ficam em `src/prototipo/modelos/`. Para exportar os PNGs de cada entidade para `arte/entidades/`: `npm run dev` e, em outro terminal, `npm run arte:exportar` (usa o Microsoft Edge instalado no PC).
+
+O primeiro protótipo estático continua em `public/visual/` (`/visual/`).
 
 ## Estrutura
 
