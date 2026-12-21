@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest';
+import { Game, SAVE_VERSION } from '../src/core/Game';
+import { migrate } from '../src/core/save';
+import { BALANCE } from '../src/data/balance';
+import { CAPITULOS, CENAS, PERSONAGENS } from '../src/data/historia';
+import { TAREFAS_REFORMA } from '../src/data/reforma';
+
+const fixo = () => 0;
+
+/** Entrega o primeiro pedido, colocando no tabuleiro o que ele pede. */
+function atender(g: Game) {
+  const o = g.state.orders[0];
+  const livres = g.emptyCells();
+  o.items.forEach((it, k) => (g.state.board[livres[k]] = { kind: 'item', chain: it.chain, level: it.level }));
+  expect(g.completeOrder(o.id)).toBe(true);
+}
+
+describe('História: domicílio, compra da clínica e reforma', () => {
+  it('começa no capítulo 1, sem clínica e sem poder reformar', () => {
+    const g = new Game(undefined, fixo, 0);
+    expect(g.chapter()).toBe(1);
+    expect(g.state.clinicaComprada).toBe(false);
+    g.state.patinhas = 999;
+    expect(g.canRenovate()).toBe(false);
+    expect(g.renovate()).toBeNull();
+    expect(g.chapterProgress()).toEqual({ done: 0, goal: BALANCE.chapter1Orders });
+  });
+
+  it('atender os pacientes a domicílio leva ao capítulo 2 e avisa a tela', () => {
+    const g = new Game(undefined, fixo, 0);
+    const caps: number[] = [];
+    g.on((e) => e.type === 'chapterChanged' && caps.push(e.chapter));
+    for (let k = 0; k < BALANCE.chapter1Orders; k++) atender(g);
+    expect(g.chapter()).toBe(2);
+    expect(caps).toEqual([2]);
+  });
+
+  it('a clínica só é comprada no capítulo 2 e com o dinheiro todo', () => {
+    const g = new Game(undefined, fixo, 0);
+    g.state.coins = BALANCE.clinicPrice;
+    expect(g.buyClinic()).toBe(false); // ainda no capítulo 1
+    g.state.ordersCompleted = BALANCE.chapter1Orders;
+    g.state.coins = BALANCE.clinicPrice - 1;
+    expect(g.canBuyClinic()).toBe(false);
+    g.state.coins = BALANCE.clinicPrice + 7;
+    const eventos: string[] = [];
+    g.on((e) => eventos.push(e.type));
+    expect(g.buyClinic()).toBe(true);
+    expect(g.state.coins).toBe(7);
+    expect(g.state.clinicaComprada).toBe(true);
+    expect(g.chapter()).toBe(3);
+    expect(eventos).toEqual(['clinicBought', 'chapterChanged']);
+    expect(g.buyClinic()).toBe(false);
+  });
+
+  it('terminar a reforma inaugura a clínica (capítulo 4)', () => {
+    const g = new Game(undefined, fixo, 0);
+    g.state.clinicaComprada = true;
+    g.state.patinhas = 999;
+    const caps: number[] = [];
+    g.on((e) => e.type === 'chapterChanged' && caps.push(e.chapter));
+    for (let k = 0; k < TAREFAS_REFORMA.length; k++) expect(g.renovate()).not.toBeNull();
+    expect(g.chapter()).toBe(4);
+    expect(caps).toEqual([4]);
+    expect(g.chapterProgress()).toEqual({ done: 1, goal: 1 });
+  });
+
+  it('as cenas aparecem na ordem da história, uma vez só', () => {
+    const g = new Game(undefined, fixo, 0);
+    expect(g.pendingScene()?.id).toBe('cena_intro');
+    g.markSceneSeen('cena_intro');
+    expect(g.pendingScene()).toBeNull();
+    g.state.ordersCompleted = BALANCE.chapter1Orders;
+    expect(g.pendingScene()?.id).toBe('cena_vende_se');
+    g.markSceneSeen('cena_vende_se');
+    g.state.clinicaComprada = true;
+    expect(g.pendingScene()?.id).toBe('cena_compra');
+    g.markSceneSeen('cena_compra');
+    expect(g.pendingScene()).toBeNull(); // a Bia só chega depois de duas tarefas
+    g.state.reforma = ['lixo', 'janelas'];
+    expect(g.pendingScene()?.id).toBe('cena_bia');
+    g.markSceneSeen('cena_bia');
+    g.markSceneSeen('cena_bia');
+    expect(g.state.seenChapters.filter((c) => c === 'cena_bia')).toHaveLength(1);
+  });
+
+  it('toda cena tem capítulo válido e personagens que existem', () => {
+    expect(CAPITULOS.map((c) => c.numero)).toEqual([1, 2, 3, 4]);
+    for (const c of CENAS) {
+      expect(c.quando.capitulo).toBeGreaterThanOrEqual(1);
+      expect(c.quando.capitulo).toBeLessThanOrEqual(CAPITULOS.length);
+      expect(c.falas.length).toBeGreaterThan(0);
+      for (const f of c.falas) if (f.quem !== 'narrador') expect(PERSONAGENS[f.quem]).toBeDefined();
+    }
+    expect(new Set(CENAS.map((c) => c.id)).size).toBe(CENAS.length);
+  });
+
+  it('save da versão 5 com reforma feita vira dono da clínica e pula as cenas do começo', () => {
+    const v5: any = { ...Game.newState(0), version: 5, reforma: ['lixo'], seenChapters: ['boas_vindas'] };
+    delete v5.clinicaComprada;
+    delete v5.inventario;
+    delete v5.inventarioVagas;
+    const s = migrate(v5)!;
+    expect(s.version).toBe(SAVE_VERSION);
+    expect(s.clinicaComprada).toBe(true);
+    expect(s.inventario).toEqual([]);
+    expect(s.inventarioVagas).toBe(BALANCE.inventorySlotsStart);
+    const g = new Game(s, fixo, 0);
+    expect(g.chapter()).toBe(3);
+    expect(g.pendingScene()?.id).toBe('cena_compra');
+  });
+
+  it('save da versão 5 sem reforma começa a história do capítulo 1', () => {
+    const v5: any = { ...Game.newState(0), version: 5 };
+    delete v5.clinicaComprada;
+    const s = migrate(v5)!;
+    expect(s.clinicaComprada).toBe(false);
+    expect(new Game(s, fixo, 0).pendingScene()?.id).toBe('cena_intro');
+  });
+});
+
+describe('Maleta, energia por moedas e ajudas', () => {
+  it('guarda e devolve itens, respeitando as vagas', () => {
+    const g = new Game(undefined, fixo, 0);
+    const livres = g.emptyCells();
+    for (let k = 0; k < BALANCE.inventorySlotsStart + 1; k++) g.state.board[livres[k]] = { kind: 'item', chain: 'curativos', level: k + 1 };
+    for (let k = 0; k < BALANCE.inventorySlotsStart; k++) expect(g.storeItem(livres[k])).toBe(true);
+    expect(g.storeItem(livres[BALANCE.inventorySlotsStart])).toBe(false); // maleta cheia
+    expect(g.state.inventario).toHaveLength(BALANCE.inventorySlotsStart);
+    expect(g.state.board[livres[0]]).toBeNull();
+    const idx = g.takeFromInventory(1)!;
+    expect(g.state.board[idx]).toEqual({ kind: 'item', chain: 'curativos', level: 2 });
+    expect(g.state.inventario.map((i) => i.level)).toEqual([1, 3, 4]);
+    expect(g.takeFromInventory(9)).toBeNull();
+  });
+
+  it('não guarda gerador, item embalado nem item na bolha', () => {
+    const g = new Game(undefined, fixo, 0);
+    const gen = g.state.board.findIndex((c) => c?.kind === 'generator');
+    const emb = g.state.board.findIndex((c) => c?.kind === 'item' && c.wrapped);
+    expect(g.storeItem(gen)).toBe(false);
+    expect(g.storeItem(emb)).toBe(false);
+    const livre = g.emptyCells()[0];
+    g.state.board[livre] = { kind: 'item', chain: 'curativos', level: 1, bubbleUntil: 99999 };
+    expect(g.storeItem(livre)).toBe(false);
+  });
+
+  it('com o tabuleiro cheio o item fica na maleta', () => {
+    const g = new Game(undefined, fixo, 0);
+    g.state.inventario = [{ chain: 'curativos', level: 1 }];
+    for (const i of g.emptyCells()) g.state.board[i] = { kind: 'item', chain: 'remedios', level: 1 };
+    expect(g.takeFromInventory(0)).toBeNull();
+    expect(g.state.inventario).toHaveLength(1);
+  });
+
+  it('vaga extra dobra de preço e para no máximo', () => {
+    const g = new Game(undefined, fixo, 0);
+    expect(g.inventorySlotPrice()).toBe(BALANCE.inventorySlotPrice);
+    expect(g.buyInventorySlot()).toBe(false); // sem moedas
+    g.state.coins = 100000;
+    expect(g.buyInventorySlot()).toBe(true);
+    expect(g.state.inventarioVagas).toBe(BALANCE.inventorySlotsStart + 1);
+    expect(g.inventorySlotPrice()).toBe(BALANCE.inventorySlotPrice * 2);
+    while (g.buyInventorySlot());
+    expect(g.state.inventarioVagas).toBe(BALANCE.inventorySlotsMax);
+    expect(g.inventorySlotPrice()).toBe(0);
+  });
+
+  it('lanche troca moedas por energia', () => {
+    const g = new Game(undefined, fixo, 0);
+    g.state.energy = 3;
+    expect(g.buyEnergy(0)).toBe(false);
+    g.state.coins = BALANCE.energyPackPrice;
+    expect(g.buyEnergy(0)).toBe(true);
+    expect(g.state.coins).toBe(0);
+    expect(g.state.energy).toBe(3 + BALANCE.energyPack);
+  });
+
+  it('marca as casas que servem a pedidos e acha um par para a dica', () => {
+    const g = new Game(undefined, fixo, 0);
+    expect(g.neededCells().size).toBe(0);
+    const o = g.state.orders[0];
+    const livres = g.emptyCells();
+    g.state.board[livres[0]] = { kind: 'item', chain: o.items[0].chain, level: o.items[0].level };
+    expect(g.neededCells().has(livres[0])).toBe(true);
+    // tabuleiro só com um par solto
+    for (let i = 0; i < g.state.board.length; i++) if (g.state.board[i]?.kind === 'item') g.state.board[i] = null;
+    expect(g.findMergePair()).toBeNull();
+    g.state.board[livres[1]] = { kind: 'item', chain: 'petshop', level: 2 };
+    g.state.board[livres[2]] = { kind: 'item', chain: 'petshop', level: 2 };
+    expect(g.findMergePair()).toEqual([livres[1], livres[2]]);
+  });
+});

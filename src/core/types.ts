@@ -38,6 +38,9 @@ export interface SaveData {
   patinhas: number; // moeda da reforma, ganha nos pedidos
   reforma: string[]; // tarefas de reforma feitas (ids, em ordem)
   pendingCells: Cell[]; // presentes e baús esperando casa livre no tabuleiro
+  clinicaComprada: boolean; // história: antes disso a Fabrine atende a domicílio
+  inventario: OrderItem[]; // itens guardados na maleta, fora do tabuleiro
+  inventarioVagas: number; // quantas vagas a maleta tem
 }
 
 export interface ProgressoCombina {

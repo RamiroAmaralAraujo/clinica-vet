@@ -64,5 +64,13 @@ export function migrate(data: any): SaveData | undefined {
   if (typeof out.patinhas !== 'number') out.patinhas = 0;
   if (!Array.isArray(out.reforma)) out.reforma = [];
   if (!Array.isArray(out.pendingCells)) out.pendingCells = [];
+  // v5 -> v6: história e maleta. Quem já tinha reformado alguma coisa já é dono da clínica
+  // e não precisa rever as cenas do começo.
+  if (typeof data.clinicaComprada !== 'boolean') {
+    out.clinicaComprada = out.reforma.length > 0;
+    if (out.clinicaComprada) out.seenChapters = [...new Set([...(out.seenChapters ?? []), 'cena_intro', 'cena_vende_se'])];
+  }
+  if (!Array.isArray(out.inventario)) out.inventario = [];
+  if (typeof out.inventarioVagas !== 'number') out.inventarioVagas = fresh.inventarioVagas;
   return out;
 }

@@ -6,10 +6,11 @@ import { GENERATORS, type GeneratorDef } from '../data/generators';
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
+import { CENAS, type CenaDef } from '../data/historia';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData } from './types';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number; chapter?: string }
@@ -20,7 +21,9 @@ export type GameEvent =
   | { type: 'bubbleSpawned'; index: number }
   | { type: 'chestPlaced'; index: number; chest: BauId }
   | { type: 'orderExpired'; order: Order }
-  | { type: 'renovated'; task: TarefaReforma };
+  | { type: 'renovated'; task: TarefaReforma }
+  | { type: 'clinicBought' }
+  | { type: 'chapterChanged'; chapter: number };
 
 export type TapResult =
   | { ok: true; index: number }
@@ -70,6 +73,9 @@ export class Game {
       patinhas: 0,
       reforma: [],
       pendingCells: [],
+      clinicaComprada: false,
+      inventario: [],
+      inventarioVagas: BALANCE.inventorySlotsStart,
     };
   }
 
@@ -448,6 +454,7 @@ export class Game {
     if (match.some((i) => i === null)) return false;
     for (const i of match) this.state.board[i!] = null;
     const reward = this.orderReward(order);
+    const antes = this.chapter();
     this.state.coins += reward.coins;
     this.state.patinhas += reward.patinhas;
     this.state.ordersCompleted++;
@@ -457,6 +464,7 @@ export class Game {
     if (this.state.ordersCompleted % BALANCE.giftEveryOrders === 0) this.giveChest('presente');
     this.addXp(reward.xp);
     this.fillOrders();
+    this.checkChapter(antes);
     return true;
   }
 
@@ -467,21 +475,155 @@ export class Game {
     return TAREFAS_REFORMA[this.state.reforma.length] ?? null;
   }
 
+  /** Só dá para reformar depois de comprar a clínica. */
   canRenovate(): boolean {
     const t = this.nextRenovation();
-    return !!t && this.state.patinhas >= t.patinhas;
+    return this.state.clinicaComprada && !!t && this.state.patinhas >= t.patinhas;
   }
 
   /** Faz a próxima tarefa: gasta patinhas, muda a fachada e dá moedas e XP. */
   renovate(): TarefaReforma | null {
     const t = this.nextRenovation();
-    if (!t || this.state.patinhas < t.patinhas) return null;
+    if (!t || !this.canRenovate()) return null;
+    const antes = this.chapter();
     this.state.patinhas -= t.patinhas;
     this.state.reforma.push(t.id);
     this.state.coins += t.moedas;
     this.emit({ type: 'renovated', task: t });
     this.addXp(t.xp);
+    this.checkChapter(antes);
     return t;
+  }
+
+  // ---------- História ----------
+
+  /** Capítulo atual: 1 a domicílio, 2 juntando para a clínica, 3 reformando, 4 inaugurada. */
+  chapter(): number {
+    const s = this.state;
+    if (!s.clinicaComprada) return s.ordersCompleted < BALANCE.chapter1Orders ? 1 : 2;
+    return s.reforma.length < TAREFAS_REFORMA.length ? 3 : 4;
+  }
+
+  /** Quanto falta da meta do capítulo (para a barrinha da tela). */
+  chapterProgress(): { done: number; goal: number } {
+    const s = this.state;
+    switch (this.chapter()) {
+      case 1:
+        return { done: s.ordersCompleted, goal: BALANCE.chapter1Orders };
+      case 2:
+        return { done: Math.min(s.coins, BALANCE.clinicPrice), goal: BALANCE.clinicPrice };
+      case 3:
+        return { done: s.reforma.length, goal: TAREFAS_REFORMA.length };
+      default:
+        return { done: 1, goal: 1 };
+    }
+  }
+
+  canBuyClinic(): boolean {
+    return this.chapter() === 2 && this.state.coins >= BALANCE.clinicPrice;
+  }
+
+  /** Compra a clínica antiga do Seu Antônio: começa o capítulo da reforma. */
+  buyClinic(): boolean {
+    if (!this.canBuyClinic()) return false;
+    this.state.coins -= BALANCE.clinicPrice;
+    this.state.clinicaComprada = true;
+    this.emit({ type: 'clinicBought' });
+    this.emit({ type: 'chapterChanged', chapter: this.chapter() });
+    return true;
+  }
+
+  private checkChapter(antes: number) {
+    const agora = this.chapter();
+    if (agora !== antes) this.emit({ type: 'chapterChanged', chapter: agora });
+  }
+
+  /** Próxima cena de conversa que já pode aparecer e ainda não foi vista. */
+  pendingScene(): CenaDef | null {
+    const cap = this.chapter();
+    const feitas = this.state.reforma.length;
+    return (
+      CENAS.find((c) => !this.state.seenChapters.includes(c.id) && cap >= c.quando.capitulo && (cap > c.quando.capitulo || feitas >= (c.quando.reforma ?? 0))) ?? null
+    );
+  }
+
+  markSceneSeen(id: string) {
+    if (!this.state.seenChapters.includes(id)) this.state.seenChapters.push(id);
+  }
+
+  // ---------- Maleta (inventário) ----------
+
+  /** Guarda um item do tabuleiro na maleta. Só itens soltos (sem embalagem nem bolha). */
+  storeItem(index: number): boolean {
+    const c = this.state.board[index];
+    if (c?.kind !== 'item' || c.wrapped || c.bubbleUntil) return false;
+    if (this.state.inventario.length >= this.state.inventarioVagas) return false;
+    this.state.inventario.push({ chain: c.chain, level: c.level });
+    this.state.board[index] = null;
+    this.placePending();
+    return true;
+  }
+
+  /** Tira um item da maleta para a casa livre mais perto do centro. Devolve a casa, ou null se não couber. */
+  takeFromInventory(slot: number): number | null {
+    const it = this.state.inventario[slot];
+    if (!it) return null;
+    const center = Math.floor(BALANCE.boardRows / 2) * BALANCE.boardCols + Math.floor(BALANCE.boardCols / 2);
+    const idx = this.nearestEmpty(center);
+    if (idx === null) return null;
+    this.state.inventario.splice(slot, 1);
+    this.state.board[idx] = { kind: 'item', chain: it.chain, level: it.level };
+    return idx;
+  }
+
+  /** Preço da próxima vaga da maleta (0 se já está no máximo). */
+  inventorySlotPrice(): number {
+    const extra = this.state.inventarioVagas - BALANCE.inventorySlotsStart;
+    if (this.state.inventarioVagas >= BALANCE.inventorySlotsMax) return 0;
+    return BALANCE.inventorySlotPrice * 2 ** extra;
+  }
+
+  buyInventorySlot(): boolean {
+    const price = this.inventorySlotPrice();
+    if (!price || this.state.coins < price) return false;
+    this.state.coins -= price;
+    this.state.inventarioVagas++;
+    return true;
+  }
+
+  // ---------- Energia por moedas ----------
+
+  /** Lanche da Fabrine: troca moedas por energia (pode passar do máximo). */
+  buyEnergy(now = Date.now()): boolean {
+    if (this.state.coins < BALANCE.energyPackPrice) return false;
+    this.tickEnergy(now);
+    this.state.coins -= BALANCE.energyPackPrice;
+    this.state.energy += BALANCE.energyPack;
+    return true;
+  }
+
+  // ---------- Ajudas visuais ----------
+
+  /** Casas com itens que algum pedido está pedindo (a tela pinta de verde). */
+  neededCells(): Set<number> {
+    const out = new Set<number>();
+    for (const o of this.state.orders) for (const i of this.matchOrder(o)) if (i !== null) out.add(i);
+    return out;
+  }
+
+  /** Um par de itens iguais que dá para juntar (dica para quem parou de jogar). O primeiro é sempre um item solto. */
+  findMergePair(): [number, number] | null {
+    const b = this.state.board;
+    for (let i = 0; i < b.length; i++) {
+      const a = b[i];
+      if (a?.kind !== 'item' || a.wrapped || a.bubbleUntil || a.level >= MAX_LEVEL || this.isLocked(i)) continue;
+      for (let j = 0; j < b.length; j++) {
+        const c = b[j];
+        if (j === i || c?.kind !== 'item' || c.bubbleUntil || this.isLocked(j)) continue;
+        if (c.chain === a.chain && c.level === a.level) return [i, j];
+      }
+    }
+    return null;
   }
 
   // ---------- Progressão ----------
