@@ -1,5 +1,5 @@
 // Conteúdo do minigame "Combina Pet": as peças (petiscos e mimos dos pacientes) e as fases.
-import type { FaseDef } from '../core/combina';
+import { contarMapa, type FaseDef } from '../core/combina';
 
 export interface PecaDef {
   nome: string;
@@ -21,18 +21,57 @@ export const NOVELO = { nome: 'Novelo arco-íris', sprite: 'combina-novelo' };
 export const LINHAS = 8;
 export const COLUNAS = 8;
 
-/** Cada fase é uma sessão de fisioterapia de um paciente. Pontos de estrela crescem aos poucos. */
+/** Elogios que aparecem nas cascatas (a partir da 2ª), do menor para o maior. */
+export const ELOGIOS = ['Muito bem!', 'Que fofura!', 'Incrível!', 'Pata-tástico!', 'Lambeijos!', 'Au-au-incrível!'];
+
+/** Ferramentas: 1 de cada por fase de graça; depois custam moedas. */
+export type FerramentaId = 'martelo' | 'troca' | 'misturar';
+export const FERRAMENTAS: { id: FerramentaId; nome: string; icone: string; custo: number; ajuda: string }[] = [
+  { id: 'martelo', nome: 'Martelinho', icone: '🔨', custo: 40, ajuda: 'Toque numa casa para quebrar a peça ou tirar uma camada do obstáculo.' },
+  { id: 'troca', nome: 'Troca livre', icone: '🔄', custo: 40, ajuda: 'Toque em duas peças vizinhas para trocar, mesmo sem combinar.' },
+  { id: 'misturar', nome: 'Misturar', icone: '🔀', custo: 30, ajuda: 'Mistura todas as peças soltas do tabuleiro.' },
+];
+/** Comprar mais jogadas quando elas acabam. */
+export const MAIS_JOGADAS = { qtd: 5, custo: 60 };
+/** Especiais que dá para levar para a fase antes de começar. */
+export const REFORCOS: { tipo: 'linhaH' | 'bomba' | 'arcoiris'; nome: string; custo: number }[] = [
+  { tipo: 'linhaH', nome: 'Listrado', custo: 30 },
+  { tipo: 'bomba', nome: 'Brilhante', custo: 50 },
+  { tipo: 'arcoiris', nome: 'Novelo', custo: 80 },
+];
+
+/*
+ * Cada fase é uma sessão de fisioterapia de um paciente. Mapa (8 linhas de 8 letras):
+ *   .  normal   g/G gelatina (1/2 camadas)   i/I gelo (1/2 camadas)   #  grade
+ *   c/C caixinha (1/2 camadas)                r  remédio (começa ali)
+ */
+const M = {
+  gelatinaCentro: ['........', '........', '..gggg..', '..gggg..', '..gggg..', '..gggg..', '........', '........'],
+  caixasMeio: ['........', '........', '........', 'cc.cc.cc', '........', '........', '........', '........'],
+  geloMeio: ['........', '........', '..iiii..', '........', '........', '..iiii..', '........', '........'],
+  remedios: ['..r.....', '........', '.....r..', '........', '........', '........', '........', '........'],
+  grades: ['........', '.#....#.', '..#..#..', '........', '........', '..#..#..', '.#....#.', '........'],
+  gelatinaMoldura: ['........', '.gggggg.', '.g....g.', '.g.GG.g.', '.g.GG.g.', '.g....g.', '.gggggg.', '........'],
+  caixasDuplas: ['........', '........', 'CC....CC', 'cc....cc', '........', '...cc...', '........', '........'],
+  geloEGelatina: ['........', '........', 'igigigig', 'gigigigi', '........', '........', '........', '........'],
+  remedioCaixas: ['..r..r..', '........', '........', 'c.c..c.c', '........', '........', '........', '........'],
+  festa: ['g.#..#.g', '.g....g.', '..cccc..', 'i.cCCc.i', 'i.cCCc.i', '..cccc..', '.g....g.', 'g.#..#.g'],
+};
+const n = (m: string[]) => contarMapa(m);
+
 export const FASES: FaseDef[] = [
-  { numero: 1, jogadas: 20, cores: 5, objetivos: [{ tipo: 'pontos', valor: 1500 }], estrelas: [1500, 3000, 4500], paciente: 'cao' },
+  { numero: 1, jogadas: 20, cores: 5, objetivos: [{ tipo: 'pontos', valor: 3000 }], estrelas: [3000, 5000, 7000], paciente: 'cao' },
   { numero: 2, jogadas: 20, cores: 5, objetivos: [{ tipo: 'coletar', cor: 0, qtd: 20 }], estrelas: [1500, 3200, 5000], paciente: 'gato' },
-  { numero: 3, jogadas: 22, cores: 5, objetivos: [{ tipo: 'coletar', cor: 1, qtd: 18 }, { tipo: 'coletar', cor: 2, qtd: 18 }], estrelas: [2000, 4000, 6000], paciente: 'coelho' },
-  { numero: 4, jogadas: 20, cores: 6, objetivos: [{ tipo: 'pontos', valor: 3000 }], estrelas: [3000, 5000, 7000], paciente: 'hamster' },
-  { numero: 5, jogadas: 22, cores: 6, objetivos: [{ tipo: 'coletar', cor: 3, qtd: 22 }], estrelas: [2500, 4500, 6500], paciente: 'salsicha' },
-  { numero: 6, jogadas: 22, cores: 6, objetivos: [{ tipo: 'coletar', cor: 4, qtd: 20 }, { tipo: 'coletar', cor: 5, qtd: 20 }], estrelas: [3000, 5500, 8000], paciente: 'yorkshire' },
-  { numero: 7, jogadas: 24, cores: 6, objetivos: [{ tipo: 'pontos', valor: 5000 }], estrelas: [5000, 7500, 10000], paciente: 'cao' },
-  { numero: 8, jogadas: 24, cores: 6, objetivos: [{ tipo: 'coletar', cor: 0, qtd: 25 }, { tipo: 'coletar', cor: 2, qtd: 25 }], estrelas: [3500, 6000, 9000], paciente: 'gato' },
-  { numero: 9, jogadas: 22, cores: 6, objetivos: [{ tipo: 'coletar', cor: 1, qtd: 30 }], estrelas: [3500, 6500, 9500], paciente: 'coelho' },
-  { numero: 10, jogadas: 25, cores: 6, objetivos: [{ tipo: 'pontos', valor: 8000 }, { tipo: 'coletar', cor: 4, qtd: 25 }], estrelas: [8000, 11000, 14000], paciente: 'salsicha' },
+  { numero: 3, jogadas: 22, cores: 5, objetivos: [{ tipo: 'gelatina', qtd: n(M.gelatinaCentro).gelatina }], estrelas: [2500, 4500, 6500], paciente: 'coelho', mapa: M.gelatinaCentro },
+  { numero: 4, jogadas: 20, cores: 5, objetivos: [{ tipo: 'caixas', qtd: n(M.caixasMeio).caixas }], estrelas: [2000, 4000, 6000], paciente: 'hamster', mapa: M.caixasMeio },
+  { numero: 5, jogadas: 22, cores: 5, objetivos: [{ tipo: 'travas', qtd: n(M.geloMeio).travas }], estrelas: [2500, 4500, 7000], paciente: 'salsicha', mapa: M.geloMeio },
+  { numero: 6, jogadas: 30, cores: 5, objetivos: [{ tipo: 'remedios', qtd: 2 }], estrelas: [3000, 5500, 8000], paciente: 'yorkshire', mapa: M.remedios, remedios: 2 },
+  { numero: 7, jogadas: 25, cores: 6, objetivos: [{ tipo: 'travas', qtd: n(M.grades).travas }, { tipo: 'coletar', cor: 2, qtd: 18 }], estrelas: [3000, 5500, 8000], paciente: 'cao', mapa: M.grades },
+  { numero: 8, jogadas: 28, cores: 5, objetivos: [{ tipo: 'gelatina', qtd: n(M.gelatinaMoldura).gelatina }], estrelas: [4000, 7000, 10000], paciente: 'gato', mapa: M.gelatinaMoldura },
+  { numero: 9, jogadas: 28, cores: 6, objetivos: [{ tipo: 'caixas', qtd: n(M.caixasDuplas).caixas }], estrelas: [3500, 6500, 9500], paciente: 'coelho', mapa: M.caixasDuplas },
+  { numero: 10, jogadas: 28, cores: 6, objetivos: [{ tipo: 'gelatina', qtd: n(M.geloEGelatina).gelatina }, { tipo: 'travas', qtd: n(M.geloEGelatina).travas }], estrelas: [4000, 7000, 10000], paciente: 'hamster', mapa: M.geloEGelatina },
+  { numero: 11, jogadas: 30, cores: 5, objetivos: [{ tipo: 'remedios', qtd: 2 }, { tipo: 'caixas', qtd: n(M.remedioCaixas).caixas }], estrelas: [5000, 8500, 12000], paciente: 'salsicha', mapa: M.remedioCaixas, remedios: 2 },
+  { numero: 12, jogadas: 28, cores: 6, objetivos: [{ tipo: 'pontos', valor: 9000 }, { tipo: 'caixas', qtd: n(M.festa).caixas }], estrelas: [9000, 13000, 17000], paciente: 'yorkshire', mapa: M.festa },
 ];
 
 /** Moedas ganhas ao vencer uma fase (vão para a mesma carteira da clínica). */
