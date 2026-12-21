@@ -13,7 +13,7 @@ import type { Cell, Order, OrderItem, SaveData } from './types';
 export const SAVE_VERSION = 6;
 
 export type GameEvent =
-  | { type: 'levelUp'; level: number; chapter?: string }
+  | { type: 'levelUp'; level: number }
   | { type: 'generatorUnlocked'; generator: GeneratorDef }
   | { type: 'discovered'; chain: ChainId; level: number }
   | { type: 'orderCompleted'; order: Order; coins: number; xp: number }
@@ -646,7 +646,7 @@ export class Game {
       const def = levelDef(this.state.level);
       if (def.reward?.coins) this.state.coins += def.reward.coins;
       if (def.reward?.energy) this.state.energy += def.reward.energy; // pode passar do máximo
-      this.emit({ type: 'levelUp', level: this.state.level, chapter: def.chapter });
+      this.emit({ type: 'levelUp', level: this.state.level });
       this.ensureGeneratorsPlaced();
       this.giveChest('bau'); // presente de subida de nível
     }
