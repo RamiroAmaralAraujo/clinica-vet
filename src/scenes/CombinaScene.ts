@@ -3,6 +3,7 @@
 import * as Phaser from 'phaser';
 import {
   COR_CAIXA,
+  COR_LAMA,
   COR_REMEDIO,
   Combina,
   Fase,
@@ -15,6 +16,7 @@ import {
   type Pos,
   type ResultadoTroca,
 } from '../core/combina';
+import { SEGUNDOS_EXTRAS } from '../data/combina';
 import type { Game } from '../core/Game';
 import { writeSave } from '../core/save';
 import { COLUNAS, ELOGIOS, FASES, FERRAMENTAS, LINHAS, MAIS_JOGADAS, NOVELO, PECAS, REFORCOS, moedasDaFase, type FerramentaId } from '../data/combina';
@@ -61,8 +63,11 @@ export class CombinaScene extends Phaser.Scene {
   private moedasTxt!: Phaser.GameObjects.Text;
   private reforcos = new Set<Especial>();
   private dicasDitas = new Set<string>();
+  /** Relógio das fases com tempo: só corre durante o jogo (não nos cartões). */
+  private cronometro = false;
   private hud!: {
     jogadas: Phaser.GameObjects.Text;
+    rotulo: Phaser.GameObjects.Text;
     pontos: Phaser.GameObjects.Text;
     barra: Phaser.GameObjects.Graphics;
     estrelas: Phaser.GameObjects.Image[];
@@ -96,7 +101,17 @@ export class CombinaScene extends Phaser.Scene {
     this.cameras.main.fadeIn(220, 243, 231, 254);
     const def = FASES[this.numero - 1];
     this.fase = new Fase(def);
-    this.motor = new Combina({ linhas: LINHAS, colunas: COLUNAS, cores: def.cores, rng: Math.random, mapa: def.mapa, remedios: def.remedios });
+    this.motor = new Combina({
+      linhas: LINHAS,
+      colunas: COLUNAS,
+      cores: def.cores,
+      rng: Math.random,
+      mapa: def.mapa,
+      remedios: def.remedios,
+      portais: def.portais,
+      relogio: def.relogio,
+    });
+    this.cronometro = false;
     this.mostrado = new Fase(def);
 
     this.criarTexturas();
@@ -129,6 +144,22 @@ export class CombinaScene extends Phaser.Scene {
 
     this.atualizarHud();
     this.popupInicio();
+    // fases com tempo: um segundo de cada vez, só enquanto se joga
+    if (this.fase.porTempo) {
+      this.time.addEvent({
+        delay: 1000,
+        loop: true,
+        callback: () => {
+          if (!this.cronometro || this.fase.venceu()) return;
+          this.fase.passarTempo(1);
+          this.mostrado.tempo = this.fase.tempo;
+          this.atualizarHud();
+          if (this.fase.tempo <= 10 && this.fase.tempo > 0) this.tweens.add({ targets: this.hud.jogadas, scale: 1.3, duration: 120, yoyo: true });
+          if (this.fase.tempo === 10) this.dizer('Faltam 10 segundos! Rápido!');
+          if (this.fase.tempo <= 0 && !this.ocupado) this.perder();
+        },
+      });
+    }
   }
 
   // ================================================================ texturas desenhadas na hora
@@ -340,6 +371,75 @@ export class CombinaScene extends Phaser.Scene {
       ctx.fill();
       t.refresh();
     }
+    if (!tex.exists('combina-lama')) {
+      // lama: montinho marrom com bolhas e brilho
+      const t = tex.createCanvas('combina-lama', 88, 88)!;
+      const ctx = t.getContext();
+      const blob = (cor: string, dy: number) => {
+        ctx.fillStyle = cor;
+        ctx.beginPath();
+        ctx.moveTo(8, 70 + dy);
+        ctx.bezierCurveTo(2, 40 + dy, 20, 12 + dy, 44, 14 + dy);
+        ctx.bezierCurveTo(70, 10 + dy, 88, 40 + dy, 80, 70 + dy);
+        ctx.bezierCurveTo(70, 84 + dy, 20, 86 + dy, 8, 70 + dy);
+        ctx.fill();
+      };
+      blob('#4a2c17', 3);
+      blob('#7a4a26', 0);
+      ctx.fillStyle = '#5e3719';
+      for (const [x, y, r] of [
+        [30, 50, 8],
+        [56, 40, 6],
+        [50, 64, 5],
+      ])
+        ctx.beginPath(), ctx.arc(x, y, r, 0, Math.PI * 2), ctx.fill();
+      ctx.fillStyle = 'rgba(255,220,170,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(34, 26, 14, 5, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(62, 28, 3, 0, Math.PI * 2);
+      ctx.fill();
+      t.refresh();
+    }
+    if (!tex.exists('combina-bolha')) {
+      // bolha de sabão em volta do petisco (especial que flutua até um obstáculo)
+      const t = tex.createCanvas('combina-bolha', 96, 96)!;
+      const ctx = t.getContext();
+      const g = ctx.createRadialGradient(48, 48, 26, 48, 48, 46);
+      g.addColorStop(0, 'rgba(120,230,255,0)');
+      g.addColorStop(0.75, 'rgba(120,230,255,0.25)');
+      g.addColorStop(1, 'rgba(200,120,255,0.75)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(48, 48, 45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.ellipse(30, 24, 11, 6, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(70, 70, 4, 0, Math.PI * 2);
+      ctx.fill();
+      t.refresh();
+    }
+    if (!tex.exists('combina-portal')) {
+      const t = tex.createCanvas('combina-portal', 80, 26)!;
+      const ctx = t.getContext();
+      const g = ctx.createRadialGradient(40, 13, 2, 40, 13, 40);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.35, 'rgba(66,201,224,1)');
+      g.addColorStop(0.8, 'rgba(136,89,177,0.9)');
+      g.addColorStop(1, 'rgba(136,89,177,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(40, 13, 39, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      t.refresh();
+    }
     if (!tex.exists('combina-selecao')) {
       const t = tex.createCanvas('combina-selecao', 92, 92)!;
       const ctx = t.getContext();
@@ -378,10 +478,39 @@ export class CombinaScene extends Phaser.Scene {
       for (let c = 0; c < COLUNAS; c++) {
         const x = BX + c * STEP;
         const y = BY + r * STEP;
+        if (this.motor.buraco[r][c]) {
+          // buraco: a moldura "entra" no tabuleiro
+          g.fillStyle(COR.roxo, 1).fillRect(x - 1, y - 1, CELL + 2, CELL + 2);
+          continue;
+        }
         g.fillStyle((r + c) % 2 ? 0x3b2858 : 0x4a3470, 1).fillRoundedRect(x, y, CELL, CELL, 12);
         g.fillStyle(0x000000, 0.22).fillRoundedRect(x, y, CELL, 10, { tl: 12, tr: 12, bl: 0, br: 0 }); // sombra interna em cima
         g.fillStyle(0xffffff, 0.06).fillRoundedRect(x + 4, y + CELL - 8, CELL - 8, 5, 2); // luz embaixo
       }
+    }
+    // esteira: setinhas nas casas, andando devagar
+    for (const [k, para] of this.motor.esteira) {
+      const de = { r: Math.floor(k / 100), c: k % 100 };
+      const { x, y } = this.xy(de);
+      const ang = Math.atan2(para.r - de.r, para.c - de.c);
+      const seta = this.add.graphics().setDepth(5).setPosition(x, y).setRotation(ang);
+      seta.fillStyle(0x42c9e0, 0.28).fillRoundedRect(-CELL / 2 + 2, -CELL / 2 + 2, CELL - 4, CELL - 4, 12);
+      seta.lineStyle(6, 0xffffff, 0.35);
+      for (const dx of [-14, 8]) {
+        seta.beginPath();
+        seta.moveTo(dx - 6, -12);
+        seta.lineTo(dx + 6, 0);
+        seta.lineTo(dx - 6, 12);
+        seta.strokePath();
+      }
+    }
+    // portais: entrada no fundo de uma casa e saída no alto de outra
+    for (const pt of this.motor.portais) {
+      const a = this.xy(pt.de);
+      const b = this.xy(pt.para);
+      const ent = this.add.image(a.x, a.y + CELL / 2 - 2, 'combina-portal').setDepth(13);
+      const sai = this.add.image(b.x, b.y - CELL / 2 + 2, 'combina-portal').setDepth(13);
+      for (const im of [ent, sai]) this.tweens.add({ targets: im, scaleX: 1.15, alpha: 0.7, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     }
     // aro de cima: fica por cima das peças, para elas "saírem" de trás da moldura ao cair
     const aro = this.add.graphics().setDepth(21);
@@ -391,6 +520,14 @@ export class CombinaScene extends Phaser.Scene {
 
   private criarVista(peca: Peca, x: number, y: number): Vista {
     const v = this.add.container(x, y).setDepth(10);
+    if (peca.cor === COR_LAMA) {
+      const img = this.add.image(0, 0, 'combina-lama').setDisplaySize(CELL, CELL);
+      this.tweens.add({ targets: img, scaleY: img.scaleY * 0.94, scaleX: img.scaleX * 1.04, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      v.add(img);
+      v.setData('img', img);
+      this.vistas.set(peca.id, v);
+      return v;
+    }
     if (peca.cor === COR_CAIXA) {
       const img = this.add.image(0, 0, 'tile-caixa').setDisplaySize(CELL, CELL);
       v.add(img);
@@ -436,10 +573,42 @@ export class CombinaScene extends Phaser.Scene {
       this.tweens.add({ targets: anel, angle: 360, duration: 3200, repeat: -1 });
       v.add(anel);
     }
+    if (peca.especial === 'peixe') {
+      img.setDisplaySize(58, 58);
+      const bolha = this.add.image(0, 0, 'combina-bolha').setDisplaySize(84, 84);
+      v.add(bolha);
+      this.tweens.add({ targets: [img, bolha], y: -4, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
     v.setData('img', img);
     if (peca.trava) this.colocarTrava(v, peca);
+    if (peca.relogio !== undefined) this.colocarRelogio(v, peca.relogio);
     this.vistas.set(peca.id, v);
     return v;
+  }
+
+  /** Selo da bomba-relógio: um despertador com quantas jogadas faltam. */
+  private colocarRelogio(v: Vista, restam: number) {
+    let selo = v.getData('relogio') as Phaser.GameObjects.Container | undefined;
+    if (!selo) {
+      selo = this.add.container(22, 22);
+      const g = this.add.graphics();
+      const t = outlinedText(this, 0, 1, '', 22, '#ffffff', '#5a1020');
+      selo.add([g, t]);
+      selo.setData({ g, t });
+      v.add(selo);
+      v.setData('relogio', selo);
+    }
+    const g = selo.getData('g') as Phaser.GameObjects.Graphics;
+    const urgente = restam <= 3;
+    g.clear();
+    g.fillStyle(0x000000, 0.25).fillCircle(0, 3, 18);
+    g.fillStyle(urgente ? 0xff3355 : 0xff8a2a, 1).fillCircle(0, 0, 18);
+    g.lineStyle(3, 0xffffff, 1).strokeCircle(0, 0, 18);
+    g.fillStyle(0xffffff, 1).fillRect(-10, -22, 6, 5).fillRect(4, -22, 6, 5);
+    (selo.getData('t') as Phaser.GameObjects.Text).setText(String(restam));
+    this.tweens.killTweensOf(selo);
+    selo.setScale(1);
+    if (urgente) this.tweens.add({ targets: selo, scale: 1.2, duration: 260, yoyo: true, repeat: -1 });
   }
 
   /** Caixinha com 2 camadas é mais escura e tem fita roxa; com 1 camada, papelão claro. */
@@ -490,9 +659,10 @@ export class CombinaScene extends Phaser.Scene {
     let maior = 0;
     for (let r = LINHAS - 1; r >= 0; r--) {
       for (let c = 0; c < COLUNAS; c++) {
-        const p = this.motor.grade[r][c]!;
+        const p = this.motor.grade[r][c];
+        if (!p) continue; // buraco
         const { x, y } = this.xy({ r, c });
-        if (p.cor === COR_CAIXA || p.trava) {
+        if (p.cor === COR_CAIXA || p.cor === COR_LAMA || p.trava) {
           // obstáculos já estão no lugar: só aparecem
           const v = this.criarVista(p, x, y);
           v.setScale(0);
@@ -540,7 +710,10 @@ export class CombinaScene extends Phaser.Scene {
     circ.fillStyle(COR.roxo, 1).fillCircle(360, 205, 72);
     circ.fillStyle(0xffffff, 0.18).fillEllipse(360, 160, 96, 30);
     const jogadas = outlinedText(this, 360, 192, '0', 64, '#ffffff', TXT.contorno).setDepth(d);
-    this.add.text(360, 245, 'jogadas', { fontFamily: FONT, fontSize: '22px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(d);
+    const rotulo = this.add
+      .text(360, 245, this.fase.porTempo ? 'segundos' : 'jogadas', { fontFamily: FONT, fontSize: '22px', color: '#ffffff', fontStyle: 'bold' })
+      .setOrigin(0.5)
+      .setDepth(d);
 
     this.add.text(588, 122, 'Objetivo', { fontFamily: FONT, fontSize: '22px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5).setDepth(d);
     const objetivos = def.objetivos.map((o, k) => {
@@ -579,7 +752,7 @@ export class CombinaScene extends Phaser.Scene {
       .text(414, 1229, '', { fontFamily: FONT, fontSize: '20px', color: TXT.texto, fontStyle: 'bold', align: 'center', wordWrap: { width: 550 }, lineSpacing: 2 })
       .setOrigin(0.5);
     balao.add([bg, fala]);
-    this.hud = { jogadas, pontos, barra, estrelas, objetivos, fala, balao, pet };
+    this.hud = { jogadas, rotulo, pontos, barra, estrelas, objetivos, fala, balao, pet };
     this.dizer('Arraste um petisco para trocar com o vizinho. Junte 3 iguais!');
   }
 
@@ -597,6 +770,8 @@ export class CombinaScene extends Phaser.Scene {
         return REMEDIO_SPRITE;
       case 'travas':
         return this.fase.def.mapa?.join('').includes('#') && !this.fase.def.mapa?.join('').match(/[iI]/) ? 'combina-grade' : 'combina-gelo';
+      case 'lama':
+        return 'combina-lama';
     }
   }
 
@@ -713,7 +888,8 @@ export class CombinaScene extends Phaser.Scene {
     const modo = this.modo!;
     if (modo.id === 'martelo') {
       const peca = this.motor.peca(pos);
-      if (!peca || peca.cor === COR_REMEDIO) {
+      if (!peca) return;
+      if (peca.cor === COR_REMEDIO) {
         this.dizer('O martelinho não quebra o remédio: ele precisa chegar lá embaixo!');
         return;
       }
@@ -800,7 +976,11 @@ export class CombinaScene extends Phaser.Scene {
 
   private atualizarHud() {
     const f = this.fase;
-    this.hud.jogadas.setText(String(f.jogadas));
+    if (f.porTempo) {
+      const t = Math.max(0, f.tempo);
+      this.hud.jogadas.setText(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`).setFontSize(t >= 60 ? 50 : 56);
+      this.hud.jogadas.setColor(t <= 10 ? '#ffd0d8' : '#ffffff');
+    } else this.hud.jogadas.setText(String(f.jogadas));
     this.hud.pontos.setText(this.mostrado.pontos.toLocaleString('pt-BR'));
     const ratio = Math.min(1, this.mostrado.pontos / this.maxBarra());
     const b = this.hud.barra.clear();
@@ -900,7 +1080,7 @@ export class CombinaScene extends Phaser.Scene {
         const v = this.vistas.get(this.motor.peca(pos)!.id);
         if (v) this.tweens.add({ targets: v, x: v.x + 6, duration: 50, yoyo: true, repeat: 3 });
       }
-      this.dizerUmaVez('presa', 'Peças no gelo ou na grade não saem do lugar, e caixinhas também não. Combine do lado delas!');
+      this.dizerUmaVez('presa', 'Peças no gelo ou na grade não saem do lugar, e caixinhas e lama também não. Combine do lado delas!');
       return;
     }
     this.ocupado = true;
@@ -936,15 +1116,46 @@ export class CombinaScene extends Phaser.Scene {
     this.sincronizarMostrado();
     this.atualizarHud();
 
+    if (res.relogios) this.atualizarRelogios(res.relogios);
     if (this.fase.venceu()) return this.vencer();
-    if (this.fase.perdeu()) return this.perder();
-    if (this.fase.jogadas === 3) this.dizer('Faltam só 3 jogadas. Capricha!');
+    if (this.fase.perdeu()) {
+      if (this.fase.estourou) await this.estourarRelogio(res.relogios ?? []);
+      return this.perder();
+    }
+    if (!this.fase.porTempo && this.fase.jogadas === 3) this.dizer('Faltam só 3 jogadas. Capricha!');
+    const perto = res.relogios?.find((r) => r.restam <= 3);
+    if (perto) this.dizer(`Cuidado! A bomba-relógio estoura em ${perto.restam} jogada${perto.restam > 1 ? 's' : ''}. Combine ela antes!`);
     this.liberar();
   }
 
   private liberar() {
     this.ocupado = false;
+    // o tempo pode ter acabado no meio de uma animação
+    if (this.fase.porTempo && this.cronometro && this.fase.perdeu()) return this.perder();
     this.agendarDica();
+  }
+
+  private atualizarRelogios(lista: NonNullable<ResultadoTroca['relogios']>) {
+    for (const r of lista) {
+      const v = this.vistas.get(r.peca.id);
+      if (!v) continue;
+      this.colocarRelogio(v, r.restam);
+      const selo = v.getData('relogio') as Phaser.GameObjects.Container;
+      this.tweens.add({ targets: selo, angle: { from: -20, to: 20 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => selo.setAngle(0) });
+    }
+    if (lista.length) this.dizerUmaVez('relogio', 'Bomba-relógio! O número diminui a cada jogada. Combine ela antes de chegar a zero!');
+  }
+
+  private async estourarRelogio(lista: NonNullable<ResultadoTroca['relogios']>) {
+    const r = lista.find((x) => x.restam <= 0);
+    if (!r) return;
+    const { x, y } = this.xy(r.pos);
+    const onda = this.add.image(x, y, 'brilho').setDisplaySize(90, 90).setTint(0xff3355).setDepth(30).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: onda, scale: onda.scale * 6, alpha: 0, duration: 700, ease: 'Quad.Out', onComplete: () => onda.destroy() });
+    this.cameras.main.shake(400, 0.012);
+    this.faiscas.particleTint = 0xff8a2a;
+    this.faiscas.explode(30, x, y);
+    await espera(this, 800);
   }
 
   private async animarResultado(res: ResultadoTroca) {
@@ -953,7 +1164,67 @@ export class CombinaScene extends Phaser.Scene {
   }
 
   private async animarPasso(passo: Passo) {
-    // 1) especiais disparando
+    // 0) esteira andando e lama se espalhando (passos próprios, sem peças sumindo)
+    if (passo.esteira.length) {
+      for (const m of passo.esteira) {
+        const v = this.vistas.get(m.peca.id);
+        if (!v) continue;
+        const { x, y } = this.xy(m.para);
+        this.tweens.add({ targets: v, x, y, duration: 260, ease: 'Sine.InOut' });
+      }
+      this.dizerUmaVez('esteira', 'A esteira anda uma casa depois de cada jogada. Use isso a seu favor!');
+      await espera(this, 300);
+    }
+    for (const l of passo.lamas) {
+      const velha = this.vistas.get(l.antiga.id);
+      if (velha) {
+        this.vistas.delete(l.antiga.id);
+        this.tweens.add({ targets: velha, scale: 0, duration: 200, onComplete: () => velha.destroy() });
+      }
+      const { x, y } = this.xy(l.pos);
+      const v = this.criarVista(l.peca, x, y);
+      v.setScale(0);
+      this.tweens.add({ targets: v, scale: 1, duration: 360, ease: 'Back.Out' });
+      this.faiscas.particleTint = 0x7a4a26;
+      this.faiscas.explode(10, x, y);
+      this.dizerUmaVez('lama', 'A lama cresce quando uma jogada não limpa nenhuma. Combine do lado dela para limpar!');
+    }
+    if (passo.lamas.length) {
+      this.mostrado.contar([passo]);
+      this.atualizarHud();
+      await espera(this, 420);
+      return;
+    }
+    // 1) bolhas flutuando até o alvo, depois especiais disparando
+    if (passo.peixes.length) {
+      for (const pe of passo.peixes) {
+        const a = this.xy(pe.de);
+        const b = this.xy(pe.para);
+        const bolha = this.add.image(a.x, a.y, 'combina-bolha').setDisplaySize(84, 84).setDepth(30);
+        const dentro = this.add.image(a.x, a.y, pe.peca.cor >= 0 ? PECAS[pe.peca.cor].sprite : NOVELO.sprite).setDisplaySize(52, 52).setDepth(30);
+        const meio = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 90 };
+        const curva = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(a.x, a.y), new Phaser.Math.Vector2(meio.x, meio.y), new Phaser.Math.Vector2(b.x, b.y));
+        const t = { v: 0 };
+        this.tweens.add({
+          targets: t,
+          v: 1,
+          duration: 420,
+          ease: 'Sine.InOut',
+          onUpdate: () => {
+            const pt = curva.getPoint(t.v);
+            bolha.setPosition(pt.x, pt.y);
+            dentro.setPosition(pt.x, pt.y);
+          },
+          onComplete: () => {
+            this.faiscas.particleTint = 0x9fefff;
+            this.faiscas.explode(14, b.x, b.y);
+            bolha.destroy();
+            dentro.destroy();
+          },
+        });
+      }
+      await espera(this, 440);
+    }
     for (const at of passo.ativadas) this.efeitoEspecial(at.pos, at.peca);
     if (passo.ativadas.some((a) => a.peca.especial === 'bomba' || a.peca.especial === 'arcoiris')) this.cameras.main.shake(160, 0.006);
 
@@ -1019,6 +1290,7 @@ export class CombinaScene extends Phaser.Scene {
       if (e === 'linhaH' || e === 'linhaV') this.dizerUmaVez('linha', 'Quatro iguais fazem um petisco listrado. Combine ele para limpar a fileira inteira!');
       if (e === 'bomba') this.dizerUmaVez('bomba', 'Juntou em L ou T? Virou um petisco brilhante que estoura tudo em volta!');
       if (e === 'arcoiris') this.dizerUmaVez('arcoiris', 'Cinco iguais formam o novelo arco-íris! Troque ele com um petisco para levar todos daquela cor.');
+      if (e === 'peixe') this.dizerUmaVez('peixe', 'Quatro iguais em quadrado fazem um petisco na bolha! Quando estoura, ele flutua até um obstáculo.');
     }
 
     // 4) gravidade: o que estava em cima cai e nascem peças novas no alto
@@ -1031,11 +1303,31 @@ export class CombinaScene extends Phaser.Scene {
     };
     for (const q of passo.quedas) {
       const v = this.vistas.get(q.peca.id);
-      if (v) cair(v, q.para, q.para.r - q.de.r, passo.criadas.length ? 120 : 0);
+      if (!v) continue;
+      if (q.porPortal) {
+        // entra no portal, some, e sai pelo outro lado
+        const { x, y } = this.xy(q.para);
+        const atraso = passo.criadas.length ? 120 : 0;
+        this.tweens.add({
+          targets: v,
+          scale: 0,
+          duration: 140,
+          delay: atraso,
+          ease: 'Quad.In',
+          onComplete: () => {
+            v.setPosition(x, y);
+            this.tweens.add({ targets: v, scale: 1, duration: 200, ease: 'Back.Out' });
+          },
+        });
+        queda = Math.max(queda, atraso + 360);
+        this.dizerUmaVez('portal', 'Portal mágico! O que cai nele sai do outro lado do tabuleiro.');
+        continue;
+      }
+      cair(v, q.para, q.para.r - q.de.r, passo.criadas.length ? 120 : 0);
     }
     for (const nv of passo.novas) {
       const { x, y } = this.xy(nv.para);
-      if (nv.surge) {
+      if (nv.surge || nv.porPortal || nv.para.r - nv.acima >= 0) {
         // abaixo de um bloqueio: nasce no lugar
         const v = this.criarVista(nv.peca, x, y);
         v.setScale(0);
@@ -1198,6 +1490,10 @@ export class CombinaScene extends Phaser.Scene {
       this.tweens.add({ targets: onda, scale: onda.scale * 4.5, alpha: 0, duration: 420, ease: 'Quad.Out', onComplete: () => onda.destroy() });
       this.faiscas.particleTint = 0xfff0a0;
       this.faiscas.explode(18, x, y);
+    }
+    if (peca.especial === 'peixe') {
+      const pop = this.add.image(x, y, 'combina-bolha').setDisplaySize(84, 84).setDepth(15);
+      this.tweens.add({ targets: pop, scale: pop.scale * 1.6, alpha: 0, duration: 260, ease: 'Quad.Out', onComplete: () => pop.destroy() });
     }
     if (peca.especial === 'arcoiris') {
       const raios = this.add.image(x, y, 'raios').setDisplaySize(260, 260).setDepth(15).setAlpha(0.9);
@@ -1475,8 +1771,18 @@ export class CombinaScene extends Phaser.Scene {
 
   /** Primeira dica da fase explica o obstáculo novo. */
   private dicaDaFase() {
-    const tipos = this.fase.def.objetivos.map((o) => o.tipo);
-    if (tipos.includes('gelatina')) this.dizer('Limpe a gelatina rosa: combine petiscos em cima das casas marcadas.');
+    const def = this.fase.def;
+    const tipos = def.objetivos.map((o) => o.tipo);
+    if (this.fase.porTempo) {
+      this.cronometro = true;
+      this.dizer(`Contra o relógio! Você tem ${def.tempo} segundos. Jogue rápido e faça cascatas!`);
+      return;
+    }
+    if (tipos.includes('lama')) this.dizer('Limpe toda a lama! Ela cresce quando uma jogada não limpa nenhuma.');
+    else if (def.relogio) this.dizer('Bombas-relógio! Combine cada uma antes que o número chegue a zero.');
+    else if (def.portais?.length) this.dizer('Portais mágicos levam os petiscos de uma coluna para outra.');
+    else if (this.motor.esteira.size) this.dizer('Tem esteira! Depois de cada jogada, os petiscos em cima dela andam uma casa.');
+    else if (tipos.includes('gelatina')) this.dizer('Limpe a gelatina rosa: combine petiscos em cima das casas marcadas.');
     else if (tipos.includes('remedios')) this.dizer('Leve o xarope até a última linha para entregar ao paciente!');
     else if (tipos.includes('caixas')) this.dizer('Combine ao lado das caixinhas para quebrar. As de fita roxa aguentam dois golpes.');
     else if (tipos.includes('travas')) this.dizer('Petiscos no gelo ou na grade não saem do lugar. Combine com eles para soltar!');
@@ -1488,8 +1794,14 @@ export class CombinaScene extends Phaser.Scene {
     this.dizer(`Sessão concluída! ${PET_NAMES[(this.fase.def.numero - 1) % PET_NAMES.length]} já está bem melhor.`);
     this.elogio('Fase concluída!');
     await espera(this, 900);
-    // festa final: cada jogada que sobrou vira um petisco listrado, e tudo dispara
-    const sobra = this.fase.jogadas;
+    this.cronometro = false;
+    // festa final: cada jogada que sobrou (ou cada 5 segundos) vira um petisco listrado, e tudo dispara
+    const sobra = this.fase.porTempo ? Math.ceil(this.fase.tempo / 5) : this.fase.jogadas;
+    if (this.fase.porTempo) {
+      this.fase.jogadas = sobra;
+      this.fase.tempo = 0;
+      this.mostrado.tempo = 0;
+    }
     const festa = this.motor.comemoracao(sobra);
     if (festa.transformadas.length) {
       this.elogio('Hora da festa!');
@@ -1580,28 +1892,48 @@ export class CombinaScene extends Phaser.Scene {
   }
 
   private perder() {
+    if (this.fase.venceu()) return;
     this.pararDica();
     this.ocupado = true;
-    this.dizer('Quase! Vamos tentar de novo?');
+    this.cronometro = false;
+    const estourou = this.fase.estourou;
+    const tempo = this.fase.porTempo;
+    this.dizer(estourou ? 'A bomba-relógio estourou! Vamos tentar de novo?' : 'Quase! Vamos tentar de novo?');
     const layer = this.camada();
     const c = this.cartao(layer, 640, 640);
-    c.add(outlinedText(this, 0, -250, 'Acabaram as jogadas', 46, '#ffffff', TXT.roxoEscuro));
+    const titulo = estourou ? 'A bomba estourou!' : tempo ? 'Acabou o tempo' : 'Acabaram as jogadas';
+    c.add(outlinedText(this, 0, -250, titulo, 46, '#ffffff', TXT.roxoEscuro));
     const pac = PATIENTS.find((p) => p.id === this.fase.def.paciente) ?? PATIENTS[0];
     c.add(this.add.image(0, -40, pac.sprite).setOrigin(0.5, 1).setDisplaySize(130, 130));
     c.add(this.add.text(0, 0, 'Faltou:', { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5));
     this.linhaObjetivos(c, 60, true);
     const podeComprar = this.g.state.coins >= MAIS_JOGADAS.custo;
     c.add(
-      button(this, 0, 145, 420, 80, `+${MAIS_JOGADAS.qtd} jogadas (${MAIS_JOGADAS.custo} moedas)`, podeComprar ? COR.ciano : 0x9a8aa8, podeComprar ? COR.cianoEscuro : 0x6b5e78, () => {
+      button(this, 0, 145, 420, 80, `${tempo ? `+${SEGUNDOS_EXTRAS} segundos` : `+${MAIS_JOGADAS.qtd} jogadas`} (${MAIS_JOGADAS.custo} moedas)`, podeComprar ? COR.ciano : 0x9a8aa8, podeComprar ? COR.cianoEscuro : 0x6b5e78, () => {
         if (this.g.state.coins < MAIS_JOGADAS.custo) return;
         this.g.state.coins -= MAIS_JOGADAS.custo;
         writeSave(this.g.state);
-        this.fase.adicionarJogadas(MAIS_JOGADAS.qtd);
+        if (estourou) {
+          // a bomba ganha mais tempo para ser desarmada
+          this.fase.estourou = false;
+          for (const l of this.motor.grade) {
+            for (const p of l) {
+              if (p?.relogio === undefined || p.relogio > 0) continue;
+              p.relogio = MAIS_JOGADAS.qtd;
+              const v = this.vistas.get(p.id);
+              if (v) this.colocarRelogio(v, p.relogio);
+            }
+          }
+        } else if (tempo) {
+          this.fase.adicionarTempo(SEGUNDOS_EXTRAS);
+          this.mostrado.tempo = this.fase.tempo;
+          this.cronometro = true;
+        } else this.fase.adicionarJogadas(MAIS_JOGADAS.qtd);
         this.mostrado.jogadas = this.fase.jogadas;
         this.atualizarFerramentas();
         this.atualizarHud();
         this.tweens.add({ targets: layer, alpha: 0, duration: 200, onComplete: () => layer.destroy() });
-        this.dizer(`Mais ${MAIS_JOGADAS.qtd} jogadas! Vamos lá!`);
+        this.dizer(estourou ? 'Bomba desarmada por um tempinho! Combine ela logo!' : tempo ? `Mais ${SEGUNDOS_EXTRAS} segundos! Vamos lá!` : `Mais ${MAIS_JOGADAS.qtd} jogadas! Vamos lá!`);
         this.tweens.add({ targets: this.hud.jogadas, scale: 1.4, duration: 160, yoyo: true });
         this.liberar();
       }, 30),

@@ -6,23 +6,30 @@
 // Obstáculos: gelo e grade prendem a peça (ela não se mexe, mas combina; cada acerto tira uma camada),
 // caixinha ocupa a casa e quebra com combinação ao lado ou explosão, gelatina fica no fundo da casa e sai
 // quando a peça de cima some, e o remédio desce até a última linha para ser entregue.
+// Lama ocupa a casa como a caixinha, mas se espalha para uma vizinha quando a jogada não limpa nenhuma.
+// Quadrado 2x2 cria o peixinho, que nada até um obstáculo (ou uma peça qualquer) e acerta ali.
+// Bomba-relógio é uma peça comum com contagem: se chegar a zero, a fase acaba.
+// O tabuleiro pode ter buracos (casas que não existem), portais (o que cai numa casa sai em outra)
+// e esteiras (depois de cada jogada as peças andam uma casa).
 import type { Rng } from './rng';
 import type { ProgressoCombina } from './types';
 
-export type Especial = 'linhaH' | 'linhaV' | 'bomba' | 'arcoiris';
+export type Especial = 'linhaH' | 'linhaV' | 'bomba' | 'arcoiris' | 'peixe';
 export type Trava = 'gelo' | 'grade';
 
 export interface Peca {
   id: number;
-  cor: number; // 0..cores-1; novelo arco-íris = -1, caixinha = -2, remédio = -3
+  cor: number; // 0..cores-1; novelo arco-íris = -1, caixinha = -2, remédio = -3, lama = -4
   especial?: Especial;
   trava?: Trava; // presa no gelo ou na grade
   camadas?: number; // camadas da trava ou da caixinha
+  relogio?: number; // bomba-relógio: jogadas até estourar
 }
 
 export const COR_NOVELO = -1;
 export const COR_CAIXA = -2;
 export const COR_REMEDIO = -3;
+export const COR_LAMA = -4;
 
 export interface Pos {
   r: number;
@@ -33,12 +40,15 @@ export interface Passo {
   removidas: { pos: Pos; peca: Peca }[];
   criadas: { pos: Pos; peca: Peca }[];
   ativadas: { pos: Pos; peca: Peca }[];
-  quedas: { de: Pos; para: Pos; peca: Peca }[];
-  novas: { para: Pos; peca: Peca; acima: number; surge?: boolean }[]; // "acima": casas acima do topo; surge: nasce no lugar (abaixo de um bloqueio)
+  quedas: { de: Pos; para: Pos; peca: Peca; porPortal?: boolean }[]; // porPortal: passou por um portal no caminho
+  novas: { para: Pos; peca: Peca; acima: number; surge?: boolean; porPortal?: boolean }[]; // "acima": casas acima do topo; surge: nasce no lugar (abaixo de um bloqueio)
   travas: { pos: Pos; peca: Peca; restam: number }[]; // gelo/grade que levou um acerto
-  caixas: { pos: Pos; peca: Peca; restam: number }[]; // caixinha que levou um acerto (restam 0 = quebrou)
+  caixas: { pos: Pos; peca: Peca; restam: number }[]; // caixinha ou lama que levou um acerto (restam 0 = quebrou)
   gelatinas: { pos: Pos; restam: number }[]; // gelatina que levou um acerto (restam 0 = limpou)
   entregues: { pos: Pos; peca: Peca }[]; // remédios que chegaram embaixo
+  peixes: { de: Pos; para: Pos; peca: Peca }[]; // peixinho que nadou até um alvo
+  esteira: { de: Pos; para: Pos; peca: Peca }[]; // peças que a esteira andou
+  lamas: { pos: Pos; peca: Peca; antiga: Peca }[]; // lama que se espalhou por cima de uma peça
   pontos: number;
   cascata: number;
   multiplicador: number; // os pontos das peças deste passo valem x multiplicador
@@ -47,13 +57,15 @@ export interface Passo {
 export interface ResultadoTroca {
   passos: Passo[];
   embaralho?: { de: Pos; para: Pos; peca: Peca }[]; // quando acabam as jogadas
+  relogios?: { pos: Pos; peca: Peca; restam: number }[]; // bombas-relógio depois da jogada
+  estourou?: boolean; // alguma bomba-relógio chegou a zero
 }
 
 export const PONTOS_POR_PECA = 60;
 export const PONTOS_OBSTACULO = 100;
 export const PONTOS_REMEDIO = 1000;
 export const MULTIPLICADOR_MAX = 8;
-const BONUS_ESPECIAL: Record<Especial, number> = { linhaH: 120, linhaV: 120, bomba: 200, arcoiris: 300 };
+const BONUS_ESPECIAL: Record<Especial, number> = { linhaH: 120, linhaV: 120, bomba: 200, arcoiris: 300, peixe: 150 };
 
 const chave = (p: Pos) => p.r * 100 + p.c;
 const dePara = (k: number): Pos => ({ r: Math.floor(k / 100), c: k % 100 });
@@ -74,6 +86,8 @@ export function multiplicadorDaCascata(cascata: number) {
  *  .  normal            g / G  gelatina (1 / 2 camadas)
  *  i / I  peça no gelo (1 / 2 camadas)     #  peça na grade
  *  c / C  caixinha (1 / 2 camadas)         r  remédio (começa ali)
+ *  l  lama              t  bomba-relógio       x  buraco (casa que não existe)
+ *  > < ^ v  esteira (a peça anda uma casa nessa direção depois de cada jogada)
  */
 export type Mapa = string[];
 
@@ -85,7 +99,24 @@ export interface OpcoesCombina {
   grade?: (Peca | null)[][];
   mapa?: Mapa;
   remedios?: number; // quantos remédios a fase solta no total (contando os do mapa)
+  portais?: Portal[];
+  relogio?: Relogio;
 }
+
+/** O que cai pelo fundo da casa "de" sai pelo alto da casa "para". */
+export interface Portal {
+  de: Pos;
+  para: Pos;
+}
+
+/** Bombas-relógio: com quantas jogadas nascem e a chance de uma peça nova vir com relógio. */
+export interface Relogio {
+  jogadas: number;
+  chance?: number;
+  max?: number; // no máximo tantas no tabuleiro ao mesmo tempo (padrão 3)
+}
+
+const SETAS: Record<string, [number, number]> = { '>': [0, 1], '<': [0, -1], '^': [-1, 0], v: [1, 0] };
 
 export class Combina {
   readonly linhas: number;
@@ -95,6 +126,15 @@ export class Combina {
   gelatina: number[][];
   /** Remédios que ainda vão aparecer no alto do tabuleiro. */
   remediosParaSoltar: number;
+  /** Casas que não existem (buracos no formato do tabuleiro). */
+  buraco: boolean[][];
+  /** Esteira: de cada casa, para onde a peça anda depois de cada jogada. */
+  esteira = new Map<number, Pos>();
+  readonly portais: Portal[];
+  readonly relogio?: Relogio;
+  /** Caminhos de queda, de cima para baixo (colunas, emendadas pelos portais). */
+  private cadeias: Pos[][] = [];
+  private saltos: Set<number>[] = []; // índices da cadeia em que o próximo passo é um portal
   private rng: Rng;
   private proximoId = 1;
 
@@ -104,12 +144,70 @@ export class Combina {
     this.cores = opts.cores;
     this.rng = opts.rng;
     this.gelatina = Array.from({ length: this.linhas }, () => new Array(this.colunas).fill(0));
+    this.buraco = Array.from({ length: this.linhas }, (_, r) => Array.from({ length: this.colunas }, (_, c) => opts.mapa?.[r]?.[c] === 'x'));
     this.remediosParaSoltar = opts.remedios ?? 0;
+    this.portais = opts.portais ?? [];
+    this.relogio = opts.relogio;
+    for (let r = 0; r < this.linhas; r++) {
+      for (let c = 0; c < this.colunas; c++) {
+        const seta = SETAS[opts.mapa?.[r]?.[c] ?? ''];
+        if (seta) this.esteira.set(chave({ r, c }), { r: r + seta[0], c: c + seta[1] });
+      }
+    }
+    this.montarCadeias();
     if (opts.grade) {
       this.grade = opts.grade;
       for (const linha of this.grade) for (const p of linha) if (p) this.proximoId = Math.max(this.proximoId, p.id + 1);
     } else {
       this.grade = this.gradeInicial(opts.mapa);
+    }
+  }
+
+  /** Casa que existe no tabuleiro (dentro e sem buraco). */
+  jogavel(p: Pos) {
+    return this.dentro(p) && !this.buraco[p.r][p.c];
+  }
+
+  /** Para onde vai a peça que cai desta casa (null = fundo). */
+  private abaixo(p: Pos): Pos | null {
+    const portal = this.portais.find((pt) => pt.de.r === p.r && pt.de.c === p.c);
+    if (portal) return portal.para;
+    const n = { r: p.r + 1, c: p.c };
+    if (!this.jogavel(n) || this.portais.some((pt) => pt.para.r === n.r && pt.para.c === n.c)) return null;
+    return n;
+  }
+
+  /** De onde vem a peça que cai nesta casa (null = do alto, de fora do tabuleiro). */
+  private acima(p: Pos): Pos | null {
+    const portal = this.portais.find((pt) => pt.para.r === p.r && pt.para.c === p.c);
+    if (portal) return portal.de;
+    const n = { r: p.r - 1, c: p.c };
+    if (!this.jogavel(n) || this.portais.some((pt) => pt.de.r === n.r && pt.de.c === n.c)) return null;
+    return n;
+  }
+
+  private montarCadeias() {
+    this.cadeias = [];
+    this.saltos = [];
+    for (let c = 0; c < this.colunas; c++) {
+      for (let r = 0; r < this.linhas; r++) {
+        const inicio = { r, c };
+        if (!this.jogavel(inicio) || this.acima(inicio)) continue;
+        const cadeia: Pos[] = [];
+        const saltos = new Set<number>();
+        const vistos = new Set<number>();
+        let p: Pos | null = inicio;
+        while (p && !vistos.has(chave(p))) {
+          vistos.add(chave(p));
+          cadeia.push(p);
+          const prox = this.abaixo(p);
+          if (prox && prox.c !== p.c) saltos.add(cadeia.length - 1);
+          else if (prox && prox.r !== p.r + 1) saltos.add(cadeia.length - 1);
+          p = prox;
+        }
+        this.cadeias.push(cadeia);
+        this.saltos.push(saltos);
+      }
     }
   }
 
@@ -138,15 +236,19 @@ export class Combina {
     return Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
   }
 
-  /** Peça que pode ser trocada de lugar e cair (não está presa nem é caixinha). */
+  /** Peça que pode ser trocada de lugar e cair (não está presa nem é caixinha ou lama). */
   movel(p: Pos) {
     const peca = this.peca(p);
-    return !!peca && !peca.trava && peca.cor !== COR_CAIXA;
+    return !!peca && !peca.trava && peca.cor !== COR_CAIXA && peca.cor !== COR_LAMA;
   }
 
-  /** Casa que segura o que está em cima dela (caixinha ou peça presa). */
+  /** Casa que segura o que está em cima dela (caixinha, lama ou peça presa). */
   private bloqueia(peca: Peca | null) {
-    return !!peca && (peca.cor === COR_CAIXA || !!peca.trava);
+    return !!peca && (peca.cor === COR_CAIXA || peca.cor === COR_LAMA || !!peca.trava);
+  }
+
+  private bloco(peca: Peca | null) {
+    return !!peca && (peca.cor === COR_CAIXA || peca.cor === COR_LAMA);
   }
 
   private nova(cor?: number): Peca {
@@ -160,6 +262,24 @@ export class Combina {
 
   remediosNoTabuleiro() {
     return this.grade.flat().filter((p) => p?.cor === COR_REMEDIO).length;
+  }
+
+  lamaNoTabuleiro() {
+    return this.grade.flat().filter((p) => p?.cor === COR_LAMA).length;
+  }
+
+  relogiosNoTabuleiro() {
+    return this.grade.flat().filter((p) => p?.relogio !== undefined).length;
+  }
+
+  /** Casas do fundo de cada caminho de queda (onde o remédio é entregue). */
+  fundos(): Pos[] {
+    return this.cadeias.map((c) => c[c.length - 1]);
+  }
+
+  /** Casas do alto de cada caminho de queda (por onde entram peças novas). */
+  topos(): Pos[] {
+    return this.cadeias.map((c) => c[0]);
   }
 
   // ------------------------------------------------------------ grade inicial
@@ -178,6 +298,14 @@ export class Combina {
         g.push([]);
         for (let c = 0; c < this.colunas; c++) {
           const l = letra(r, c);
+          if (l === 'x') {
+            g[r].push(null);
+            continue;
+          }
+          if (l === 'l') {
+            g[r].push({ id: this.proximoId++, cor: COR_LAMA, camadas: 1 });
+            continue;
+          }
           if (l === 'c' || l === 'C') {
             g[r].push({ id: this.proximoId++, cor: COR_CAIXA, camadas: l === 'C' ? 2 : 1 });
             continue;
@@ -186,14 +314,17 @@ export class Combina {
             g[r].push({ id: this.proximoId++, cor: COR_REMEDIO });
             continue;
           }
+          const em = (rr: number, cc: number) => (rr >= 0 && cc >= 0 ? g[rr]?.[cc]?.cor : undefined);
           let cor: number;
           do {
             cor = Math.floor(this.rng() * this.cores);
           } while (
-            (c >= 2 && g[r][c - 1]!.cor === cor && g[r][c - 2]!.cor === cor) ||
-            (r >= 2 && g[r - 1][c]!.cor === cor && g[r - 2][c]!.cor === cor)
+            (em(r, c - 1) === cor && em(r, c - 2) === cor) ||
+            (em(r - 1, c) === cor && em(r - 2, c) === cor) ||
+            (em(r - 1, c) === cor && em(r, c - 1) === cor && em(r - 1, c - 1) === cor)
           );
           const p = this.nova(cor);
+          if (l === 't') p.relogio = this.relogio?.jogadas ?? 10;
           if (l === 'i' || l === 'I') Object.assign(p, { trava: 'gelo', camadas: l === 'I' ? 2 : 1 });
           if (l === '#') Object.assign(p, { trava: 'grade', camadas: 1 });
           g[r].push(p);
@@ -206,10 +337,10 @@ export class Combina {
     this.remediosParaSoltar = Math.max(0, this.remediosParaSoltar - this.remediosNoTabuleiro());
     // sem remédio no mapa: o primeiro já começa no alto
     if (this.remediosParaSoltar > 0 && this.remediosNoTabuleiro() === 0) {
-      const livres = [...Array(this.colunas).keys()].filter((c) => this.movel({ r: 0, c }) && !this.grade[0][c]!.especial);
+      const livres = this.topos().filter((p) => this.movel(p) && !this.peca(p)!.especial && !this.peca(p)!.relogio);
       if (livres.length) {
-        const c = livres[Math.floor(this.rng() * livres.length)];
-        this.grade[0][c] = { id: this.proximoId++, cor: COR_REMEDIO };
+        const p = livres[Math.floor(this.rng() * livres.length)];
+        this.grade[p.r][p.c] = { id: this.proximoId++, cor: COR_REMEDIO };
         this.remediosParaSoltar--;
       }
     }
@@ -218,8 +349,10 @@ export class Combina {
 
   // ------------------------------------------------------------ combinações
 
-  /** Sequências de 3+ da mesma cor, juntando as que se cruzam (para achar L e T). */
-  encontrarGrupos(): { celulas: Pos[]; corridas: { dir: 'h' | 'v'; celulas: Pos[] }[] }[] {
+  /**
+   * Sequências de 3+ da mesma cor e quadrados 2x2, juntando os que dividem casas (para achar L, T e o peixinho).
+   */
+  encontrarGrupos(): { celulas: Pos[]; corridas: { dir: 'h' | 'v'; celulas: Pos[] }[]; quadrado: boolean }[] {
     const corridas: { dir: 'h' | 'v'; celulas: Pos[] }[] = [];
     const varrer = (dir: 'h' | 'v') => {
       const externo = dir === 'h' ? this.linhas : this.colunas;
@@ -242,6 +375,21 @@ export class Combina {
     };
     varrer('h');
     varrer('v');
+    const nCorridas = corridas.length;
+    // quadrados 2x2 da mesma cor (viram peixinho) entram como "corridas" especiais
+    for (let r = 0; r + 1 < this.linhas; r++) {
+      for (let c = 0; c + 1 < this.colunas; c++) {
+        const cor = this.grade[r][c]?.cor;
+        if (cor === undefined || cor < 0) continue;
+        const cel = [
+          { r, c },
+          { r, c: c + 1 },
+          { r: r + 1, c },
+          { r: r + 1, c: c + 1 },
+        ];
+        if (cel.every((p) => this.peca(p)?.cor === cor)) corridas.push({ dir: 'h', celulas: cel });
+      }
+    }
     // junta corridas que dividem alguma casa
     const pai = corridas.map((_, i) => i);
     const raiz = (i: number): number => (pai[i] === i ? i : (pai[i] = raiz(pai[i])));
@@ -253,26 +401,28 @@ export class Combina {
         else dono.set(k, i);
       }
     });
-    const grupos = new Map<number, { celulas: Map<number, Pos>; corridas: { dir: 'h' | 'v'; celulas: Pos[] }[] }>();
+    const grupos = new Map<number, { celulas: Map<number, Pos>; corridas: { dir: 'h' | 'v'; celulas: Pos[] }[]; quadrado: boolean }>();
     corridas.forEach((cr, i) => {
       const r = raiz(i);
-      if (!grupos.has(r)) grupos.set(r, { celulas: new Map(), corridas: [] });
+      if (!grupos.has(r)) grupos.set(r, { celulas: new Map(), corridas: [], quadrado: false });
       const g = grupos.get(r)!;
-      g.corridas.push(cr);
+      if (i < nCorridas) g.corridas.push(cr);
+      else g.quadrado = true;
       for (const p of cr.celulas) g.celulas.set(chave(p), p);
     });
-    return [...grupos.values()].map((g) => ({ celulas: [...g.celulas.values()], corridas: g.corridas }));
+    return [...grupos.values()].map((g) => ({ celulas: [...g.celulas.values()], corridas: g.corridas, quadrado: g.quadrado }));
   }
 
   /** Que peça especial um grupo cria (e onde). Peças presas não viram especial. */
   private especialDoGrupo(g: ReturnType<Combina['encontrarGrupos']>[number], preferidas: Pos[]): { tipo: Especial; pos: Pos } | null {
-    const maior = g.corridas.reduce((a, b) => (b.celulas.length > a.celulas.length ? b : a));
+    const maior = g.corridas.length ? g.corridas.reduce((a, b) => (b.celulas.length > a.celulas.length ? b : a)) : null;
     const temH = g.corridas.some((c) => c.dir === 'h');
     const temV = g.corridas.some((c) => c.dir === 'v');
     let tipo: Especial | null = null;
-    if (maior.celulas.length >= 5) tipo = 'arcoiris';
+    if (maior && maior.celulas.length >= 5) tipo = 'arcoiris';
     else if (temH && temV) tipo = 'bomba';
-    else if (maior.celulas.length === 4) tipo = maior.dir === 'h' ? 'linhaV' : 'linhaH';
+    else if (maior && maior.celulas.length === 4) tipo = maior.dir === 'h' ? 'linhaV' : 'linhaH';
+    else if (g.quadrado) tipo = 'peixe';
     if (!tipo) return null;
     const livre = (p: Pos) => !this.peca(p)?.trava;
     const naTroca = preferidas.find((p) => livre(p) && g.celulas.some((q) => q.r === p.r && q.c === p.c));
@@ -283,7 +433,8 @@ export class Combina {
       for (const cr of g.corridas) for (const p of cr.celulas) contagem.set(chave(p), (contagem.get(chave(p)) ?? 0) + 1);
       for (const [k, n] of contagem) if (n > 1 && livre(dePara(k))) return { tipo, pos: dePara(k) };
     }
-    const meio = maior.celulas[Math.floor(maior.celulas.length / 2)];
+    const base = maior?.celulas ?? g.celulas;
+    const meio = base[Math.floor(base.length / 2)];
     if (livre(meio)) return { tipo, pos: meio };
     const outra = g.celulas.find(livre);
     return outra ? { tipo, pos: outra } : null;
@@ -291,8 +442,16 @@ export class Combina {
 
   // ------------------------------------------------------------ efeitos das especiais
 
-  private alcance(p: Pos, peca: Peca): Pos[] {
+  private alcance(p: Pos, peca: Peca, passo?: Passo): Pos[] {
     const out: Pos[] = [];
+    if (peca.especial === 'peixe') {
+      const alvo = this.alvoDoPeixe(p);
+      if (alvo) {
+        passo?.peixes.push({ de: p, para: alvo, peca });
+        out.push(alvo);
+      }
+      return out;
+    }
     if (peca.especial === 'linhaH') for (let c = 0; c < this.colunas; c++) out.push({ r: p.r, c });
     else if (peca.especial === 'linhaV') for (let r = 0; r < this.linhas; r++) out.push({ r, c: p.c });
     else if (peca.especial === 'bomba') out.push(...this.quadrado(p, 1));
@@ -301,6 +460,27 @@ export class Combina {
       out.push(...this.todasDaCor(cor));
     }
     return out;
+  }
+
+  /**
+   * Para onde o peixinho nada: primeiro casas com gelatina, lama, caixinha, gelo/grade ou bomba-relógio;
+   * se não houver nenhuma, uma peça comum qualquer.
+   */
+  private alvoDoPeixe(origem: Pos, evitar = new Set<number>()): Pos | null {
+    const prioridade: Pos[] = [];
+    const comuns: Pos[] = [];
+    for (let r = 0; r < this.linhas; r++) {
+      for (let c = 0; c < this.colunas; c++) {
+        const k = chave({ r, c });
+        if ((r === origem.r && c === origem.c) || evitar.has(k)) continue;
+        const p = this.grade[r][c];
+        if (!p || p.cor === COR_REMEDIO) continue;
+        if (this.gelatina[r][c] > 0 || this.bloco(p) || p.trava || p.relogio !== undefined) prioridade.push({ r, c });
+        else if (p.cor >= 0) comuns.push({ r, c });
+      }
+    }
+    const lista = prioridade.length ? prioridade : comuns;
+    return lista.length ? lista[Math.floor(this.rng() * lista.length)] : null;
   }
 
   private quadrado(p: Pos, raio: number): Pos[] {
@@ -361,7 +541,7 @@ export class Combina {
       if (marcadas.has(k) || protegidas.has(k)) continue;
       const peca = this.peca(p);
       if (!peca) continue;
-      if (peca.cor === COR_CAIXA) {
+      if (this.bloco(peca)) {
         acertarCaixa(p, peca);
         continue;
       }
@@ -385,7 +565,7 @@ export class Combina {
         jaAtivadas.add(peca.id);
         passo.ativadas.push({ pos: p, peca });
         passo.pontos += BONUS_ESPECIAL[peca.especial];
-        fila.push(...this.alcance(p, peca));
+        fila.push(...this.alcance(p, peca, passo));
       }
     }
     for (const k of marcadas) {
@@ -398,7 +578,7 @@ export class Combina {
       for (const [dr, dc] of VIZ) {
         const v = { r: p.r + dr, c: p.c + dc };
         const viz = this.peca(v);
-        if (viz?.cor === COR_CAIXA) acertarCaixa(v, viz);
+        if (this.bloco(viz)) acertarCaixa(v, viz!);
       }
     }
     passo.pontos += (marcadas.size * PONTOS_POR_PECA + obstaculos * PONTOS_OBSTACULO) * passo.multiplicador;
@@ -411,55 +591,110 @@ export class Combina {
    */
   private cair(passo: Passo) {
     let remedioSolto = false;
-    for (let c = 0; c < this.colunas; c++) {
-      let fundo = this.linhas - 1;
+    this.cadeias.forEach((cad, ci) => {
+      const saltos = this.saltos[ci];
+      const cruza = (de: number, ate: number) => {
+        for (let k = de; k < ate; k++) if (saltos.has(k)) return true;
+        return false;
+      };
+      const em = (i: number) => this.grade[cad[i].r][cad[i].c];
+      let fundo = cad.length - 1;
       while (fundo >= 0) {
-        if (this.bloqueia(this.grade[fundo][c])) {
+        if (this.bloqueia(em(fundo))) {
           fundo--;
           continue;
         }
         let topo = fundo;
-        while (topo - 1 >= 0 && !this.bloqueia(this.grade[topo - 1][c])) topo--;
+        while (topo - 1 >= 0 && !this.bloqueia(em(topo - 1))) topo--;
         let destino = fundo;
-        for (let r = fundo; r >= topo; r--) {
-          const p = this.grade[r][c];
+        for (let i = fundo; i >= topo; i--) {
+          const p = em(i);
           if (!p) continue;
-          if (r !== destino) {
-            this.grade[destino][c] = p;
-            this.grade[r][c] = null;
-            passo.quedas.push({ de: { r, c }, para: { r: destino, c }, peca: p });
+          if (i !== destino) {
+            const de = cad[i];
+            const para = cad[destino];
+            this.grade[para.r][para.c] = p;
+            this.grade[de.r][de.c] = null;
+            const q: Passo['quedas'][number] = { de, para, peca: p };
+            if (cruza(i, destino)) q.porPortal = true;
+            passo.quedas.push(q);
           }
           destino--;
         }
         const vazias = destino - topo + 1;
         const doAlto = topo === 0;
-        for (let r = destino; r >= topo; r--) {
+        for (let i = destino; i >= topo; i--) {
           let p: Peca;
           if (doAlto && !remedioSolto && this.remediosParaSoltar > 0 && this.remediosNoTabuleiro() === 0) {
             p = { id: this.proximoId++, cor: COR_REMEDIO };
             this.remediosParaSoltar--;
             remedioSolto = true;
-          } else p = this.nova();
-          this.grade[r][c] = p;
-          passo.novas.push(doAlto ? { para: { r, c }, peca: p, acima: vazias } : { para: { r, c }, peca: p, acima: 0, surge: true });
+          } else {
+            p = this.nova();
+            const rl = this.relogio;
+            if (rl && rl.chance && this.rng() < rl.chance && this.relogiosNoTabuleiro() < (rl.max ?? 3)) p.relogio = rl.jogadas;
+          }
+          const para = cad[i];
+          this.grade[para.r][para.c] = p;
+          if (!doAlto) passo.novas.push({ para, peca: p, acima: 0, surge: true });
+          else {
+            const n: Passo['novas'][number] = { para, peca: p, acima: vazias };
+            if (cruza(0, i)) n.porPortal = true;
+            passo.novas.push(n);
+          }
         }
         fundo = topo - 1;
       }
-    }
+    });
   }
 
-  /** Remédios que chegaram na última linha são entregues (somem e contam no objetivo). */
+  /** Remédios que chegaram ao fundo do caminho são entregues (somem e contam no objetivo). */
   private entregar(passo: Passo) {
-    const r = this.linhas - 1;
-    for (let c = 0; c < this.colunas; c++) {
-      const p = this.grade[r][c];
+    for (const pos of this.fundos()) {
+      const p = this.peca(pos);
       if (p?.cor === COR_REMEDIO) {
-        passo.entregues.push({ pos: { r, c }, peca: p });
-        this.grade[r][c] = null;
+        passo.entregues.push({ pos, peca: p });
+        this.grade[pos.r][pos.c] = null;
         passo.pontos += PONTOS_REMEDIO;
       }
     }
     return passo.entregues.length > 0;
+  }
+
+  /** A esteira anda: cada peça numa casa de esteira vai para a casa que a seta aponta. */
+  private andarEsteira(passo: Passo) {
+    const movidas: { de: Pos; para: Pos; peca: Peca }[] = [];
+    for (const [k, para] of this.esteira) {
+      const de = dePara(k);
+      const peca = this.peca(de);
+      if (peca) movidas.push({ de, para, peca });
+    }
+    for (const m of movidas) this.grade[m.de.r][m.de.c] = null;
+    for (const m of movidas) this.grade[m.para.r][m.para.c] = m.peca;
+    passo.esteira.push(...movidas);
+    return movidas.length > 0;
+  }
+
+  /** A lama se espalha para uma peça comum vizinha. */
+  private espalharLama(passo: Passo) {
+    const alvos: Pos[] = [];
+    for (let r = 0; r < this.linhas; r++) {
+      for (let c = 0; c < this.colunas; c++) {
+        if (this.grade[r][c]?.cor !== COR_LAMA) continue;
+        for (const [dr, dc] of VIZ) {
+          const v = { r: r + dr, c: c + dc };
+          const p = this.peca(v);
+          if (p && p.cor >= 0 && !p.especial && !p.trava && p.relogio === undefined && !alvos.some((a) => a.r === v.r && a.c === v.c)) alvos.push(v);
+        }
+      }
+    }
+    if (!alvos.length) return false;
+    const pos = alvos[Math.floor(this.rng() * alvos.length)];
+    const antiga = this.peca(pos)!;
+    const peca: Peca = { id: this.proximoId++, cor: COR_LAMA, camadas: 1 };
+    this.grade[pos.r][pos.c] = peca;
+    passo.lamas.push({ pos, peca, antiga });
+    return true;
   }
 
   private passoVazio(cascata: number): Passo {
@@ -473,6 +708,9 @@ export class Combina {
       caixas: [],
       gelatinas: [],
       entregues: [],
+      peixes: [],
+      esteira: [],
+      lamas: [],
       pontos: 0,
       cascata,
       multiplicador: multiplicadorDaCascata(cascata),
@@ -499,20 +737,65 @@ export class Combina {
       this.grade[b.r][b.c] = pb;
       return null;
     }
-    return this.resolver(passos, combo ? 2 : 1, [b, a]);
+    return this.resolver(passos, combo ? 2 : 1, [b, a], true);
   }
 
   /**
    * Resolve tudo o que ficou pendente: entrega remédios, combina grupos em cascata e cai até assentar.
    * Usado depois de uma troca, de uma ferramenta e na comemoração final.
    */
-  private resolver(passos: Passo[], cascata: number, preferidas: Pos[] = []): ResultadoTroca {
-    // um passo anterior pode ter deixado um remédio na última linha
+  private resolver(passos: Passo[], cascata: number, preferidas: Pos[] = [], fimDeJogada = false): ResultadoTroca {
+    // um passo anterior pode ter deixado um remédio no fundo
     const entregaInicial = this.passoVazio(cascata);
     if (this.entregar(entregaInicial)) {
       this.cair(entregaInicial);
       passos.push(entregaInicial);
     }
+    cascata = this.cascatas(passos, cascata, passos.length === 0 ? preferidas : []);
+    const res: ResultadoTroca = { passos };
+    if (fimDeJogada) {
+      // a esteira anda uma casa e o que combinar depois disso também conta
+      if (this.esteira.size) {
+        const pe = this.passoVazio(cascata);
+        if (this.andarEsteira(pe)) {
+          passos.push(pe);
+          cascata++;
+          const entrega = this.passoVazio(cascata);
+          if (this.entregar(entrega)) {
+            this.cair(entrega);
+            passos.push(entrega);
+          }
+          cascata = this.cascatas(passos, cascata, []);
+        }
+      }
+      // jogada que não limpou lama nenhuma: a lama cresce
+      const limpouLama = passos.some((p) => p.caixas.some((c) => c.peca.cor === COR_LAMA));
+      if (!limpouLama && this.lamaNoTabuleiro() > 0) {
+        const pl = this.passoVazio(cascata);
+        if (this.espalharLama(pl)) passos.push(pl);
+      }
+      // bombas-relógio que sobraram contam uma jogada (as que acabaram de nascer não)
+      const recem = new Set(passos.flatMap((p) => p.novas.map((n) => n.peca.id)));
+      const relogios: NonNullable<ResultadoTroca['relogios']> = [];
+      for (let r = 0; r < this.linhas; r++) {
+        for (let c = 0; c < this.colunas; c++) {
+          const p = this.grade[r][c];
+          if (!p || p.relogio === undefined) continue;
+          if (!recem.has(p.id)) p.relogio = Math.max(0, p.relogio - 1);
+          relogios.push({ pos: { r, c }, peca: p, restam: p.relogio });
+        }
+      }
+      if (relogios.length) {
+        res.relogios = relogios;
+        if (relogios.some((x) => x.restam <= 0)) res.estourou = true;
+      }
+    }
+    if (!this.temJogada()) res.embaralho = this.embaralhar();
+    return res;
+  }
+
+  /** Combina grupos em cascata e cai até assentar. Devolve a cascata seguinte. */
+  private cascatas(passos: Passo[], cascata: number, preferidas: Pos[]): number {
     for (let guarda = 0; guarda < 80; guarda++) {
       const grupos = this.encontrarGrupos();
       if (!grupos.length) break;
@@ -521,7 +804,7 @@ export class Combina {
       const novasEspeciais: { pos: Pos; peca: Peca }[] = [];
       const alvos: Pos[] = [];
       for (const g of grupos) {
-        const esp = this.especialDoGrupo(g, passos.length === 0 ? preferidas : []);
+        const esp = this.especialDoGrupo(g, guarda === 0 ? preferidas : []);
         const cor = this.peca(g.celulas[0])!.cor;
         if (esp) {
           const nova: Peca = { id: this.proximoId++, cor: esp.tipo === 'arcoiris' ? COR_NOVELO : cor, especial: esp.tipo };
@@ -536,7 +819,7 @@ export class Combina {
           }
           if (antiga.especial) {
             passo.ativadas.push({ pos: esp.pos, peca: antiga });
-            alvos.push(...this.alcance(esp.pos, antiga));
+            alvos.push(...this.alcance(esp.pos, antiga, passo));
           }
         }
         alvos.push(...g.celulas);
@@ -557,9 +840,7 @@ export class Combina {
         passos.push(entrega);
       }
     }
-    const res: ResultadoTroca = { passos };
-    if (!this.temJogada()) res.embaralho = this.embaralhar();
-    return res;
+    return cascata;
   }
 
   private comboDeTroca(a: Pos, b: Pos, pa: Peca, pb: Peca): Passo | null {
@@ -590,7 +871,8 @@ export class Combina {
           for (const p of this.todasDaCor(cor)) {
             const atual = this.peca(p)!;
             if (!atual.especial && !atual.trava) {
-              const tipo: Especial = outra.especial === 'bomba' ? 'bomba' : this.rng() < 0.5 ? 'linhaH' : 'linhaV';
+              const tipo: Especial =
+                outra.especial === 'bomba' || outra.especial === 'peixe' ? outra.especial : this.rng() < 0.5 ? 'linhaH' : 'linhaV';
               this.grade[p.r][p.c] = { ...atual, especial: tipo };
             }
           }
@@ -603,6 +885,31 @@ export class Combina {
     if (ea && eb) {
       marcar(a, pb);
       marcar(b, pa);
+      if (ea === 'peixe' || eb === 'peixe') {
+        const evitar = new Set([chave(a), chave(b)]);
+        if (ea === 'peixe' && eb === 'peixe') {
+          // dois peixinhos: três saem nadando
+          for (let k = 0; k < 3; k++) {
+            const t = this.alvoDoPeixe(b, evitar);
+            if (!t) break;
+            evitar.add(chave(t));
+            passo.peixes.push({ de: b, para: t, peca: pa });
+            alvos.push(t);
+          }
+        } else {
+          // o peixinho leva a outra especial até o alvo e ela dispara lá
+          const [peixe, outra] = ea === 'peixe' ? [pa, pb] : [pb, pa];
+          const t = this.alvoDoPeixe(b, evitar);
+          if (t) {
+            passo.peixes.push({ de: b, para: t, peca: peixe });
+            alvos.push(t, ...this.alcance(t, outra));
+          }
+        }
+        alvos.push(a, b);
+        this.limpar(alvos, passo, new Set(), ativadas);
+        this.cair(passo);
+        return passo;
+      }
       const linhas = (x: Especial) => x === 'linhaH' || x === 'linhaV';
       const cruz = (raio: number) => {
         for (let d = -raio; d <= raio; d++) {
@@ -651,7 +958,7 @@ export class Combina {
     for (let r = 0; r < this.linhas; r++) {
       for (let c = 0; c < this.colunas; c++) {
         const p = this.grade[r][c];
-        if (p && p.cor >= 0 && !p.especial && !p.trava) livres.push({ r, c });
+        if (p && p.cor >= 0 && !p.especial && !p.trava && p.relogio === undefined) livres.push({ r, c });
       }
     }
     for (let i = livres.length - 1; i > 0; i--) {
@@ -717,7 +1024,17 @@ export class Combina {
       }
       return n;
     };
-    return conta(0, -1) + conta(0, 1) >= 2 || conta(-1, 0) + conta(1, 0) >= 2;
+    if (conta(0, -1) + conta(0, 1) >= 2 || conta(-1, 0) + conta(1, 0) >= 2) return true;
+    // quadrado 2x2 com esta casa num dos cantos
+    const mesma = (r: number, c: number) => this.dentro({ r, c }) && this.grade[r][c]?.cor === peca.cor;
+    for (const dr of [-1, 0]) {
+      for (const dc of [-1, 0]) {
+        const r = p.r + dr;
+        const c = p.c + dc;
+        if (mesma(r, c) && mesma(r + 1, c) && mesma(r, c + 1) && mesma(r + 1, c + 1)) return true;
+      }
+    }
+    return false;
   }
 
   /** Uma troca que funciona (para a dica), ou null. */
@@ -792,7 +1109,8 @@ export type Objetivo =
   | { tipo: 'gelatina'; qtd: number } // limpar todas as casas com gelatina
   | { tipo: 'caixas'; qtd: number } // quebrar caixinhas
   | { tipo: 'remedios'; qtd: number } // levar remédios até embaixo
-  | { tipo: 'travas'; qtd: number }; // soltar peças do gelo ou da grade
+  | { tipo: 'travas'; qtd: number } // soltar peças do gelo ou da grade
+  | { tipo: 'lama'; qtd: number }; // limpar toda a lama (qtd = quanto tinha no começo)
 
 export interface FaseDef {
   numero: number;
@@ -803,6 +1121,9 @@ export interface FaseDef {
   paciente: string; // id do paciente (data/patients)
   mapa?: Mapa;
   remedios?: number;
+  tempo?: number; // fase contra o relógio: segundos em vez de jogadas
+  portais?: Portal[];
+  relogio?: Relogio;
 }
 
 export class Fase {
@@ -815,11 +1136,31 @@ export class Fase {
   remedios = 0;
   travas = 0;
   maiorCascata = 0;
+  /** Lama no tabuleiro agora (começa com a do mapa, cresce quando se espalha). */
+  lama: number;
+  /** Segundos que faltam (fases com tempo). */
+  tempo: number;
+  /** Uma bomba-relógio chegou a zero. */
+  estourou = false;
 
   constructor(def: FaseDef) {
     this.def = def;
     this.jogadas = def.jogadas;
     this.coletadas = new Array(def.cores).fill(0);
+    this.lama = def.mapa ? contarMapa(def.mapa).lama : 0;
+    this.tempo = def.tempo ?? 0;
+  }
+
+  get porTempo() {
+    return !!this.def.tempo;
+  }
+
+  passarTempo(segundos: number) {
+    this.tempo = Math.max(0, this.tempo - segundos);
+  }
+
+  adicionarTempo(segundos: number) {
+    this.tempo += segundos;
   }
 
   /** Conta o que um conjunto de passos limpou. */
@@ -829,7 +1170,9 @@ export class Fase {
       this.maiorCascata = Math.max(this.maiorCascata, p.cascata);
       for (const r of p.removidas) if (r.peca.cor >= 0 && r.peca.cor < this.coletadas.length) this.coletadas[r.peca.cor]++;
       this.gelatinas += p.gelatinas.filter((g) => g.restam === 0).length;
-      this.caixas += p.caixas.filter((c) => c.restam <= 0).length;
+      this.caixas += p.caixas.filter((c) => c.restam <= 0 && c.peca.cor === COR_CAIXA).length;
+      this.lama -= p.caixas.filter((c) => c.restam <= 0 && c.peca.cor === COR_LAMA).length;
+      this.lama += p.lamas.length;
       this.travas += p.travas.filter((t) => t.restam === 0).length;
       this.remedios += p.entregues.length;
     }
@@ -837,8 +1180,9 @@ export class Fase {
 
   /** Conta uma jogada válida e tudo o que ela limpou. */
   registrar(res: ResultadoTroca) {
-    this.jogadas--;
+    if (!this.porTempo) this.jogadas--;
     this.contar(res.passos);
+    if (res.estourou) this.estourou = true;
   }
 
   /** Ferramentas: contam o que limparam, sem gastar jogada. */
@@ -865,6 +1209,8 @@ export class Fase {
         return Math.max(0, o.qtd - this.remedios);
       case 'travas':
         return Math.max(0, o.qtd - this.travas);
+      case 'lama':
+        return Math.max(0, this.lama);
     }
   }
 
@@ -873,7 +1219,8 @@ export class Fase {
   }
 
   perdeu() {
-    return !this.venceu() && this.jogadas <= 0;
+    if (this.venceu()) return false;
+    return this.estourou || (this.porTempo ? this.tempo <= 0 : this.jogadas <= 0);
   }
 
   estrelas(pontos = this.pontos) {
@@ -890,7 +1237,7 @@ export class Fase {
 /** Contagens de obstáculos de um mapa (para montar os objetivos das fases). */
 export function contarMapa(mapa: Mapa) {
   const n = (letras: string) => mapa.join('').split('').filter((l) => letras.includes(l)).length;
-  return { gelatina: n('gG'), caixas: n('cC'), travas: n('iI#'), remedios: n('r') };
+  return { gelatina: n('gG'), caixas: n('cC'), travas: n('iI#'), remedios: n('r'), lama: n('l'), relogios: n('t'), buracos: n('x') };
 }
 
 /** Progresso salvo depois de vencer uma fase: libera a próxima e guarda o melhor número de estrelas. */
