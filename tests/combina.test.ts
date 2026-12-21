@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COR_CAIXA, COR_LAMA, COR_REMEDIO, Combina, Fase, contarMapa, faseAtual, multiplicadorDaCascata, progressoAposVitoria, type Peca } from '../src/core/combina';
+import { COR_CAIXA, COR_LAMA, COR_REMEDIO, Combina, Fase, contarMapa, estadoDoMapa, faseAtual, totalDeEstrelas, multiplicadorDaCascata, progressoAposVitoria, type Peca } from '../src/core/combina';
 import { seeded } from '../src/core/rng';
 import { FASES } from '../src/data/combina';
 
@@ -538,5 +538,22 @@ describe('Combina Pet: regras', () => {
         for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) expect(j.grade[r][c] === null).toBe(mapa[r][c] === 'x');
       }
     }
+  });
+
+  it('mapa de fases mostra estrelas, liberadas e a fase da vez', () => {
+    const m = estadoDoMapa({ nivel: 3, estrelas: [3, 1] }, 20);
+    expect(m).toHaveLength(20);
+    expect(m.slice(0, 4).map((f) => f.liberada)).toEqual([true, true, true, false]);
+    expect(m[0].estrelas).toBe(3);
+    expect(m[2].estrelas).toBe(0);
+    expect(m.filter((f) => f.atual).map((f) => f.numero)).toEqual([3]);
+    expect(totalDeEstrelas({ nivel: 3, estrelas: [3, 1] })).toBe(4);
+    // zerou tudo: a da vez é a última
+    const fim = estadoDoMapa({ nivel: 21, estrelas: new Array(20).fill(2) }, 20);
+    expect(fim.every((f) => f.liberada)).toBe(true);
+    expect(fim[19].atual).toBe(true);
+    // jogo novo: só a primeira
+    const novo = estadoDoMapa({ nivel: 1, estrelas: [] }, 20);
+    expect(novo.filter((f) => f.liberada)).toHaveLength(1);
   });
 });

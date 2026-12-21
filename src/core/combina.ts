@@ -1252,3 +1252,17 @@ export function progressoAposVitoria(p: ProgressoCombina, numero: number, estrel
 export function faseAtual(p: ProgressoCombina, totalFases: number) {
   return Math.max(1, Math.min(p.nivel, totalFases));
 }
+
+/** Situação de cada fase no mapa: estrelas já ganhas, se está liberada e qual é a da vez. */
+export function estadoDoMapa(p: ProgressoCombina, totalFases: number) {
+  const atual = faseAtual(p, totalFases);
+  return Array.from({ length: totalFases }, (_, i) => {
+    const numero = i + 1;
+    return { numero, estrelas: p.estrelas[i] ?? 0, liberada: numero <= p.nivel || numero === 1, atual: numero === atual };
+  });
+}
+
+/** Total de estrelas ganhas no Combina Pet. */
+export function totalDeEstrelas(p: ProgressoCombina) {
+  return p.estrelas.reduce((s, e) => s + (e ?? 0), 0);
+}
