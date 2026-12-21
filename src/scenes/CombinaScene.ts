@@ -1029,6 +1029,9 @@ export class CombinaScene extends Phaser.Scene {
       return;
     }
     this.arraste = { pos, x: p.x, y: p.y, feito: false };
+    const peca = this.motor.peca(pos);
+    const v = peca && this.vistas.get(peca.id);
+    if (v && !this.tweens.isTweening(v)) this.tweens.add({ targets: v, scaleX: 0.88, scaleY: 1.1, duration: 70, yoyo: true, ease: 'Quad.Out' });
   }
 
   private aoMover(p: Phaser.Input.Pointer) {
@@ -1255,8 +1258,10 @@ export class CombinaScene extends Phaser.Scene {
         delay: atraso + 90,
         ease: 'Quad.In',
         onStart: () => {
-          this.faiscas.particleTint = rem.peca.cor >= 0 ? PECAS[rem.peca.cor].cor : 0xffffff;
+          const tint = rem.peca.cor >= 0 ? PECAS[rem.peca.cor].cor : 0xffffff;
+          this.faiscas.particleTint = tint;
           this.faiscas.explode(7, x, y);
+          this.estouro(x, y, tint);
         },
         onComplete: () => v.destroy(),
       });
@@ -1268,6 +1273,7 @@ export class CombinaScene extends Phaser.Scene {
       const cx = vistas.size ? sx / n : BX + BW / 2;
       const cy = vistas.size ? sy / n : BY + BW / 2;
       this.textoFlutuante(cx, cy, `+${passo.pontos}`, 30 + Math.min(4, passo.cascata) * 3);
+      if (vistas.size) this.comemorarPasso(passo, cx, cy);
       if (passo.multiplicador >= 2) this.mostrarMultiplicador(passo.multiplicador);
     }
     if (passo.cascata >= 3 && vistas.size) {
@@ -1433,6 +1439,38 @@ export class CombinaScene extends Phaser.Scene {
     return fim;
   }
 
+  /** Brilho e anel que abrem no lugar de uma peça que sumiu. */
+  private estouro(x: number, y: number, tint: number) {
+    const flash = this.add.image(x, y, 'brilho').setDisplaySize(70, 70).setTint(tint).setDepth(15).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: flash, scale: flash.scale * 1.8, alpha: 0, duration: 260, ease: 'Quad.Out', onComplete: () => flash.destroy() });
+    const anel = this.add.graphics().setDepth(15).setPosition(x, y);
+    const r = { v: 10 };
+    this.tweens.add({
+      targets: r,
+      v: 42,
+      duration: 280,
+      ease: 'Quad.Out',
+      onUpdate: (tw) => {
+        anel.clear();
+        anel.lineStyle(5 * (1 - tw.progress) + 1, 0xffffff, 1 - tw.progress).strokeCircle(0, 0, r.v);
+      },
+      onComplete: () => anel.destroy(),
+    });
+  }
+
+  /** Combinação grande ou cascata longa: estrelinhas douradas e um "tranco" na câmera. */
+  private comemorarPasso(passo: Passo, cx: number, cy: number) {
+    const grande = passo.removidas.length >= 5 || passo.criadas.length > 0;
+    if (grande) {
+      this.faiscas.particleTint = 0xffe14d;
+      this.faiscas.explode(16, cx, cy);
+    }
+    if (passo.cascata >= 3) {
+      const cam = this.cameras.main;
+      this.tweens.add({ targets: cam, zoom: 1 + Math.min(0.05, 0.012 * passo.cascata), duration: 110, yoyo: true, ease: 'Quad.Out', onComplete: () => cam.setZoom(1) });
+    }
+  }
+
   /** Selo "x3" que aparece quando a cascata multiplica os pontos. */
   private mostrarMultiplicador(m: number) {
     const x = BX + BW - 70;
@@ -1463,7 +1501,10 @@ export class CombinaScene extends Phaser.Scene {
       onStart: () => mini.setAlpha(1),
       onComplete: () => {
         mini.destroy();
-        this.tweens.add({ targets: ob.icone, scale: ob.icone.scale * 1.2, duration: 80, yoyo: true });
+        if (!ob.icone.getData('pulando')) {
+          ob.icone.setData('pulando', true);
+          this.tweens.add({ targets: ob.icone, scale: ob.icone.scale * 1.2, duration: 80, yoyo: true, onComplete: () => ob.icone.setData('pulando', false) });
+        }
       },
     });
   }
@@ -1883,12 +1924,50 @@ export class CombinaScene extends Phaser.Scene {
     c.add(outlinedText(this, 0, -30, `${pontos.toLocaleString('pt-BR')} pontos`, 40, TXT.texto, '#ffffff'));
     const moeda = this.add.image(-50, 50, 'hud-moeda').setDisplaySize(70, 70);
     c.add([moeda, outlinedText(this, 30, 50, `+${moedas}`, 44, TXT.dourado, TXT.contorno)]);
+    this.voarMoedas(W / 2 - 50, 680 + 50, moedas, 400 + estrelas * 350 + 300);
     const proxima = this.fase.def.numero < FASES.length;
     c.add(
       button(this, proxima ? -140 : 0, 210, 250, 84, 'Menu', COR.roxo, COR.roxoEscuro, () => goTo(this, 'menu'), 32),
     );
     if (proxima) c.add(button(this, 140, 210, 250, 84, 'Próxima', COR.verde, COR.verdeEscuro, () => goTo(this, 'combina', { fase: this.fase.def.numero + 1 }), 32));
     else c.add(this.add.text(0, 130, 'Você completou todas as fases! Novas fases em breve.', { fontFamily: FONT, fontSize: '22px', color: TXT.suave, fontStyle: 'bold', align: 'center', wordWrap: { width: 520 } }).setOrigin(0.5));
+  }
+
+  /** Moedinhas saem do cartão e voam até o contador, que vai subindo. */
+  private voarMoedas(x: number, y: number, total: number, atraso: number) {
+    const final = this.g.state.coins;
+    const inicio = final - total;
+    const n = Math.min(10, Math.max(3, Math.round(total / 5)));
+    this.moedasTxt.setText(String(inicio)).setDepth(260);
+    const alvo = { x: 510, y: 52 };
+    const icone = this.add.image(alvo.x, alvo.y, 'hud-moeda').setDisplaySize(62, 62).setDepth(259);
+    const base = icone.scale;
+    for (let k = 0; k < n; k++) {
+      const m = this.add.image(x, y, 'hud-moeda').setDisplaySize(46, 46).setDepth(261).setAlpha(0);
+      const meio = { x: x + Phaser.Math.Between(-140, 140), y: y - Phaser.Math.Between(120, 260) };
+      const curva = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(x, y), new Phaser.Math.Vector2(meio.x, meio.y), new Phaser.Math.Vector2(alvo.x, alvo.y));
+      const t = { v: 0 };
+      this.tweens.add({
+        targets: t,
+        v: 1,
+        delay: atraso + k * 90,
+        duration: 650,
+        ease: 'Sine.In',
+        onStart: () => m.setAlpha(1),
+        onUpdate: () => {
+          const pt = curva.getPoint(t.v);
+          m.setPosition(pt.x, pt.y).setAngle(t.v * 360);
+        },
+        onComplete: () => {
+          m.destroy();
+          this.moedasTxt.setText(String(Math.round(inicio + (total * (k + 1)) / n)));
+          this.tweens.killTweensOf(icone);
+          this.tweens.add({ targets: icone, scale: { from: base * 1.25, to: base }, duration: 120, ease: 'Quad.Out' });
+          this.faiscas.particleTint = 0xffe14d;
+          this.faiscas.explode(5, alvo.x, alvo.y);
+        },
+      });
+    }
   }
 
   private perder() {
