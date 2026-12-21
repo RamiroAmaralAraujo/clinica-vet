@@ -1,6 +1,6 @@
 {
-  "estilo": "3d animated feature film style character art, stylized cartoon, pixar style, cute and charming, big expressive glossy eyes with bright catchlights, soft painterly shading, warm soft studio lighting with gentle rim light, vibrant saturated colors, smooth clean render, casual mobile game character, centered, plain soft light lavender background, high quality, masterpiece",
-  "negativo": "photo, photorealistic, realistic, uncanny, text, letters, watermark, logo, signature, frame, border, blurry, low quality, jpeg artifacts, deformed, disfigured, bad anatomy, extra fingers, extra limbs, extra legs, missing legs, mutated, cross-eyed, two heads, multiple characters, cropped head, dark background, busy background, scenery",
+  "estilo": "(3d cartoon character render:1.4), (pixar disney animation movie style:1.3), stylized proportions, slightly big head, big expressive glossy eyes with catchlights, smooth stylized skin, cute and charming, vibrant saturated colors, soft warm studio lighting, gentle rim light, clean render, mobile game character art",
+  "negativo": "(photo, photograph, photorealistic, realistic, hyperrealistic:1.5), (realistic skin, skin pores, skin texture, wrinkles:1.4), dslr, film grain, depth of field, room, interior, furniture, text, letters, watermark, logo, signature, frame, border, blurry, low quality, jpeg artifacts, deformed, disfigured, bad anatomy, extra fingers, extra limbs, extra legs, missing legs, mutated, cross-eyed, two heads, multiple characters, cropped head",
   "personagens": {
     "fabrine": {
       "largura": 896,
@@ -25,5 +25,8 @@
     "yorkshire": {
       "prompt": "full body of a cute small yorkshire terrier puppy, silky long fur, golden tan head and steel blue gray body, small pointy upright ears, top knot tied with a purple ribbon bow, sitting facing the viewer, big glossy dark eyes, small black nose, happy smile"
     }
-  }
+  },
+  "estilo_fim": "centered, (plain solid light lavender background:1.2), high quality",
+  "lora": null,
+  "_ajuda": "Opcional: lora = {\"arquivo\": \"nome.safetensors\", \"forca\": 0.8} (arquivo em ComfyUI/models/loras)."
 }

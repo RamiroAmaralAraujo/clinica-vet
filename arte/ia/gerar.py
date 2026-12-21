@@ -27,9 +27,9 @@ SERVIDOR = os.environ.get('COMFY', 'http://127.0.0.1:8188')
 MODELO = os.environ.get('COMFY_MODELO', 'DreamShaperXL_Lightning.safetensors')
 
 
-def fluxo(pos, neg, semente, largura, altura, passos, cfg, prefixo):
-    """Fluxo mínimo do ComfyUI (formato da API): modelo, textos, amostrador, decodificação e salvar."""
-    return {
+def fluxo(pos, neg, semente, largura, altura, passos, cfg, prefixo, lora=None):
+    """Fluxo mínimo do ComfyUI (formato da API): modelo (+ LoRA opcional), textos, amostrador, decodificação e salvar."""
+    wf = {
         '1': {'class_type': 'CheckpointLoaderSimple', 'inputs': {'ckpt_name': MODELO}},
         '2': {'class_type': 'CLIPTextEncode', 'inputs': {'text': pos, 'clip': ['1', 1]}},
         '3': {'class_type': 'CLIPTextEncode', 'inputs': {'text': neg, 'clip': ['1', 1]}},
@@ -40,6 +40,13 @@ def fluxo(pos, neg, semente, largura, altura, passos, cfg, prefixo):
         '6': {'class_type': 'VAEDecode', 'inputs': {'samples': ['5', 0], 'vae': ['1', 2]}},
         '7': {'class_type': 'SaveImage', 'inputs': {'filename_prefix': prefixo, 'images': ['6', 0]}},
     }
+    if lora:
+        wf['8'] = {'class_type': 'LoraLoader', 'inputs': {'lora_name': lora['arquivo'], 'strength_model': lora['forca'],
+                                                          'strength_clip': lora['forca'], 'model': ['1', 0], 'clip': ['1', 1]}}
+        wf['2']['inputs']['clip'] = ['8', 1]
+        wf['3']['inputs']['clip'] = ['8', 1]
+        wf['5']['inputs']['model'] = ['8', 0]
+    return wf
 
 
 _abrir = urllib.request.build_opener(urllib.request.ProxyHandler({})).open  # o ComfyUI é local: sem proxy
@@ -108,14 +115,14 @@ def main():
     ap.add_argument('-n', type=int, default=4, help='variações por personagem')
     ap.add_argument('--sementes', type=int, nargs='*')
     ap.add_argument('--passos', type=int, default=6)
-    ap.add_argument('--cfg', type=float, default=2.0)
+    ap.add_argument('--cfg', type=float, default=2.5)
     ap.add_argument('--sem-recorte', action='store_true')
     a = ap.parse_args()
     cfg = json.load(open(os.path.join(AQUI, 'personagens.json'), encoding='utf-8'))
     nomes = a.nomes or list(cfg['personagens'])
     for nome in nomes:
         p = cfg['personagens'][nome]
-        pos = p['prompt'] + ', ' + cfg['estilo']
+        pos = ', '.join(x for x in (cfg['estilo'], p['prompt'], cfg.get('estilo_fim', '')) if x)
         neg = cfg['negativo'] + (', ' + p['negativo'] if p.get('negativo') else '')
         sementes = a.sementes or [random.randint(1, 2**31) for _ in range(a.n)]
         pasta = os.path.join(AQUI, 'saida', nome)
@@ -123,7 +130,7 @@ def main():
         feitos = []
         for s in sementes:
             t = time.time()
-            img = gerar_uma(fluxo(pos, neg, s, p.get('largura', 1024), p.get('altura', 1024), a.passos, a.cfg, f'clinica/{nome}'))
+            img = gerar_uma(fluxo(pos, neg, s, p.get('largura', 1024), p.get('altura', 1024), a.passos, a.cfg, f'clinica/{nome}', cfg.get('lora')))
             base = os.path.join(pasta, f'{nome}-{s}')
             img.save(base + '.png')
             final = base + '.png'
