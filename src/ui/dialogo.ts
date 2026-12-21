@@ -4,8 +4,7 @@ import { PERSONAGENS, type CenaDef, type Fala } from '../data/historia';
 import { COR, TXT } from './paleta';
 import { FONT, outlinedText, ribbon } from './kit';
 
-const W = 720;
-const H = 1280;
+import { W, H } from './tela';
 
 /**
  * Toca a cena inteira e chama `onFim` quando o jogador passa a última fala (ou toca em Pular).

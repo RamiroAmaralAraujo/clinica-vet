@@ -91,3 +91,19 @@ export function caminho(de: string, para: string, arestas: [string, string][] = 
 export function profundidade(base: number | undefined): number {
   return base === undefined ? 0 : 10 + base;
 }
+
+export interface Area {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Rolagem da câmera presa dentro da área da cidade: a tela (larg x alt) nunca mostra além dela.
+ * Se a área for menor que a tela num eixo, a câmera fica centrada nesse eixo.
+ */
+export function limitarCamera(x: number, y: number, area: Area, larg: number, alt: number): { x: number; y: number } {
+  const eixo = (v: number, ini: number, tam: number, tela: number) => (tam <= tela ? ini + (tam - tela) / 2 : Math.min(Math.max(v, ini), ini + tam - tela));
+  return { x: eixo(x, area.x, area.w, larg), y: eixo(y, area.y, area.h, alt) };
+}

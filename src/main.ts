@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
 import { Game } from './core/Game';
 import { clearSave, exportSave, importSave, loadSave, lockSaves, writeSave } from './core/save';
-import { BoardScene, H, W } from './scenes/BoardScene';
+import { BoardScene } from './scenes/BoardScene';
+import { H, NITIDEZ, W, textosNitidos } from './ui/tela';
 import { CombinaScene } from './scenes/CombinaScene';
 import { MundoScene } from './scenes/MundoScene';
 import './style.css';
@@ -9,11 +10,13 @@ import './style.css';
 const game = new Game(loadSave());
 writeSave(game.state);
 
+textosNitidos();
+
 const phaserGame = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: W,
-  height: H,
+  width: Math.round(W * NITIDEZ),
+  height: Math.round(H * NITIDEZ),
   transparent: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [],

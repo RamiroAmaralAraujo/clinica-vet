@@ -3,9 +3,9 @@
 // A cada tarefa de reforma feita no tabuleiro, o mapa mostra a mudança acontecendo.
 import * as Phaser from 'phaser';
 import type { Game } from '../core/Game';
-import { camadasVisiveis, caminho, mudancaDaTarefa, pontosDeInteresse, profundidade } from '../core/mundo';
+import { camadasVisiveis, caminho, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade } from '../core/mundo';
 import { writeSave } from '../core/save';
-import type { PontoDeInteresse } from '../data/mundo';
+import { AREA_CAMERA, type PontoDeInteresse } from '../data/mundo';
 import { CAMADAS, FOLHAS, PONTOS, TAMANHO_MAPA } from '../data/mundoCamadas';
 import { CAPITULOS } from '../data/historia';
 import { TAREFAS_REFORMA } from '../data/reforma';
@@ -13,8 +13,7 @@ import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
 
-const W = 720;
-const H = 1280;
+import { W, H, prepararCamera, toque } from '../ui/tela';
 const MAPA_Y = 190; // onde o mapa começa (abaixo do topo)
 const ALTURA_FABRINE = 150; // altura do quadro (o corpo fica com uns 105 px; o resto é a folga do aceno)
 const ALTURA_MASCOTE = 90;
@@ -36,7 +35,8 @@ export class MundoScene extends Phaser.Scene {
   private fabrine!: Phaser.GameObjects.Sprite;
   private fabPonto = 'calcada-meio';
   private andando = false;
-  private arrasto: { x: number; scroll: number; moveu: boolean } | null = null;
+  private balaoAberto = false;
+  private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
   private mascote?: Phaser.GameObjects.Sprite;
 
@@ -49,6 +49,7 @@ export class MundoScene extends Phaser.Scene {
     this.camadas = new Map();
     this.icones = [];
     this.andando = false;
+    this.balaoAberto = false;
     this.arrasto = null;
     this.revelando = false;
   }
@@ -74,6 +75,7 @@ export class MundoScene extends Phaser.Scene {
   }
 
   create() {
+    prepararCamera(this);
     this.cameras.main.fadeIn(260, 243, 231, 254);
     this.criarAnimacoes();
     this.ceu();
@@ -81,9 +83,9 @@ export class MundoScene extends Phaser.Scene {
     for (const n of camadasVisiveis(visto)) this.porCamada(n);
     this.criarPersonagens(visto);
     this.criarHud();
-    this.cameras.main.setBounds(0, 0, TAMANHO_MAPA.w, H);
+    // sem setBounds: com a câmera ampliada pela nitidez, a rolagem é limitada à mão (limitarCamera)
     const foco = ponto(this.fabPonto);
-    this.cameras.main.scrollX = Phaser.Math.Clamp(foco.x - W / 2, 0, TAMANHO_MAPA.w - W);
+    this.rolar(foco.x - W / 2, foco.y - H * 0.6);
     this.arrastar();
     this.ambiente();
     if (this.g.revelacaoPendente()) this.time.delayedCall(700, () => this.revelarProxima());
@@ -199,12 +201,15 @@ export class MundoScene extends Phaser.Scene {
 
   private criarPersonagens(visto: number) {
     const cap = this.g.chapter();
-    this.fabPonto = (this.registry.get('fabrinePonto') as string) ?? (cap <= 2 ? 'banco' : 'porta');
+    // no banco ela ficaria escondida embaixo do balão dos atendimentos; volta para a calçada
+    const salvo = this.registry.get('fabrinePonto') as string | undefined;
+    this.fabPonto = salvo && salvo !== 'banco' ? salvo : cap <= 2 ? 'calcada-meio' : 'porta';
     const p = ponto(this.fabPonto);
     this.fabrine = this.add.sprite(p.x, p.y, 'mundo-fabrine-parada').setOrigin(0.5, 1);
     this.fabrine.setScale(ALTURA_FABRINE / FOLHAS['fabrine-parada'].h);
     this.fabrine.setDepth(profundidade(p.y - MAPA_Y));
     this.sombra(this.fabrine);
+    this.destacar(this.fabrine);
     this.respirar();
     this.fabrine.setInteractive({ useHandCursor: true }).on('pointerup', () => {
       if (this.arrasto?.moveu || this.andando) return;
@@ -234,6 +239,29 @@ export class MundoScene extends Phaser.Scene {
   private sombra(s: Phaser.GameObjects.Sprite) {
     const sh = this.add.ellipse(s.x, s.y - 2, s.displayWidth * 0.7, 14, 0x2b1e38, 0.25).setDepth(s.depth - 0.5);
     const seguir = () => sh.setPosition(s.x, s.y - 2).setDepth(s.depth - 0.5).setVisible(s.visible && s.alpha > 0.5);
+    this.events.on('update', seguir);
+    this.events.once('shutdown', () => this.events.off('update', seguir));
+  }
+
+  /**
+   * A Fabrine é a personagem do jogador: um anel lilás pulsando no chão e uma setinha
+   * em cima da cabeça fazem ela aparecer no meio do cenário.
+   */
+  private destacar(s: Phaser.GameObjects.Sprite) {
+    const anel = this.add.graphics();
+    anel.fillStyle(0xb98cff, 0.35).fillEllipse(0, 0, 92, 34);
+    anel.lineStyle(4, 0xffffff, 0.95).strokeEllipse(0, 0, 92, 34);
+    anel.lineStyle(3, 0x8a4fe0, 1).strokeEllipse(0, 0, 80, 28);
+    this.tweens.add({ targets: anel, scaleX: 1.12, scaleY: 1.12, alpha: 0.7, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const seta = this.add.graphics();
+    seta.fillStyle(0x6a2fc0, 1).fillTriangle(-22, -6, 22, -6, 0, 24);
+    seta.fillStyle(0xffe14d, 1).fillTriangle(-15, -2, 15, -2, 0, 17);
+    let sobe = 0;
+    this.tweens.add({ targets: { v: 0 }, v: 1, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut', onUpdate: (tw) => (sobe = (tw.getValue() ?? 0) * 10) });
+    const seguir = () => {
+      anel.setPosition(s.x, s.y - 4).setDepth(s.depth - 0.6);
+      seta.setPosition(s.x, s.y - ALTURA_FABRINE * 0.72 - 24 - sobe).setDepth(s.depth + 0.4).setVisible(!this.balaoAberto);
+    };
     this.events.on('update', seguir);
     this.events.once('shutdown', () => this.events.off('update', seguir));
   }
@@ -286,7 +314,9 @@ export class MundoScene extends Phaser.Scene {
         onUpdate: () => {
           this.fabrine.setDepth(profundidade(this.fabrine.y - MAPA_Y));
           const cam = this.cameras.main;
-          if (this.fabrine.x - cam.scrollX < 140 || this.fabrine.x - cam.scrollX > W - 140) cam.scrollX = Phaser.Math.Clamp(this.fabrine.x - W / 2, 0, TAMANHO_MAPA.w - W);
+          const fx = this.fabrine.x - cam.scrollX;
+          const fy = this.fabrine.y - cam.scrollY;
+          if (fx < 140 || fx > W - 140 || fy < 320 || fy > H - 160) this.rolar(this.fabrine.x - W / 2, this.fabrine.y - H * 0.6);
         },
         onComplete: () => passo(i + 1),
       });
@@ -307,7 +337,8 @@ export class MundoScene extends Phaser.Scene {
     c.add([g, t]).setScale(0);
     c.y -= bh / 2;
     this.tweens.add({ targets: c, scale: 1, duration: 260, ease: 'Back.Out' });
-    this.tweens.add({ targets: c, alpha: 0, delay: 3400, duration: 400, onComplete: () => c.destroy() });
+    this.balaoAberto = true;
+    this.tweens.add({ targets: c, alpha: 0, delay: 3400, duration: 400, onComplete: () => { c.destroy(); this.balaoAberto = false; } });
   }
 
   // =============================================================== ícones
@@ -404,7 +435,8 @@ export class MundoScene extends Phaser.Scene {
     const cam = this.cameras.main;
     this.tweens.add({
       targets: cam,
-      scrollX: Phaser.Math.Clamp(cx - W / 2, 0, TAMANHO_MAPA.w - W),
+      scrollX: this.limite(cx - W / 2, cy - H / 2).x,
+      scrollY: this.limite(cx - W / 2, cy - H / 2).y,
       duration: 700,
       ease: 'Sine.InOut',
       onComplete: () => {
@@ -422,7 +454,7 @@ export class MundoScene extends Phaser.Scene {
         this.time.delayedCall(1100, () => {
           confettiFx(this, cx, cy - 80, 60, ICONES + 15);
           const t = TAREFAS_REFORMA[k - 1];
-          floatText(this, Phaser.Math.Clamp(cx, cam.scrollX + 200, cam.scrollX + W - 200), cy - 60, `${t.nome}: pronto!`, '#ffe14d', ICONES + 20);
+          floatText(this, Phaser.Math.Clamp(cx, cam.scrollX + 200, cam.scrollX + W - 200), Phaser.Math.Clamp(cy - 60, cam.scrollY + 260, cam.scrollY + H - 200), `${t.nome}: pronto!`, '#ffe14d', ICONES + 20);
           this.g.marcarRevelado();
           writeSave(this.g.state);
         });
@@ -490,13 +522,29 @@ export class MundoScene extends Phaser.Scene {
     this.tweens.add({ targets: dica, alpha: 0, delay: 5000, duration: 800 });
   }
 
+  /** Rolagem permitida: a tela nunca passa da área da cidade (AREA_CAMERA, que começa em MAPA_Y). */
+  private limite(x: number, y: number) {
+    return limitarCamera(x, y, { ...AREA_CAMERA, y: MAPA_Y + AREA_CAMERA.y }, W, H);
+  }
+
+  private rolar(x: number, y: number) {
+    const l = this.limite(x, y);
+    this.cameras.main.setScroll(l.x, l.y);
+  }
+
   private arrastar() {
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => (this.arrasto = { x: p.x, scroll: this.cameras.main.scrollX, moveu: false }));
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      const t = toque(p);
+      const cam = this.cameras.main;
+      this.arrasto = { x: t.x, y: t.y, sx: cam.scrollX, sy: cam.scrollY, moveu: false };
+    });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!this.arrasto || !p.isDown || this.revelando) return;
-      const dx = p.x - this.arrasto.x;
-      if (Math.abs(dx) > 12) this.arrasto.moveu = true;
-      if (this.arrasto.moveu) this.cameras.main.scrollX = Phaser.Math.Clamp(this.arrasto.scroll - dx, 0, TAMANHO_MAPA.w - W);
+      const t = toque(p);
+      const dx = t.x - this.arrasto.x;
+      const dy = t.y - this.arrasto.y;
+      if (Math.hypot(dx, dy) > 12) this.arrasto.moveu = true;
+      if (this.arrasto.moveu) this.rolar(this.arrasto.sx - dx, this.arrasto.sy - dy);
     });
     // o "moveu" vale até o fim deste toque (os objetos leem no pointerup)
     this.input.on('pointerup', () => this.time.delayedCall(0, () => (this.arrasto = null)));

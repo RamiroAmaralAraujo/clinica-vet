@@ -26,8 +26,7 @@ import { PATIENTS, PET_NAMES } from '../data/patients';
 import { FONT, button, closeButton, goTo, ribbon, hudPill, iconButton, outlinedText, panel } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
 
-const W = 720;
-const H = 1280;
+import { W, H, prepararCamera, toque } from '../ui/tela';
 const CELL = 80;
 const GAP = 2;
 const STEP = CELL + GAP;
@@ -103,6 +102,7 @@ export class CombinaScene extends Phaser.Scene {
   }
 
   create() {
+    prepararCamera(this);
     this.cameras.main.fadeIn(220, 243, 231, 254);
     const def = FASES[this.numero - 1];
     this.fase = new Fase(def);
@@ -1026,7 +1026,8 @@ export class CombinaScene extends Phaser.Scene {
 
   // ================================================================ toque
 
-  private aoTocar(p: Phaser.Input.Pointer) {
+  private aoTocar(ptr: Phaser.Input.Pointer) {
+    const p = { ...toque(ptr), isDown: ptr.isDown };
     if (this.ocupado) return;
     const pos = this.casaEm(p.x, p.y);
     if (!pos) return;
@@ -1040,7 +1041,8 @@ export class CombinaScene extends Phaser.Scene {
     if (v && !this.tweens.isTweening(v)) this.tweens.add({ targets: v, scaleX: 0.88, scaleY: 1.1, duration: 70, yoyo: true, ease: 'Quad.Out' });
   }
 
-  private aoMover(p: Phaser.Input.Pointer) {
+  private aoMover(ptr: Phaser.Input.Pointer) {
+    const p = { ...toque(ptr), isDown: ptr.isDown };
     const a = this.arraste;
     if (!a || a.feito || this.ocupado || !p.isDown) return;
     const dx = p.x - a.x;
@@ -1854,13 +1856,15 @@ export class CombinaScene extends Phaser.Scene {
     let inicio: { y: number; mundo: number } | null = null;
     let vel = 0;
     let ultimo = 0;
-    const tocar = (p: Phaser.Input.Pointer) => {
+    const tocar = (ptr: Phaser.Input.Pointer) => {
+      const p = toque(ptr);
       inicio = { y: p.y, mundo: mundo.y };
       arrastou = false;
       vel = 0;
       ultimo = p.y;
     };
-    const mover = (p: Phaser.Input.Pointer) => {
+    const mover = (ptr: Phaser.Input.Pointer) => {
+      const p = { ...toque(ptr), isDown: ptr.isDown };
       if (!inicio || !p.isDown) return;
       if (Math.abs(p.y - inicio.y) > 10) arrastou = true;
       vel = p.y - ultimo;

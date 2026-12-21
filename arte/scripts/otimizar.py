@@ -1,11 +1,14 @@
 """Copia os renders de arte/renders para public/assets no tamanho usado no jogo."""
 import os
+import sys
 from PIL import Image, ImageChops, ImageFilter
 
 RAIZ = os.path.join(os.path.dirname(__file__), '..', '..')
 ORIGEM = os.path.join(RAIZ, 'arte', 'renders')
 DESTINO = os.path.join(RAIZ, 'public', 'assets')
-TAMANHOS = {'itens': 192, 'geradores': 192, 'tabuleiro': 192, 'hud': 96, 'pets': 256, 'personagens': 800, 'cenario': 900, 'combina': 160, 'menu': 320}
+# O jogo desenha na resolução real da tela (até 2,5x o tamanho lógico), então as imagens têm
+# folga de pixels para não ficarem borradas no iPhone.
+TAMANHOS = {'itens': 192, 'geradores': 192, 'tabuleiro': 192, 'hud': 192, 'pets': 384, 'personagens': 800, 'cenario': 900, 'combina': 256, 'menu': 320}
 ESPECIAIS = {'fabrine-rosto.png': 192}  # o rosto aparece pequeno, na barra de informações
 
 # Itens e geradores ganham um contorno escuro e macio: as peças claras se destacam em qualquer fundo
@@ -28,7 +31,11 @@ def contornar(im, tam, cor=(58, 30, 92), px=3, alfa=0.7):
     return Image.alpha_composite(borda, tela)
 
 
+# python otimizar.py hud pets  -> refaz só essas pastas
+SO = set(sys.argv[1:])
 for pasta, tam in TAMANHOS.items():
+    if SO and pasta not in SO:
+        continue
     os.makedirs(os.path.join(DESTINO, pasta), exist_ok=True)
     for nome in sorted(os.listdir(os.path.join(ORIGEM, pasta))):
         if not nome.endswith('.png'):

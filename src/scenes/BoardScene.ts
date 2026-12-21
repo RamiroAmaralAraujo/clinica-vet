@@ -17,8 +17,8 @@ import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel, plainText
 import { confettiFx, floatText, flyArc, heartsFx, punch, smokeFx } from '../ui/fx';
 import { tocarCena } from '../ui/dialogo';
 
-export const W = 720;
-export const H = 1280;
+export { W, H } from '../ui/tela';
+import { W, H, prepararCamera, toque } from '../ui/tela';
 
 const COLS = BALANCE.boardCols;
 const ROWS = BALANCE.boardRows;
@@ -120,6 +120,7 @@ export class BoardScene extends Phaser.Scene {
   }
 
   create() {
+    prepararCamera(this);
     this.cameras.main.fadeIn(220, 243, 231, 254);
     const stopListening = this.g.on((e) => this.onGameEvent(e));
     this.g.tickEnergy();
@@ -1464,7 +1465,8 @@ export class BoardScene extends Phaser.Scene {
     return Math.abs(x - MALETA.x) <= MALETA.w / 2 + 10 && Math.abs(y - MALETA.y) <= MALETA.h / 2 + 14;
   }
 
-  private onDown(p: Phaser.Input.Pointer) {
+  private onDown(ptr: Phaser.Input.Pointer) {
+    const p = { ...toque(ptr), isDown: ptr.isDown };
     this.lastInput = this.time.now;
     if (this.busy || this.popupOpen) return;
     const i = this.indexAt(p.x, p.y);
@@ -1483,7 +1485,8 @@ export class BoardScene extends Phaser.Scene {
     this.drag = { from: i, startX: p.x, startY: p.y, moved: false };
   }
 
-  private onMove(p: Phaser.Input.Pointer) {
+  private onMove(ptr: Phaser.Input.Pointer) {
+    const p = { ...toque(ptr), isDown: ptr.isDown };
     if (!this.drag || !p.isDown) return;
     const d = this.drag;
     const cell = this.g.state.board[d.from];
@@ -1526,7 +1529,8 @@ export class BoardScene extends Phaser.Scene {
     });
   }
 
-  private onUp(p: Phaser.Input.Pointer) {
+  private onUp(ptr: Phaser.Input.Pointer) {
+    const p = { ...toque(ptr), isDown: ptr.isDown };
     const d = this.drag;
     this.drag = null;
     this.dragFrame.setVisible(false);

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
-import { camadasVisiveis, caminho, mudancaDaTarefa, pontosDeInteresse } from '../src/core/mundo';
+import { camadasVisiveis, caminho, limitarCamera, mudancaDaTarefa, pontosDeInteresse } from '../src/core/mundo';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
-import { CAMADAS, PONTOS } from '../src/data/mundoCamadas';
-import { CAMINHOS, FOCO_DA_TAREFA, REGRAS_CAMADAS } from '../src/data/mundo';
+import { CAMADAS, PONTOS, TAMANHO_MAPA } from '../src/data/mundoCamadas';
+import { AREA_CAMERA, CAMINHOS, FOCO_DA_TAREFA, REGRAS_CAMADAS } from '../src/data/mundo';
 import { TAREFAS_REFORMA } from '../src/data/reforma';
 
 const fixo = () => 0;
@@ -99,5 +99,21 @@ describe('Mini mundo', () => {
     expect(g.revelacaoPendente()).toBeNull();
     expect(Game.newState(0).mundoVisto).toBe(0);
     expect(BALANCE.clinicPrice).toBeGreaterThan(0);
+  });
+});
+
+describe('câmera do mini mundo', () => {
+  const area = { x: 100, y: -50, w: 1500, h: 1600 };
+  it('não deixa a tela passar da área da cidade', () => {
+    expect(limitarCamera(-500, -500, area, 720, 1280)).toEqual({ x: 100, y: -50 });
+    expect(limitarCamera(5000, 5000, area, 720, 1280)).toEqual({ x: 880, y: 270 });
+    expect(limitarCamera(400, 100, area, 720, 1280)).toEqual({ x: 400, y: 100 });
+  });
+  it('centraliza quando a área é menor que a tela', () => {
+    expect(limitarCamera(0, 999, { x: 0, y: 0, w: 2000, h: 1000 }, 720, 1280)).toEqual({ x: 0, y: -140 });
+  });
+  it('a área da câmera cabe dentro do mapa renderizado', () => {
+    expect(AREA_CAMERA.x).toBeGreaterThanOrEqual(0);
+    expect(AREA_CAMERA.x + AREA_CAMERA.w).toBeLessThanOrEqual(TAMANHO_MAPA.w);
   });
 });

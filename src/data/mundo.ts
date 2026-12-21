@@ -86,3 +86,9 @@ export const IMAGEM_DA_TAREFA: Record<string, string> = {
   jardim: 'arv-1-verde',
   fachada: 'clinica-nova',
 };
+
+/**
+ * Até onde a câmera pode rolar, em pixels do mapa (o mapa começa em y = 0; valores negativos
+ * mostram o céu acima dele). A cidade passa um pouco dessa área, então a borda fica fora da tela.
+ */
+export const AREA_CAMERA = { x: 0, y: -190, w: 1260, h: 1280 };

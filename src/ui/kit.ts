@@ -6,6 +6,7 @@ import { PATIENTS } from '../data/patients';
 import { NOVELO, PECAS } from '../data/combina';
 import { FUNDOS, HUMORES, PERSONAGENS } from '../data/historia';
 import { COR, TXT } from './paleta';
+import { W, H } from './tela';
 
 export const FONT = '"Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif';
 
@@ -170,8 +171,6 @@ export interface Popup {
  * `onClosed` roda depois que o pop-up some.
  */
 export function popupFrame(scene: Phaser.Scene, title: string, w: number, h: number, onClosed: () => void, opts: { closable?: boolean; cy?: number; fill?: number; edge?: number } = {}): Popup {
-  const W = scene.scale.width;
-  const H = scene.scale.height;
   const layer = scene.add.container(0, 0).setDepth(200);
   const dim = scene.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.72).setInteractive();
   const card = scene.add.container(W / 2, opts.cy ?? H / 2);
