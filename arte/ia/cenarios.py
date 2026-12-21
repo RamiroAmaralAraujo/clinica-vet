@@ -23,12 +23,12 @@ LARGURA, ALTURA = 768, 1344
 ESTILO = ('(stylized 3d cartoon environment:1.3), painted mobile game background, (pixar disney animation movie style:1.2), '
           'soft warm light, vibrant saturated colors, cozy, charming, clean render, high quality, vertical composition')
 NEGATIVO = ('(photo, photograph, photorealistic, realistic, hyperrealistic:1.5), dslr, film grain, (people, person, character, human, '
-            'animal, dog, cat:1.4), (text, letters, words, sign, signage, logo, watermark, signature:1.5), frame, border, blurry, '
+            'animal, dog, puppy, cat, pet, creature:1.7), (text, letters, words, sign, signage, logo, watermark, signature:1.5), frame, border, blurry, '
             'low quality, jpeg artifacts, deformed, scary, horror, dark gloomy')
 CENARIOS = {
     'fundo-bairro': 'cozy residential street of a small brazilian town at late afternoon, colorful little houses with red clay tile roofs, '
                     'green trees, sidewalk, warm orange and lilac sunset sky, the lower third calm, simple and darker, empty street',
-    'fundo-sala': 'cozy living room of a family home, comfortable sofa with cushions, round rug, a small empty dog bed, potted plants, '
+    'fundo-sala': 'cozy living room of a family home, comfortable sofa with cushions, round rug, (an empty round cushion on the floor:1.2), potted plants, '
                   'window with warm golden sunlight, wooden floor, homey and welcoming',
     'fundo-clinica-dentro': 'reception of a renovated veterinary clinic, clean and cheerful, (lavender walls:1.3) with cyan accents, '
                             'reception counter, potted plants, light clean floor, bright and welcoming, empty waiting chairs',
