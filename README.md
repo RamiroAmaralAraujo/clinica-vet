@@ -24,6 +24,10 @@ No GitHub: Settings → Pages → Source = **GitHub Actions** (só na primeira v
 2. Toque em **Compartilhar** → **Adicionar à Tela de Início**.
 3. Abra pelo ícone. O jogo funciona offline depois da primeira abertura.
 
+## Protótipo visual
+
+Tela estática com a direção de arte (cartoon semi-3D, arte original): `public/visual/index.html`, publicada em `/visual/`.
+
 ## Estrutura
 
 - `src/data/` números e conteúdo do jogo (cadeias, geradores, pacientes, progressão, balanceamento)

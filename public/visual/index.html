@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Clínica Vet: protótipo visual</title>
+<style>
+  :root { --w: min(100vw, 430px); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #2b1d3a; font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-user-select: none; user-select: none; }
+  .phone { width: var(--w); min-height: 100vh; margin: 0 auto; position: relative; overflow: hidden;
+    background: linear-gradient(#ffe9d6 0%, #ffd9c2 34%, #fbe7f1 34.2%, #fde4ee 100%); }
+  /* ---------- HUD ---------- */
+  .hud { display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top) + 8px) 8px 6px; position: relative; z-index: 3; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 0 #c48a6a, 0 3px 6px #0003; overflow: hidden; background: #ffd1a8; flex: none; position: relative; }
+  .avatar .lv { position: absolute; bottom: -4px; left: -2px; background: linear-gradient(#a78bfa, #6d28d9); color: #fff; font: 800 10px/1 system-ui; padding: 3px 5px; border-radius: 8px; border: 2px solid #fff; }
+  .pill { flex: 1; height: 30px; border-radius: 16px; background: linear-gradient(#fff, #f3e8de); box-shadow: inset 0 -3px 0 #e2cbb8, 0 2px 4px #0002; display: flex; align-items: center; padding-left: 30px; padding-right: 26px; position: relative; font-weight: 900; color: #6b3f22; font-size: 15px; }
+  .pill svg.ic { position: absolute; left: -6px; top: -5px; width: 38px; height: 38px; filter: drop-shadow(0 2px 1px #0003); }
+  .pill .plus { position: absolute; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(#7ee07a, #2fa52b); color: #fff; font: 900 18px/22px system-ui; text-align: center; box-shadow: inset 0 -2px 0 #1e7a1b; }
+  .shop { width: 40px; height: 40px; flex: none; }
+  /* ---------- Cena ---------- */
+  .scene { position: relative; height: 178px; margin-top: -4px; }
+  .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bubble { position: absolute; right: 18px; top: 8px; width: 84px; height: 70px; background: #fff; border-radius: 18px; box-shadow: 0 3px 0 #e8d3c3, 0 5px 10px #0002; display: grid; place-items: center; }
+  .bubble:after { content: ""; position: absolute; left: 10px; bottom: -10px; border: 10px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  .bubble svg { width: 54px; height: 54px; }
+  /* ---------- Pedidos ---------- */
+  .orders { display: flex; gap: 6px; padding: 0 8px; margin-top: -26px; position: relative; z-index: 2; }
+  .order { flex: 1; background: linear-gradient(#fffdfb, #fff1e6); border-radius: 14px; padding: 6px; box-shadow: 0 3px 0 #e6c9b3, 0 6px 10px #0002; display: flex; align-items: center; gap: 4px; position: relative; }
+  .order.ready { background: linear-gradient(#f2fff0, #dcf7d6); box-shadow: 0 3px 0 #8fd487, 0 6px 10px #0002; }
+  .order .face { width: 48px; height: 48px; flex: none; border-radius: 12px; background: radial-gradient(circle at 50% 35%, #fff6d8, #ffc9a0); overflow: hidden; }
+  .order .needs { display: flex; flex-direction: column; gap: 2px; }
+  .order .needs svg { width: 34px; height: 34px; }
+  .order .reward { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); background: linear-gradient(#fff, #fbecd9); border-radius: 10px; padding: 1px 7px; font: 900 11px/16px system-ui; color: #8a5a2b; box-shadow: 0 2px 0 #e2c3a3; white-space: nowrap; }
+  .order .check { position: absolute; top: -6px; right: -4px; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(#7ee07a, #2fa52b); color: #fff; font: 900 14px/22px system-ui; text-align: center; border: 2px solid #fff; }
+  /* ---------- Tabuleiro ---------- */
+  .board { margin: 18px 8px 0; padding: 6px; border-radius: 18px; background: linear-gradient(#fbd3e3, #f7bfd6); box-shadow: inset 0 2px 0 #fff8, 0 4px 0 #e59ab9, 0 8px 14px #0002; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cell { aspect-ratio: 1; border-radius: 10px; background: linear-gradient(#fff7fa, #fde9f1); box-shadow: inset 0 -2px 0 #f3cddd; display: grid; place-items: center; position: relative; }
+  .cell:nth-child(even) { background: linear-gradient(#fff, #fff1f6); }
+  .cell svg { width: 88%; height: 88%; filter: drop-shadow(0 2px 1.5px #7a3b5533); }
+  .cell.sel { box-shadow: inset 0 0 0 3px #ffb02e, 0 0 10px #ffcf5a; }
+  .cell.glow:before { content: ""; position: absolute; inset: -6px; border-radius: 50%; background: radial-gradient(#fff6b0cc, #fff6b000 70%); }
+  .cell .badge { position: absolute; right: 1px; bottom: 1px; font: 900 10px/1 system-ui; color: #fff; background: #8b5cf6; border-radius: 6px; padding: 2px 4px; border: 1.5px solid #fff; }
+  .cell.box { background: linear-gradient(#e9c79b, #d4a774); box-shadow: inset 0 -3px 0 #b98955, inset 0 2px 0 #f6dcb8; }
+  .cell.box span { position: relative; z-index: 1; background: #b98955; border-radius: 8px; padding: 3px 6px; font: 900 14px/1 system-ui; color: #fff; text-shadow: 0 2px 0 #9a6a3a; }
+  .cell.box:after { content: ""; position: absolute; top: 0; bottom: 0; left: 44%; width: 12%; background: #e9cfa6aa; }
+  /* ---------- Barra inferior ---------- */
+  .info { margin: 10px 8px 0; background: linear-gradient(#fff, #fbefe6); border-radius: 16px; padding: 8px 10px; display: flex; align-items: center; gap: 10px; box-shadow: 0 3px 0 #e6c9b3; }
+  .info svg { width: 46px; height: 46px; flex: none; }
+  .info b { color: #6b3f22; font-size: 15px; display: block; }
+  .info small { color: #a07a5c; font-size: 12px; }
+  .btn { margin-left: auto; background: linear-gradient(#ffd36b, #f59e0b); color: #fff; font: 900 14px/1 system-ui; padding: 10px 14px; border-radius: 12px; box-shadow: inset 0 -3px 0 #c97a06, 0 2px 4px #0002; text-shadow: 0 1px 0 #b45309; }
+  .banner { margin: 12px 8px 16px; padding: 10px; text-align: center; border-radius: 18px; background: linear-gradient(#5fe0d0, #14a89a); box-shadow: inset 0 -4px 0 #0e7c72, 0 4px 10px #0003; font: 900 26px/1 system-ui; color: #fff; text-shadow: 0 3px 0 #0b6e65, 0 0 2px #0b6e65; letter-spacing: .5px; }
+  .banner small { display: block; font-size: 12px; font-weight: 700; text-shadow: none; opacity: .9; margin-top: 4px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- gradientes comuns -->
+    <radialGradient id="gWhite" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f1eef2"/><stop offset="1" stop-color="#c9c1d0"/></radialGradient>
+    <radialGradient id="gRed" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ff9aa6"/><stop offset=".55" stop-color="#ef4458"/><stop offset="1" stop-color="#a5172b"/></radialGradient>
+    <radialGradient id="gBlue" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#bfe3ff"/><stop offset=".55" stop-color="#4b9df2"/><stop offset="1" stop-color="#1d4fa8"/></radialGradient>
+    <radialGradient id="gGreen" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#d6ff9a"/><stop offset=".55" stop-color="#7cd23a"/><stop offset="1" stop-color="#3a8a14"/></radialGradient>
+    <radialGradient id="gAmber" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffe3a3"/><stop offset=".5" stop-color="#f2a23a"/><stop offset="1" stop-color="#a8550f"/></radialGradient>
+    <radialGradient id="gTan" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff1d6"/><stop offset=".55" stop-color="#f1c98e"/><stop offset="1" stop-color="#b9824a"/></radialGradient>
+    <radialGradient id="gPurple" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f0d8ff"/><stop offset=".55" stop-color="#b16cf0"/><stop offset="1" stop-color="#6a26b0"/></radialGradient>
+    <radialGradient id="gGold" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff7c2"/><stop offset=".5" stop-color="#ffc932"/><stop offset="1" stop-color="#c47a06"/></radialGradient>
+    <radialGradient id="gSkin" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#ffe3cc"/><stop offset=".7" stop-color="#f6b98f"/><stop offset="1" stop-color="#d98a5e"/></radialGradient>
+    <radialGradient id="gFurOrange" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#ffd7a1"/><stop offset=".6" stop-color="#e59a4c"/><stop offset="1" stop-color="#a85b1f"/></radialGradient>
+    <radialGradient id="gFurGray" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#f3f3f7"/><stop offset=".6" stop-color="#b9bcc8"/><stop offset="1" stop-color="#6f7384"/></radialGradient>
+    <radialGradient id="gFurBrown" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#d59a6a"/><stop offset=".6" stop-color="#8f5631"/><stop offset="1" stop-color="#4f2a14"/></radialGradient>
+    <linearGradient id="gGlass" x1="0" x2="1"><stop offset="0" stop-color="#dff5ff"/><stop offset=".5" stop-color="#9fd6f0"/><stop offset="1" stop-color="#5aa6c8"/></linearGradient>
+    <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7a86a"/><stop offset="1" stop-color="#a8622c"/></linearGradient>
+    <linearGradient id="gCabinet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe6f0"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+
+    <!-- ===== Curativos ===== -->
+    <symbol id="algodao" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="54" rx="20" ry="4" fill="#0002"/>
+      <circle cx="22" cy="36" r="13" fill="url(#gWhite)"/><circle cx="42" cy="36" r="13" fill="url(#gWhite)"/><circle cx="32" cy="26" r="15" fill="url(#gWhite)"/>
+      <ellipse cx="27" cy="19" rx="6" ry="3.5" fill="#fff" opacity=".9"/>
+    </symbol>
+    <symbol id="gaze" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="55" rx="22" ry="4" fill="#0002"/>
+      <path d="M12 22 v22 a20 9 0 0 0 40 0 v-22z" fill="url(#gTan)"/>
+      <path d="M12 30 a20 9 0 0 0 40 0 M12 38 a20 9 0 0 0 40 0" stroke="#d7b27c" stroke-width="1.5" fill="none"/>
+      <ellipse cx="32" cy="22" rx="20" ry="9" fill="#fffaf0"/><ellipse cx="32" cy="22" rx="7" ry="3" fill="#d9b88a"/>
+      <ellipse cx="24" cy="19" rx="5" ry="2" fill="#fff"/>
+    </symbol>
+    <symbol id="atadura" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="56" rx="24" ry="4" fill="#0002"/>
+      <path d="M38 40 C48 44 52 52 60 52 l-1 6 C50 58 44 50 36 47z" fill="#fff4e6"/>
+      <path d="M10 20 v24 a22 10 0 0 0 44 0 v-24z" fill="url(#gWhite)"/>
+      <path d="M10 36 a22 10 0 0 0 44 0 v6 a22 10 0 0 1 -44 0z" fill="url(#gRed)"/>
+      <path d="M29 44 h6 M32 41 v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="32" cy="20" rx="22" ry="10" fill="#fffdf8"/><ellipse cx="32" cy="20" rx="8" ry="3.5" fill="#e3d6c6"/>
+      <rect x="14" y="24" width="4" height="14" rx="2" fill="#fff" opacity=".8"/>
+    </symbol>
+    <symbol id="curativo" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="54" rx="22" ry="4" fill="#0002"/>
+      <g transform="rotate(-30 32 32)">
+        <rect x="6" y="22" width="52" height="20" rx="10" fill="url(#gAmber)"/>
+        <rect x="23" y="22" width="18" height="20" fill="#fff1dc"/>
+        <g fill="#c77a2e" opacity=".55"><circle cx="13" cy="29" r="1.4"/><circle cx="17" cy="35" r="1.4"/><circle cx="47" cy="29" r="1.4"/><circle cx="51" cy="35" r="1.4"/></g>
+        <rect x="10" y="24" width="40" height="3" rx="1.5" fill="#fff" opacity=".6"/>
+      </g>
+    </symbol>
+    <!-- ===== Remédios ===== -->
+    <symbol id="capsula" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="54" rx="18" ry="4" fill="#0002"/>
+      <g transform="rotate(-40 32 32)">
+        <path d="M32 18 h-8 a12 12 0 0 0 0 24 h8z" fill="url(#gRed)"/>
+        <path d="M32 18 h8 a12 12 0 0 1 0 24 h-8z" fill="url(#gWhite)"/>
+        <rect x="16" y="21" width="30" height="4" rx="2" fill="#fff" opacity=".75"/>
+      </g>
+    </symbol>
+    <symbol id="xarope" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="58" rx="16" ry="3.5" fill="#0002"/>
+      <rect x="24" y="6" width="16" height="10" rx="3" fill="url(#gBlue)"/>
+      <path d="M26 16 h12 v6 c8 3 10 8 10 14 v16 a6 6 0 0 1 -6 6 h-20 a6 6 0 0 1 -6 -6 v-16 c0 -6 2 -11 10 -14z" fill="url(#gAmber)"/>
+      <rect x="18" y="34" width="28" height="14" rx="3" fill="#fff"/><path d="M29 41 h6 M32 38 v6" stroke="#ef4458" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="20" y="25" width="4" height="8" rx="2" fill="#fff" opacity=".7"/>
+    </symbol>
+    <symbol id="seringa" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="56" rx="22" ry="3.5" fill="#0002"/>
+      <g transform="rotate(-35 32 32)">
+        <rect x="2" y="29" width="10" height="6" rx="2" fill="url(#gBlue)"/><rect x="10" y="31" width="8" height="2" fill="#7aa7d8"/>
+        <rect x="16" y="23" width="30" height="18" rx="4" fill="url(#gGlass)" opacity=".95"/>
+        <rect x="28" y="25" width="16" height="14" rx="2" fill="#8fe06b" opacity=".9"/>
+        <rect x="46" y="27" width="5" height="10" fill="#cfd6e2"/><rect x="51" y="31" width="11" height="2" rx="1" fill="#9aa3b5"/>
+        <rect x="18" y="25" width="24" height="3" rx="1.5" fill="#fff" opacity=".8"/>
+      </g>
+    </symbol>
+    <symbol id="vacina" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="58" rx="14" ry="3.5" fill="#0002"/>
+      <rect x="22" y="6" width="20" height="10" rx="3" fill="url(#gPurple)"/>
+      <rect x="25" y="15" width="14" height="5" fill="#c9cfdb"/>
+      <rect x="20" y="20" width="24" height="36" rx="7" fill="url(#gGlass)"/>
+      <rect x="22" y="34" width="20" height="20" rx="5" fill="#b77cf5" opacity=".85"/>
+      <rect x="24" y="23" width="4" height="26" rx="2" fill="#fff" opacity=".8"/>
+      <path d="M44 12 l3 -4 l3 4 l-3 4z" fill="#fff59a"/>
+    </symbol>
+    <!-- ===== Pet shop ===== -->
+    <symbol id="osso" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="54" rx="22" ry="4" fill="#0002"/>
+      <g transform="rotate(-20 32 32)" fill="url(#gTan)">
+        <rect x="14" y="26" width="36" height="12" rx="6"/>
+        <circle cx="13" cy="25" r="7"/><circle cx="13" cy="39" r="7"/><circle cx="51" cy="25" r="7"/><circle cx="51" cy="39" r="7"/>
+      </g>
+      <ellipse cx="22" cy="24" rx="6" ry="2" fill="#fff" opacity=".7" transform="rotate(-20 32 32)"/>
+    </symbol>
+    <symbol id="tigela" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="56" rx="24" ry="4" fill="#0002"/>
+      <g fill="url(#gFurBrown)"><circle cx="22" cy="28" r="5"/><circle cx="31" cy="25" r="5"/><circle cx="40" cy="28" r="5"/><circle cx="27" cy="31" r="5"/><circle cx="36" cy="31" r="5"/></g>
+      <path d="M8 32 h48 l-6 18 a6 6 0 0 1 -6 4 h-24 a6 6 0 0 1 -6 -4z" fill="url(#gRed)"/>
+      <ellipse cx="32" cy="32" rx="24" ry="5" fill="#ff8a98"/>
+      <path d="M26 42 a3 3 0 1 1 6 0 a3 3 0 1 1 6 0 c0 4 -6 7 -6 7 s-6 -3 -6 -7z" fill="#fff" opacity=".9"/>
+    </symbol>
+    <symbol id="bola" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="56" rx="18" ry="4" fill="#0002"/>
+      <circle cx="32" cy="32" r="20" fill="url(#gGreen)"/>
+      <path d="M14 24 c10 4 10 20 2 24 M50 16 c-10 6 -10 26 0 32" stroke="#fff" stroke-width="3" fill="none" opacity=".9"/>
+      <ellipse cx="25" cy="22" rx="6" ry="3.5" fill="#fff" opacity=".8"/>
+    </symbol>
+    <symbol id="coleira" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="56" rx="22" ry="4" fill="#0002"/>
+      <ellipse cx="32" cy="30" rx="22" ry="14" fill="none" stroke="url(#gPurple)" stroke-width="8"/>
+      <circle cx="32" cy="46" r="8" fill="url(#gGold)"/><path d="M29 45 a1.5 1.5 0 1 1 3 0 a1.5 1.5 0 1 1 3 0 c0 2 -3 3.5 -3 3.5 s-3 -1.5 -3 -3.5z" fill="#fff"/>
+      <path d="M14 26 a20 12 0 0 1 14 -9" stroke="#fff" stroke-width="2.5" fill="none" opacity=".7"/>
+    </symbol>
+    <!-- ===== Geradores ===== -->
+    <symbol id="armario" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="59" rx="24" ry="3.5" fill="#0002"/>
+      <rect x="10" y="8" width="44" height="50" rx="7" fill="url(#gCabinet)" stroke="#c6d0de" stroke-width="1.5"/>
+      <rect x="10" y="8" width="44" height="10" rx="6" fill="url(#gRed)"/>
+      <rect x="14" y="21" width="17" height="32" rx="4" fill="#eef3f9" stroke="#cbd6e4"/><rect x="33" y="21" width="17" height="32" rx="4" fill="#eef3f9" stroke="#cbd6e4"/>
+      <path d="M32 26 v14 M25 33 h14" stroke="#ef4458" stroke-width="5" stroke-linecap="round"/>
+      <rect x="16" y="23" width="3" height="26" rx="1.5" fill="#fff"/>
+    </symbol>
+    <symbol id="farmacia" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="59" rx="24" ry="3.5" fill="#0002"/>
+      <rect x="8" y="10" width="48" height="48" rx="6" fill="url(#gWood)"/>
+      <rect x="12" y="14" width="40" height="40" rx="3" fill="#fdf1e2"/>
+      <rect x="12" y="32" width="40" height="3" fill="#c98b52"/>
+      <rect x="15" y="20" width="7" height="12" rx="2" fill="url(#gBlue)"/><rect x="24" y="22" width="7" height="10" rx="2" fill="url(#gAmber)"/><rect x="33" y="19" width="7" height="13" rx="2" fill="url(#gGreen)"/><rect x="42" y="23" width="7" height="9" rx="2" fill="url(#gPurple)"/>
+      <rect x="16" y="40" width="10" height="12" rx="2" fill="url(#gRed)"/><rect x="29" y="42" width="8" height="10" rx="2" fill="url(#gWhite)"/><rect x="40" y="38" width="8" height="14" rx="2" fill="url(#gBlue)"/>
+    </symbol>
+    <!-- ===== Personagens (originais) ===== -->
+    <symbol id="cachorro" viewBox="0 0 64 64">
+      <path d="M10 20 c-6 8 -4 24 4 28 c4 -6 6 -14 8 -20z" fill="url(#gFurBrown)"/>
+      <path d="M54 20 c6 8 4 24 -4 28 c-4 -6 -6 -14 -8 -20z" fill="url(#gFurBrown)"/>
+      <ellipse cx="32" cy="34" rx="20" ry="20" fill="url(#gFurOrange)"/>
+      <ellipse cx="32" cy="44" rx="11" ry="8" fill="#fff1df"/>
+      <ellipse cx="32" cy="39" rx="4.5" ry="3.2" fill="#3a2416"/><ellipse cx="31" cy="38" rx="1.4" ry=".8" fill="#fff"/>
+      <path d="M28 47 q4 -3 8 0" stroke="#3a2416" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <ellipse cx="24" cy="31" rx="3.2" ry="4" fill="#2b1a10"/><ellipse cx="40" cy="31" rx="3.2" ry="4" fill="#2b1a10"/>
+      <circle cx="25" cy="29.5" r="1.3" fill="#fff"/><circle cx="41" cy="29.5" r="1.3" fill="#fff"/>
+      <path d="M19 27 l8 -3 M45 27 l-8 -3" stroke="#7a4420" stroke-width="1.8" stroke-linecap="round"/>
+      <ellipse cx="19" cy="38" rx="3.5" ry="2" fill="#ff7f8a" opacity=".6"/><ellipse cx="45" cy="38" rx="3.5" ry="2" fill="#ff7f8a" opacity=".6"/>
+      <rect x="30" y="14" width="16" height="6" rx="3" fill="#fff4e6" transform="rotate(-20 38 17)"/>
+    </symbol>
+    <symbol id="gato" viewBox="0 0 64 64">
+      <path d="M12 26 l2 -18 l14 10z M52 26 l-2 -18 l-14 10z" fill="url(#gFurGray)"/>
+      <path d="M15 22 l1 -9 l7 6z M49 22 l-1 -9 l-7 6z" fill="#ffb3c1"/>
+      <ellipse cx="32" cy="36" rx="21" ry="18" fill="url(#gFurGray)"/>
+      <ellipse cx="32" cy="44" rx="9" ry="6" fill="#fff"/>
+      <path d="M30 41 h4 l-2 2.5z" fill="#ff8fa3"/>
+      <ellipse cx="23" cy="34" rx="4" ry="5" fill="#7bd389"/><ellipse cx="41" cy="34" rx="4" ry="5" fill="#7bd389"/>
+      <ellipse cx="23" cy="34.5" rx="1.6" ry="4" fill="#1d2a1f"/><ellipse cx="41" cy="34.5" rx="1.6" ry="4" fill="#1d2a1f"/>
+      <circle cx="24.5" cy="32" r="1.2" fill="#fff"/><circle cx="42.5" cy="32" r="1.2" fill="#fff"/>
+      <path d="M14 42 l-8 -1 M14 45 l-8 2 M50 42 l8 -1 M50 45 l8 2" stroke="#8a8fa0" stroke-width="1"/>
+      <ellipse cx="18" cy="41" rx="3.5" ry="2" fill="#ff8fa3" opacity=".5"/><ellipse cx="46" cy="41" rx="3.5" ry="2" fill="#ff8fa3" opacity=".5"/>
+    </symbol>
+    <symbol id="coelho" viewBox="0 0 64 64">
+      <ellipse cx="23" cy="14" rx="6" ry="14" fill="url(#gWhite)"/><ellipse cx="41" cy="14" rx="6" ry="14" fill="url(#gWhite)"/>
+      <ellipse cx="23" cy="15" rx="3" ry="10" fill="#ffc2cf"/><ellipse cx="41" cy="15" rx="3" ry="10" fill="#ffc2cf"/>
+      <ellipse cx="32" cy="40" rx="19" ry="17" fill="url(#gWhite)"/>
+      <ellipse cx="25" cy="38" rx="3" ry="3.8" fill="#3b2230"/><ellipse cx="39" cy="38" rx="3" ry="3.8" fill="#3b2230"/>
+      <circle cx="26" cy="36.5" r="1.1" fill="#fff"/><circle cx="40" cy="36.5" r="1.1" fill="#fff"/>
+      <ellipse cx="32" cy="45" rx="2.5" ry="1.8" fill="#ff8fa3"/>
+      <path d="M32 47 v2 M29 50 q3 2 6 0" stroke="#b07a8a" stroke-width="1.2" fill="none"/>
+      <ellipse cx="20" cy="45" rx="3.5" ry="2" fill="#ff8fa3" opacity=".55"/><ellipse cx="44" cy="45" rx="3.5" ry="2" fill="#ff8fa3" opacity=".55"/>
+    </symbol>
+    <symbol id="vet" viewBox="0 0 120 160">
+      <!-- jaleco -->
+      <path d="M18 160 c0 -34 16 -52 42 -52 s42 18 42 52z" fill="url(#gCabinet)"/>
+      <path d="M48 108 l12 22 l12 -22z" fill="#7ad0c4"/>
+      <path d="M44 110 c-6 14 -6 26 4 30 c8 3 12 -4 10 -10" stroke="#3b4a6b" stroke-width="3" fill="none"/>
+      <circle cx="58" cy="130" r="4" fill="url(#gBlue)"/>
+      <!-- pescoço e rosto -->
+      <rect x="52" y="92" width="16" height="18" rx="6" fill="#e9a27a"/>
+      <path d="M28 52 c0 -26 18 -40 34 -40 s32 14 32 40 c0 10 -2 18 -6 24 c-2 -10 -6 -16 -6 -16z" fill="url(#gFurBrown)"/>
+      <ellipse cx="60" cy="62" rx="28" ry="32" fill="url(#gSkin)"/>
+      <!-- franja e rabo de cavalo -->
+      <path d="M32 50 c6 -20 30 -26 50 -10 c-10 -2 -18 2 -24 8 c-8 -6 -18 -4 -26 2z" fill="#6b3a1e"/>
+      <path d="M88 40 c16 8 18 34 6 52 c4 -16 0 -30 -10 -40z" fill="url(#gFurBrown)"/>
+      <circle cx="86" cy="38" r="6" fill="url(#gRed)"/>
+      <!-- olhos grandes -->
+      <ellipse cx="48" cy="64" rx="7" ry="8.5" fill="#fff"/><ellipse cx="72" cy="64" rx="7" ry="8.5" fill="#fff"/>
+      <circle cx="49" cy="65" r="5.2" fill="#4a8a5c"/><circle cx="71" cy="65" r="5.2" fill="#4a8a5c"/>
+      <circle cx="49" cy="65.5" r="2.6" fill="#13241a"/><circle cx="71" cy="65.5" r="2.6" fill="#13241a"/>
+      <circle cx="51" cy="62.5" r="1.8" fill="#fff"/><circle cx="73" cy="62.5" r="1.8" fill="#fff"/>
+      <path d="M40 54 q8 -5 15 -1 M65 53 q7 -4 15 1" stroke="#5a2f17" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M58 70 q2 6 4 0" stroke="#c9775a" stroke-width="1.8" fill="none"/>
+      <path d="M50 80 q10 9 20 0 q-10 4 -20 0z" fill="#c0394f"/><path d="M53 81 q7 3 14 0" fill="#fff"/>
+      <ellipse cx="40" cy="76" rx="6" ry="3.5" fill="#ff8f8f" opacity=".45"/><ellipse cx="80" cy="76" rx="6" ry="3.5" fill="#ff8f8f" opacity=".45"/>
+    </symbol>
+    <!-- HUD -->
+    <symbol id="raio" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="url(#gBlue)"/><path d="M23 7 l-10 15 h7 l-3 11 l11 -15 h-7z" fill="#fff59a" stroke="#c78f00" stroke-width="1"/></symbol>
+    <symbol id="moeda" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="url(#gGold)"/><circle cx="20" cy="20" r="11" fill="none" stroke="#e0a000" stroke-width="2"/><path d="M17 16 a2.5 2.5 0 1 1 3 0 a2.5 2.5 0 1 1 3 0 M15 22 a2 2 0 1 1 0.1 0 M26 22 a2 2 0 1 1 0.1 0" fill="#c47a06"/><ellipse cx="20" cy="25" rx="4.5" ry="3.5" fill="#c47a06"/></symbol>
+    <symbol id="pata" viewBox="0 0 40 40"><path d="M20 3 l4 9 l10 1 l-7 7 l2 10 l-9 -5 l-9 5 l2 -10 l-7 -7 l10 -1z" fill="url(#gPurple)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="loja" viewBox="0 0 40 40"><rect x="6" y="16" width="28" height="20" rx="3" fill="url(#gCabinet)"/><path d="M4 16 l4 -10 h24 l4 10z" fill="url(#gRed)"/><path d="M10 16 l2 -10 M18 16 v-10 M24 16 l1 -10" stroke="#fff" stroke-width="3"/><rect x="16" y="24" width="8" height="12" rx="2" fill="#7ad0c4"/></symbol>
+  </defs>
+</svg>
+
+<div class="phone">
+  <div class="hud">
+    <div class="avatar"><svg viewBox="0 0 40 40" width="40" height="40"><use href="#vet" x="-18" y="-22" width="76" height="101"/></svg><span class="lv">7</span></div>
+    <div class="pill"><svg class="ic"><use href="#raio"/></svg>87<span class="plus">+</span></div>
+    <div class="pill"><svg class="ic"><use href="#moeda"/></svg>2450<span class="plus">+</span></div>
+    <div class="pill"><svg class="ic"><use href="#pata"/></svg>318<span class="plus">+</span></div>
+    <svg class="shop"><use href="#loja"/></svg>
+  </div>
+
+  <div class="scene">
+    <svg viewBox="0 0 390 178" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe8e2"/><stop offset="1" stop-color="#9ed8cf"/></linearGradient>
+        <linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset="1" stop-color="#ffd59a"/></linearGradient>
+        <radialGradient id="light" cx="50%" cy="20%" r="60%"><stop offset="0" stop-color="#fff8" /><stop offset="1" stop-color="#fff0"/></radialGradient>
+      </defs>
+      <rect width="390" height="178" fill="url(#wall)"/>
+      <rect x="20" y="18" width="110" height="80" rx="10" fill="url(#win)" stroke="#fff" stroke-width="6"/>
+      <path d="M75 18 v80 M20 58 h110" stroke="#fff" stroke-width="4"/>
+      <rect x="150" y="26" width="58" height="40" rx="6" fill="#fff" opacity=".9"/><path d="M179 34 v24 M167 46 h24" stroke="#ef4458" stroke-width="7" stroke-linecap="round"/>
+      <rect x="0" y="120" width="390" height="58" fill="url(#wood2)"/>
+      <linearGradient id="wood2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c99a"/><stop offset="1" stop-color="#d79a63"/></linearGradient>
+      <rect x="0" y="120" width="390" height="6" fill="#fff" opacity=".5"/>
+      <rect width="390" height="178" fill="url(#light)"/>
+      <!-- planta -->
+      <rect x="340" y="92" width="26" height="30" rx="5" fill="url(#gRed)"/><circle cx="346" cy="84" r="12" fill="url(#gGreen)"/><circle cx="360" cy="78" r="13" fill="url(#gGreen)"/>
+      <!-- veterinária -->
+      <svg x="150" y="22" width="120" height="160" viewBox="0 0 120 160"><use href="#vet"/></svg>
+      <!-- paciente na mesa -->
+      <rect x="40" y="128" width="110" height="10" rx="5" fill="#dfe6f0"/>
+      <svg x="62" y="80" width="64" height="64" viewBox="0 0 64 64"><use href="#cachorro"/></svg>
+    </svg>
+    <div class="bubble"><svg viewBox="0 0 64 64"><use href="#atadura"/></svg></div>
+  </div>
+
+  <div class="orders">
+    <div class="order ready"><div class="face"><svg viewBox="0 0 64 64" width="48" height="48"><use href="#gato"/></svg></div>
+      <div class="needs"><svg viewBox="0 0 64 64"><use href="#xarope"/></svg></div><span class="check">✓</span><span class="reward">🪙 24 · ⭐ 8</span></div>
+    <div class="order"><div class="face"><svg viewBox="0 0 64 64" width="48" height="48"><use href="#coelho"/></svg></div>
+      <div class="needs"><svg viewBox="0 0 64 64"><use href="#osso"/></svg><svg viewBox="0 0 64 64"><use href="#capsula"/></svg></div><span class="reward">🪙 15 · ⭐ 5</span></div>
+    <div class="order"><div class="face"><svg viewBox="0 0 64 64" width="48" height="48"><use href="#cachorro"/></svg></div>
+      <div class="needs"><svg viewBox="0 0 64 64"><use href="#vacina"/></svg></div><span class="reward">🪙 60 · ⭐ 20</span></div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="info">
+    <svg viewBox="0 0 64 64"><use href="#atadura"/></svg>
+    <div><b>Atadura · nível 5</b><small>Junte 2 para criar uma Tala</small></div>
+    <span class="btn">Vender +16</span>
+  </div>
+
+  <div class="banner">Junte e cuide!<small>Protótipo visual · arte original</small></div>
+</div>
+
+<script>
+  // Layout do tabuleiro 7x9: id do símbolo, "box:N" (caixa bloqueada até o nível N) ou vazio.
+  const L = [
+    'box:9','box:9','box:8','box:8','box:8','box:9','box:9',
+    'box:8','algodao','','osso','','bola','box:8',
+    'capsula','algodao','gaze','','coleira','osso','',
+    '','atadura*','','xarope','capsula','','tigela',
+    'gaze','','curativo','','','seringa','',
+    '','algodao','','bola','vacina','','capsula',
+    'osso','','gaze','','','tigela','',
+    '','curativo','','capsula','algodao','','bola',
+    'armario','','farmacia','','','','box:10',
+  ];
+  const board = document.getElementById('board');
+  for (const v of L) {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    if (v.startsWith('box:')) {
+      c.classList.add('box');
+      const s = document.createElement('span'); s.textContent = v.slice(4); c.appendChild(s);
+    } else if (v) {
+      const id = v.replace('*', '');
+      if (v.endsWith('*')) c.classList.add('sel', 'glow');
+      c.innerHTML = `<svg viewBox="0 0 64 64"><use href="#${id}"/></svg>`;
+      if (id === 'armario' || id === 'farmacia') c.innerHTML += '<span class="badge">⚡</span>';
+    }
+    board.appendChild(c);
+  }
+</script>
+</body>
+</html>

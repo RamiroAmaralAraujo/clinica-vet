@@ -1,15 +1,24 @@
-# Guia de estilo (rascunho para aprovação)
+# Guia de estilo
 
-Três imagens de teste em `arte/estilo/` fixam o visual: um item (Atadura, nível 5), um paciente (cachorro doente) e um gerador (Armário de curativos). `prancha-estilo.png` mostra as três lado a lado.
+Direção atual: **cartoon "semi-3D" brilhante**, o mesmo tipo de visual dos jogos de merge casuais do gênero (como o jogo de referência), com desenhos 100% originais. Não copiamos nem decalcamos arte, personagens ou ícones de outros jogos.
 
-As imagens são vetoriais (SVG), feitas por código, com uma cópia PNG em 512x512. Abrem e podem ser editadas no Krita ou no Inkscape.
+Protótipo visual: `public/visual/index.html` (publicado em `/visual/` no GitHub Pages) e captura em `arte/estilo/prototipo-visual.png`.
 
-## Regras
+## O que define o estilo
 
-- **Contorno:** marrom escuro `#3d2b1f`, 8 px num quadro de 256 px, cantos e pontas arredondados.
-- **Cores:** chapadas, com no máximo uma sombra e um brilho branco por forma. Sem degradê.
-- **Paleta base:** fundo creme `#fdf6ec`; Curativos vermelho `#e94f64`; Remédios azul `#3b82f6`; Pet shop verde `#22c55e`; energia amarelo `#facc15`; pelagens em laranja/marrom (`#d98b4a`, `#8a4f24`).
-- **Formas:** arredondadas e "gordinhas", leitura clara em 64 px (tamanho no tabuleiro do iPhone).
-- **Sombra no chão:** elipse marrom com 15% de opacidade.
-- **Pets:** cabeça grande, olhos simples (traço ou ponto), bochechas rosadas. Duas expressões por espécie: doente e feliz.
-- **Quadro:** 256x256, item centralizado com uns 20 px de margem; exportar PNG com fundo transparente.
+| Elemento | Regra |
+| --- | --- |
+| Itens do tabuleiro | Volume com degradê radial (luz em cima à esquerda), brilho branco pequeno, sombra suave no chão. Sem contorno grosso. |
+| Paleta | Saturada e quente. Vermelho `#ef4458`, azul `#4b9df2`, verde `#7cd23a`, âmbar `#f2a23a`, roxo `#b16cf0`, dourado `#ffc932`. |
+| Tabuleiro | Moldura rosa (`#f7bfd6`) com casas claras arredondadas; casas bloqueadas são caixas de papelão com o nível de desbloqueio. |
+| HUD | Pílulas creme com ícone redondo brilhante à esquerda (energia azul, moedas douradas, estrelas roxas) e botão verde "+". |
+| Pedidos | Cartões creme arredondados com retrato do paciente, itens pedidos e recompensa; cartão verde com ✓ quando pode atender. |
+| Personagens | Proporção "cabeça grande", olhos grandes com dois brilhos, bochechas rosadas, sombreamento suave em degradê. |
+| Cena | Fundo da clínica com luz quente e personagem acima do tabuleiro, balão com o item pedido. |
+| Botões e faixas | Degradê vertical com "borda" inferior mais escura (efeito 3D), texto branco grosso com sombra. |
+
+## Produção
+
+- Ícones e personagens em SVG com degradês, exportados para PNG 256x256 (itens) e 512x512 (personagens).
+- Para um acabamento mais "renderizado", os pets podem depois ser modelados no Blender e renderizados como imagens, mantendo esta paleta.
+- As 3 imagens de teste anteriores (contorno grosso, cores chapadas) ficam como estilo alternativo descartado.
