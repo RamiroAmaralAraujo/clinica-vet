@@ -2,31 +2,36 @@
 import { BALANCE, LOCKED_CELLS, START_WRAPPED } from '../data/balance';
 import { BAUS, type BauId } from '../data/baus';
 import { CHAINS, MAX_LEVEL, type ChainId } from '../data/chains';
-import { GENERATORS, type GeneratorDef } from '../data/generators';
+import { GENERATORS, GENERATOR_MAX_LEVEL, GENERATOR_UPGRADES, type GeneratorDef, type GeneratorUpgrade } from '../data/generators';
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
+import { CENAS, type CenaDef } from '../data/historia';
+import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../data/diarias';
 import { defaultRng, pick, randInt, type Rng } from './rng';
-import type { Cell, Order, OrderItem, SaveData } from './types';
+import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export type GameEvent =
-  | { type: 'levelUp'; level: number; chapter?: string }
+  | { type: 'levelUp'; level: number }
   | { type: 'generatorUnlocked'; generator: GeneratorDef }
   | { type: 'discovered'; chain: ChainId; level: number }
   | { type: 'orderCompleted'; order: Order; coins: number; xp: number }
   | { type: 'cellsUnlocked'; cells: number[] }
   | { type: 'bubbleSpawned'; index: number }
   | { type: 'chestPlaced'; index: number; chest: BauId }
+  | { type: 'toolPlaced'; index: number; tool: ToolId }
   | { type: 'orderExpired'; order: Order }
-  | { type: 'renovated'; task: TarefaReforma };
+  | { type: 'renovated'; task: TarefaReforma }
+  | { type: 'clinicBought' }
+  | { type: 'chapterChanged'; chapter: number };
 
 export type TapResult =
   | { ok: true; index: number }
   | { ok: false; reason: 'noEnergy' | 'boardFull' | 'notGenerator' };
 
-export type MoveResult = 'moved' | 'merged' | 'swapped' | 'unwrapped' | 'invalid';
+export type MoveResult = 'moved' | 'merged' | 'swapped' | 'unwrapped' | 'split' | 'wild' | 'invalid';
 
 export type ChestTap =
   | { kind: 'started'; seconds: number } // começou a destrancar
@@ -70,6 +75,11 @@ export class Game {
       patinhas: 0,
       reforma: [],
       pendingCells: [],
+      clinicaComprada: false,
+      inventario: [],
+      inventarioVagas: BALANCE.inventorySlotsStart,
+      colecaoResgatada: [],
+      diarias: { dia: '', feito: {}, resgatadas: [] },
     };
   }
 
@@ -193,8 +203,9 @@ export class Game {
     if (wasFull) this.state.energyUpdatedAt = now;
 
     let r = this.rng();
-    let level = gen.drops[0].level;
-    for (const d of gen.drops) {
+    const drops = this.generatorLevel(index) > 1 ? GENERATOR_UPGRADES[this.generatorLevel(index) - 2].drops : gen.drops;
+    let level = drops[0].level;
+    for (const d of drops) {
       if (r < d.chance) {
         level = d.level;
         break;
@@ -203,7 +214,37 @@ export class Game {
     }
     this.state.board[target] = { kind: 'item', chain: gen.chain, level };
     this.discover(gen.chain, level);
+    this.countDaily('geradores', now);
     return { ok: true, index: target };
+  }
+
+  /** Nível de melhoria do gerador na casa `index` (1 se não for gerador ou nunca melhorou). */
+  generatorLevel(index: number): number {
+    const c = this.state.board[index];
+    return c?.kind === 'generator' ? (c.nivel ?? 1) : 1;
+  }
+
+  /** Próxima melhoria do gerador (null se já está no máximo). */
+  nextGeneratorUpgrade(index: number): GeneratorUpgrade | null {
+    const c = this.state.board[index];
+    if (c?.kind !== 'generator') return null;
+    const lv = c.nivel ?? 1;
+    return lv >= GENERATOR_MAX_LEVEL ? null : GENERATOR_UPGRADES[lv - 1];
+  }
+
+  canUpgradeGenerator(index: number): boolean {
+    const up = this.nextGeneratorUpgrade(index);
+    return !!up && this.state.level >= up.nivelJogador && this.state.coins >= up.preco;
+  }
+
+  /** Melhora o gerador: gasta moedas e ele passa a soltar itens melhores. */
+  upgradeGenerator(index: number): boolean {
+    const c = this.state.board[index];
+    const up = this.nextGeneratorUpgrade(index);
+    if (c?.kind !== 'generator' || !up || !this.canUpgradeGenerator(index)) return false;
+    this.state.coins -= up.preco;
+    c.nivel = up.nivel;
+    return true;
   }
 
   /** Arrastar de `from` para `to`. Dois itens iguais viram o próximo nível. */
@@ -220,6 +261,7 @@ export class Game {
       b[from] = null;
       return 'moved';
     }
+    if (a.kind === 'tool' && c.kind === 'item' && !c.wrapped) return this.useTool(from, to, now);
     if (
       a.kind === 'item' &&
       c.kind === 'item' &&
@@ -233,12 +275,42 @@ export class Game {
       this.discover(a.chain, a.level + 1);
       this.maybeBubble(a.chain, a.level + 1, to, now);
       this.placePending();
+      this.countDaily('juncoes', now);
       return unwrapped ? 'unwrapped' : 'merged';
     }
     if (c.kind === 'item' && c.wrapped) return 'invalid'; // não dá para trocar de lugar com item embalado
     b[to] = a;
     b[from] = c;
     return 'swapped';
+  }
+
+  /** Usa a ferramenta em `from` no item em `to`. */
+  private useTool(from: number, to: number, now: number): MoveResult {
+    const b = this.state.board;
+    const t = b[from];
+    const it = b[to];
+    if (t?.kind !== 'tool' || it?.kind !== 'item' || it.wrapped) return 'invalid';
+    if (t.tool === 'coringa') {
+      // o coringa vira uma cópia do item e os dois se juntam na hora
+      if (it.level >= MAX_LEVEL) return 'invalid';
+      b[from] = null;
+      b[to] = { kind: 'item', chain: it.chain, level: it.level + 1, bubbleUntil: it.bubbleUntil };
+      if (!it.bubbleUntil) delete (b[to] as { bubbleUntil?: number }).bubbleUntil;
+      this.discover(it.chain, it.level + 1);
+      this.countDaily('juncoes', now);
+      return 'wild';
+    }
+    // tesoura: o item vira dois do nível de baixo (o segundo vai para onde estava a tesoura)
+    if (it.level <= 1 || it.bubbleUntil) return 'invalid';
+    b[to] = { kind: 'item', chain: it.chain, level: it.level - 1 };
+    b[from] = { kind: 'item', chain: it.chain, level: it.level - 1 };
+    return 'split';
+  }
+
+  /** Coloca uma ferramenta no tabuleiro (ou na fila, se não houver casa livre). */
+  giveTool(tool: ToolId) {
+    this.state.pendingCells.push({ kind: 'tool', tool });
+    this.placePending();
   }
 
   /** Vende um item por moedas. Geradores não podem ser vendidos. */
@@ -315,6 +387,7 @@ export class Game {
       const cell = this.state.pendingCells.shift()!;
       this.state.board[idx] = cell;
       if (cell?.kind === 'chest') this.emit({ type: 'chestPlaced', index: idx, chest: cell.chest });
+      if (cell?.kind === 'tool') this.emit({ type: 'toolPlaced', index: idx, tool: cell.tool });
     }
   }
 
@@ -441,22 +514,25 @@ export class Game {
     };
   }
 
-  completeOrder(orderId: number): boolean {
+  completeOrder(orderId: number, now = Date.now()): boolean {
     const order = this.state.orders.find((o) => o.id === orderId);
     if (!order) return false;
     const match = this.matchOrder(order);
     if (match.some((i) => i === null)) return false;
     for (const i of match) this.state.board[i!] = null;
     const reward = this.orderReward(order);
+    const antes = this.chapter();
     this.state.coins += reward.coins;
     this.state.patinhas += reward.patinhas;
     this.state.ordersCompleted++;
+    this.countDaily('pedidos', now);
     this.state.orders = this.state.orders.filter((o) => o.id !== orderId);
     this.emit({ type: 'orderCompleted', order, coins: reward.coins, xp: reward.xp });
     if (reward.gift) this.giveChest('presente');
     if (this.state.ordersCompleted % BALANCE.giftEveryOrders === 0) this.giveChest('presente');
     this.addXp(reward.xp);
     this.fillOrders();
+    this.checkChapter(antes);
     return true;
   }
 
@@ -467,21 +543,261 @@ export class Game {
     return TAREFAS_REFORMA[this.state.reforma.length] ?? null;
   }
 
+  /** Só dá para reformar depois de comprar a clínica. */
   canRenovate(): boolean {
     const t = this.nextRenovation();
-    return !!t && this.state.patinhas >= t.patinhas;
+    return this.state.clinicaComprada && !!t && this.state.patinhas >= t.patinhas;
   }
 
   /** Faz a próxima tarefa: gasta patinhas, muda a fachada e dá moedas e XP. */
   renovate(): TarefaReforma | null {
     const t = this.nextRenovation();
-    if (!t || this.state.patinhas < t.patinhas) return null;
+    if (!t || !this.canRenovate()) return null;
+    const antes = this.chapter();
     this.state.patinhas -= t.patinhas;
     this.state.reforma.push(t.id);
     this.state.coins += t.moedas;
     this.emit({ type: 'renovated', task: t });
     this.addXp(t.xp);
+    this.checkChapter(antes);
     return t;
+  }
+
+  // ---------- História ----------
+
+  /** Capítulo atual: 1 a domicílio, 2 juntando para a clínica, 3 reformando, 4 inaugurada. */
+  chapter(): number {
+    const s = this.state;
+    if (!s.clinicaComprada) return s.ordersCompleted < BALANCE.chapter1Orders ? 1 : 2;
+    return s.reforma.length < TAREFAS_REFORMA.length ? 3 : 4;
+  }
+
+  /** Quanto falta da meta do capítulo (para a barrinha da tela). */
+  chapterProgress(): { done: number; goal: number } {
+    const s = this.state;
+    switch (this.chapter()) {
+      case 1:
+        return { done: s.ordersCompleted, goal: BALANCE.chapter1Orders };
+      case 2:
+        return { done: Math.min(s.coins, BALANCE.clinicPrice), goal: BALANCE.clinicPrice };
+      case 3:
+        return { done: s.reforma.length, goal: TAREFAS_REFORMA.length };
+      default:
+        return { done: 1, goal: 1 };
+    }
+  }
+
+  canBuyClinic(): boolean {
+    return this.chapter() === 2 && this.state.coins >= BALANCE.clinicPrice;
+  }
+
+  /** Compra a clínica antiga do Seu Antônio: começa o capítulo da reforma. */
+  buyClinic(): boolean {
+    if (!this.canBuyClinic()) return false;
+    this.state.coins -= BALANCE.clinicPrice;
+    this.state.clinicaComprada = true;
+    this.emit({ type: 'clinicBought' });
+    this.emit({ type: 'chapterChanged', chapter: this.chapter() });
+    return true;
+  }
+
+  private checkChapter(antes: number) {
+    const agora = this.chapter();
+    if (agora !== antes) this.emit({ type: 'chapterChanged', chapter: agora });
+  }
+
+  /** Próxima cena de conversa que já pode aparecer e ainda não foi vista. */
+  pendingScene(): CenaDef | null {
+    const cap = this.chapter();
+    const feitas = this.state.reforma.length;
+    return (
+      CENAS.find((c) => !this.state.seenChapters.includes(c.id) && cap >= c.quando.capitulo && (cap > c.quando.capitulo || feitas >= (c.quando.reforma ?? 0))) ?? null
+    );
+  }
+
+  markSceneSeen(id: string) {
+    if (!this.state.seenChapters.includes(id)) this.state.seenChapters.push(id);
+  }
+
+  // ---------- Maleta (inventário) ----------
+
+  /** Guarda um item do tabuleiro na maleta. Só itens soltos (sem embalagem nem bolha). */
+  storeItem(index: number): boolean {
+    const c = this.state.board[index];
+    if (c?.kind !== 'item' || c.wrapped || c.bubbleUntil) return false;
+    if (this.state.inventario.length >= this.state.inventarioVagas) return false;
+    this.state.inventario.push({ chain: c.chain, level: c.level });
+    this.state.board[index] = null;
+    this.placePending();
+    return true;
+  }
+
+  /** Tira um item da maleta para a casa livre mais perto do centro. Devolve a casa, ou null se não couber. */
+  takeFromInventory(slot: number): number | null {
+    const it = this.state.inventario[slot];
+    if (!it) return null;
+    const center = Math.floor(BALANCE.boardRows / 2) * BALANCE.boardCols + Math.floor(BALANCE.boardCols / 2);
+    const idx = this.nearestEmpty(center);
+    if (idx === null) return null;
+    this.state.inventario.splice(slot, 1);
+    this.state.board[idx] = { kind: 'item', chain: it.chain, level: it.level };
+    return idx;
+  }
+
+  /** Preço da próxima vaga da maleta (0 se já está no máximo). */
+  inventorySlotPrice(): number {
+    const extra = this.state.inventarioVagas - BALANCE.inventorySlotsStart;
+    if (this.state.inventarioVagas >= BALANCE.inventorySlotsMax) return 0;
+    return BALANCE.inventorySlotPrice * 2 ** extra;
+  }
+
+  buyInventorySlot(): boolean {
+    const price = this.inventorySlotPrice();
+    if (!price || this.state.coins < price) return false;
+    this.state.coins -= price;
+    this.state.inventarioVagas++;
+    return true;
+  }
+
+  // ---------- Energia por moedas ----------
+
+  /** Lanche da Fabrine: troca moedas por energia (pode passar do máximo). */
+  buyEnergy(now = Date.now()): boolean {
+    if (this.state.coins < BALANCE.energyPackPrice) return false;
+    this.tickEnergy(now);
+    this.state.coins -= BALANCE.energyPackPrice;
+    this.state.energy += BALANCE.energyPack;
+    return true;
+  }
+
+  // ---------- Livro de coleção ----------
+
+  /** Moedas que o livro de coleção paga por um item descoberto. */
+  collectionReward(level: number): number {
+    return BALANCE.collectionCoinsPerValue * 2 ** (level - 1);
+  }
+
+  canClaimCollection(chain: ChainId, level: number): boolean {
+    const key = `${chain}:${level}`;
+    return this.state.discovered.includes(key) && !this.state.colecaoResgatada.includes(key);
+  }
+
+  /** Pega o prêmio de um item do livro. Devolve as moedas ganhas (0 se não havia prêmio). */
+  claimCollection(chain: ChainId, level: number): number {
+    if (!this.canClaimCollection(chain, level)) return 0;
+    const coins = this.collectionReward(level);
+    this.state.colecaoResgatada.push(`${chain}:${level}`);
+    this.state.coins += coins;
+    return coins;
+  }
+
+  /** Quantos prêmios do livro estão esperando. */
+  unclaimedCollection(): number {
+    return this.state.discovered.filter((k) => !this.state.colecaoResgatada.includes(k)).length;
+  }
+
+  // ---------- Tarefas do dia ----------
+
+  private static dayKey(now: number): string {
+    const d = new Date(now);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  /** Virou o dia? Zera as tarefas. */
+  private rollDaily(now: number) {
+    const dia = Game.dayKey(now);
+    const d = this.state.diarias;
+    if (d.dia !== dia) this.state.diarias = { dia, feito: {}, resgatadas: [], sequencia: d.sequencia, ultimoCompleto: d.ultimoCompleto };
+  }
+
+  private countDaily(id: DiariaId, now: number) {
+    this.rollDaily(now);
+    const f = this.state.diarias.feito;
+    f[id] = (f[id] ?? 0) + 1;
+  }
+
+  /** As tarefas de hoje com o andamento de cada uma. */
+  dailyTasks(now = Date.now()): { def: DiariaDef; done: number; claimed: boolean; ready: boolean }[] {
+    this.rollDaily(now);
+    const d = this.state.diarias;
+    return DIARIAS.map((def) => {
+      const done = Math.min(def.meta, d.feito[def.id] ?? 0);
+      const claimed = d.resgatadas.includes(def.id);
+      return { def, done, claimed, ready: done >= def.meta && !claimed };
+    });
+  }
+
+  /** Pega o prêmio de uma tarefa do dia já cumprida. */
+  claimDaily(id: DiariaId, now = Date.now()): boolean {
+    const t = this.dailyTasks(now).find((x) => x.def.id === id);
+    if (!t?.ready) return false;
+    this.state.diarias.resgatadas.push(id);
+    this.state.coins += t.def.premio.moedas ?? 0;
+    this.state.energy += t.def.premio.energia ?? 0;
+    if (t.def.premio.presente) this.giveChest('presente');
+    return true;
+  }
+
+  /** Bônus por terminar (e resgatar) as três tarefas no mesmo dia. */
+  canClaimDayBonus(now = Date.now()): boolean {
+    return this.dailyTasks(now).every((t) => t.claimed) && !this.state.diarias.resgatadas.includes('dia');
+  }
+
+  /** Dias seguidos com o bônus do dia pego (contando hoje, se já pegou). Zera se pulou um dia. */
+  dailyStreak(now = Date.now()): number {
+    const d = this.state.diarias;
+    if (!d.ultimoCompleto || !d.sequencia) return 0;
+    const hoje = Game.dayKey(now);
+    const ontem = Game.dayKey(new Date(now).setDate(new Date(now).getDate() - 1));
+    return d.ultimoCompleto === hoje || d.ultimoCompleto === ontem ? d.sequencia : 0;
+  }
+
+  /** Moedas extras do bônus do dia pela sequência (10 por dia seguido, até 7 dias). */
+  streakBonus(now = Date.now()): number {
+    return Math.min(7, this.dailyStreak(now) + 1) * BALANCE.streakCoinsPerDay;
+  }
+
+  claimDayBonus(now = Date.now()): boolean {
+    if (!this.canClaimDayBonus(now)) return false;
+    const extra = this.streakBonus(now);
+    const seq = this.dailyStreak(now) + 1;
+    this.state.diarias.resgatadas.push('dia');
+    this.state.diarias.sequencia = seq;
+    this.state.diarias.ultimoCompleto = Game.dayKey(now);
+    this.state.coins += extra;
+    this.state.coins += PREMIO_DIA_COMPLETO.moedas;
+    this.state.energy += PREMIO_DIA_COMPLETO.energia;
+    this.giveTool('coringa');
+    return true;
+  }
+
+  /** Tem prêmio de tarefa do dia esperando? (para o alerta do botão) */
+  dailyReady(now = Date.now()): boolean {
+    return this.dailyTasks(now).some((t) => t.ready) || this.canClaimDayBonus(now);
+  }
+
+  // ---------- Ajudas visuais ----------
+
+  /** Casas com itens que algum pedido está pedindo (a tela pinta de verde). */
+  neededCells(): Set<number> {
+    const out = new Set<number>();
+    for (const o of this.state.orders) for (const i of this.matchOrder(o)) if (i !== null) out.add(i);
+    return out;
+  }
+
+  /** Um par de itens iguais que dá para juntar (dica para quem parou de jogar). O primeiro é sempre um item solto. */
+  findMergePair(): [number, number] | null {
+    const b = this.state.board;
+    for (let i = 0; i < b.length; i++) {
+      const a = b[i];
+      if (a?.kind !== 'item' || a.wrapped || a.bubbleUntil || a.level >= MAX_LEVEL || this.isLocked(i)) continue;
+      for (let j = 0; j < b.length; j++) {
+        const c = b[j];
+        if (j === i || c?.kind !== 'item' || c.bubbleUntil || this.isLocked(j)) continue;
+        if (c.chain === a.chain && c.level === a.level) return [i, j];
+      }
+    }
+    return null;
   }
 
   // ---------- Progressão ----------
@@ -504,9 +820,10 @@ export class Game {
       const def = levelDef(this.state.level);
       if (def.reward?.coins) this.state.coins += def.reward.coins;
       if (def.reward?.energy) this.state.energy += def.reward.energy; // pode passar do máximo
-      this.emit({ type: 'levelUp', level: this.state.level, chapter: def.chapter });
+      this.emit({ type: 'levelUp', level: this.state.level });
       this.ensureGeneratorsPlaced();
       this.giveChest('bau'); // presente de subida de nível
+      if (this.state.level % 2 === 1) this.giveTool('tesoura'); // níveis ímpares trazem uma tesoura
     }
   }
 }

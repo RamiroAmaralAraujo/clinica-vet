@@ -22,6 +22,20 @@ export const BALANCE = {
   giftEveryOrders: 4,
   // Abrir baú na hora: moedas por minuto que falta.
   chestSkipCoinsPerMinute: 5,
+  // História: atendimentos a domicílio até aparecer a clínica à venda, e o preço dela.
+  chapter1Orders: 5,
+  clinicPrice: 150,
+  // Maleta (inventário): vagas para guardar itens fora do tabuleiro.
+  inventorySlotsStart: 4,
+  inventorySlotsMax: 12,
+  inventorySlotPrice: 40, // a 1ª vaga extra custa isto, a 2ª o dobro, e assim por diante
+  // Lanche da Fabrine: troca moedas por energia quando ela acaba.
+  energyPack: 30,
+  energyPackPrice: 40,
+  // Livro de coleção: moedas por item descoberto = 2 ^ (nível - 1) * isto.
+  collectionCoinsPerValue: 2,
+  // Sequência de dias com as três tarefas: moedas extras por dia seguido (até 7).
+  streakCoinsPerDay: 10,
 };
 
 /** Casas bloqueadas por caixas de papelão: índice da casa -> nível do jogador que libera. */

@@ -8,7 +8,7 @@
 
 ## Minigames
 
-O jogo é um conjunto de minigames ligados pela história. Por enquanto todos ficam livres no menu principal; quando a lore existir, cada um passa a ser aberto em momentos certos da história.
+O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. Todos ficam livres no menu principal, que mostra o capítulo atual.
 
 | Tela | Arquivo | Regras | Conteúdo |
 | --- | --- | --- | --- |
@@ -26,6 +26,13 @@ O jogo é um conjunto de minigames ligados pela história. Por enquanto todos fi
 - **Presentes e baús** (`src/data/baus.ts`): casas do tipo `chest` que soltam um item por toque. O presente abre na hora; o baú destranca em 2 minutos (ou na hora, pagando moedas). Chegam a cada 4 pedidos, com pacientes VIP e a cada subida de nível. Sem casa livre, esperam em `SaveData.pendingCells`.
 - **Pacientes VIP:** no máximo um por vez, a partir do nível 2. Têm tempo (8 min), pagam o dobro de moedas, dão presente e 2 patinhas extras. Se o tempo acaba, vão embora.
 - **Patinhas e reforma** (`src/data/reforma.ts`): cada pedido dá 1 patinha por item. As 7 tarefas de reforma são feitas em ordem e cada uma muda a fachada (`cena-clinica-antes`, `cena-clinica-etapa-1..6`, `cena-clinica-depois`, renderizadas por `arte/blender/extras.py`).
+- **Maleta (inventário):** arrastar um item até a maleta guarda; tocar nela abre as vagas (4 no começo, até 12 compradas com moedas, preço dobrando).
+- **Lanche:** sem energia (ou tocando no contador) dá para trocar moedas por energia.
+- **Tesoura e coringa** (casas do tipo `tool`): a tesoura divide um item em dois do nível de baixo; o coringa junta com qualquer item. A tesoura chega nos níveis ímpares e o coringa no bônus do dia completo.
+- **Livro de coleção:** tocar na aba do item na barra de baixo abre o livro; cada item descoberto paga moedas uma vez (`SaveData.colecaoResgatada`).
+- **Tarefas do dia** (`src/data/diarias.ts`): três metas que zeram à meia-noite do aparelho, cada uma com prêmio, e um bônus pelas três (`SaveData.diarias`). Fazer as três em dias seguidos aumenta o bônus (10 moedas por dia de sequência, até 7).
+- **Melhoria dos geradores** (`GENERATOR_UPGRADES`): com o gerador selecionado, o botão Melhorar gasta moedas e ele passa a soltar itens de nível mais alto. O nível aparece num selo verde no canto.
+- **Ajudas:** casa verde com visto embaixo dos itens que algum pedido quer, cantoneiras amarelas na seleção, itens iguais pulsando ao arrastar, dica automática depois de 8 s parado e mãozinha de tutorial até o primeiro pedido.
 - `Game.tick(now)` cuida de tudo que anda com o relógio (energia, bolhas, VIP); a cena chama a cada segundo.
 
 ### Combina Pet
@@ -37,28 +44,40 @@ O jogo é um conjunto de minigames ligados pela história. Por enquanto todos fi
 - Cada fase é uma sessão de fisioterapia de um paciente, com objetivo (pontos ou coletar petiscos), limite de jogadas e 3 estrelas. Jogadas que sobram viram 250 pontos cada. Vencer dá moedas (10 + 10 por estrela) e libera a próxima fase.
 - As 10 fases ficam em `src/data/combina.ts` (`FASES`). Adicionar uma fase é acrescentar uma linha.
 
-## Progressão (pronta para a lore)
+## História
+
+`src/data/historia.ts` tem os capítulos, os personagens e as cenas de conversa. As regras ficam em `Game.chapter()`, `chapterProgress()`, `buyClinic()` e `pendingScene()`.
+
+| Capítulo | Onde a Fabrine está | Meta | Fundo da tela |
+| --- | --- | --- | --- |
+| 1. De casa em casa | Atende a domicílio | Atender 5 pacientes (`BALANCE.chapter1Orders`) | Rua do bairro |
+| 2. A placa de vende-se | Acha a clínica antiga à venda | Juntar 150 moedas e comprar (`BALANCE.clinicPrice`) | Bairro e a clínica com a placa |
+| 3. Mãos à obra | Reforma a clínica quebrada | As 7 tarefas de reforma, pagas com patinhas | Fachada no estado da reforma |
+| 4. Portas abertas | Clínica inaugurada | Continuar atendendo | Recepção da clínica |
+
+- Mudou de capítulo: o jogo emite `chapterChanged`; a tela mostra a faixa do capítulo e depois a cena de conversa.
+- As cenas (`CENAS`) dizem em que capítulo (e quantas tarefas de reforma) aparecem; cada fala tem quem fala, a expressão (`humor`) e pode trocar o fundo. Vistas ficam em `SaveData.seenChapters`.
+- A cena de conversa (`src/ui/dialogo.ts`) mostra o fundo pintado, o retrato de quem fala entrando pelo lado dele, a fita com o nome e o texto digitado; toque completa ou avança, "Pular" fecha.
+- O botão do martelo no topo abre o painel do capítulo: compra da clínica no capítulo 2 e a próxima tarefa de reforma no 3.
+- Save versão 6: quem vinha da versão 5 com alguma reforma feita já é dono da clínica e pula as duas primeiras cenas.
+
+Personagens: Dra. Fabrine (normal, surpresa e pensativa), Dona Lurdes, Seu Antônio, Bia e Téo, ilustrados no PC (`arte/ia/personagens.json`). Fundos: `fundo-bairro`, `fundo-sala`, `fundo-clinica-velha`, `fundo-clinica-dentro`.
+
+## Progressão por nível
 
 ```
-Pedido atendido ──► moedas + XP ──► sobe de nível ──► libera conteúdo
-                                         │
-                                         ├─ novas cadeias e geradores (unlockChains / unlockLevel)
-                                         ├─ pedidos mais difíceis (maxOrderLevel, maxItemsPerOrder)
-                                         ├─ recompensa (moedas, energia)
-                                         └─ capítulo da história (chapter) ──► lore futura
+Pedido atendido ──► moedas + XP + patinhas ──► sobe de nível ──► libera conteúdo
+                                                    │
+                                                    ├─ novas cadeias e geradores (unlockChains / unlockLevel)
+                                                    ├─ pedidos mais difíceis (maxOrderLevel, maxItemsPerOrder)
+                                                    ├─ casas do tabuleiro (LOCKED_CELLS)
+                                                    └─ recompensa (moedas, energia, baú, tesoura)
 ```
-
-- `src/data/progression.ts` define cada nível: XP necessário, o que libera e o `chapter` (capítulo da história) que começa nele.
-- O evento `levelUp` traz o capítulo. Hoje a tela só mostra "Novo capítulo da história (em breve)". Quando a lore existir, entra uma cena de diálogo (`StoryScene`) que lê os textos de `src/data/story/<capitulo>.ts`.
-- `SaveData.seenChapters` guarda os capítulos já vistos, para não repetir.
 
 ## Próximas peças (ordem sugerida)
 
-| Peça | Onde entra | Depende de |
-| --- | --- | --- |
-| Arte dos itens no tabuleiro | campo `sprite` em `chains.ts` + atlas | Guia de estilo aprovado |
-| Tela da clínica (reformas) | `ClinicScene`, `src/data/clinic.ts`, moeda "patinhas" | Protótipo validado |
-| Mais minigames (Banho e tosa, Vacina...) | uma cena por minigame + um cartão no `MenuScene` | – |
-| Ligar minigames à história | a história chama `scene.start('<minigame>', {...})` | Lore escrita |
-| História | `StoryScene`, `src/data/story/` | Lore escrita |
-| Novas clínicas | lista de clínicas com cadeias próprias | Conteúdo da primeira clínica |
+| Peça | Onde entra |
+| --- | --- |
+| Evento de tempo limitado | tabuleiro e prêmios próprios |
+| Capítulo 5 em diante (hidroterapia, sala de exercícios, segundo andar) | novas tarefas de reforma e cenas em `historia.ts` |
+| Mais minigames (banho e tosa, vacina...) | uma cena por minigame + um cartão no `MenuScene` |

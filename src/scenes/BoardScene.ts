@@ -1,24 +1,36 @@
 import * as Phaser from 'phaser';
 import { BALANCE } from '../data/balance';
 import { BAUS } from '../data/baus';
-import { TAREFAS_REFORMA, texturaDaClinica } from '../data/reforma';
-import { CHAINS, MAX_LEVEL, itemDef, itemSprite } from '../data/chains';
+import { texturaDaClinica } from '../data/reforma';
+import { CAPITULOS } from '../data/historia';
+import { PREMIO_DIA_COMPLETO } from '../data/diarias';
+import { CHAINS, MAX_LEVEL, itemDef, itemSprite, type ChainId } from '../data/chains';
 import { GENERATORS } from '../data/generators';
 import { PATIENTS } from '../data/patients';
+import { levelDef } from '../data/progression';
 import { Game, type GameEvent } from '../core/Game';
 import { writeSave } from '../core/save';
 import type { Cell, Order } from '../core/types';
 import { COR, TXT } from '../ui/paleta';
-import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel } from '../ui/kit';
+import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel, plainText, popupFrame, ribbon } from '../ui/kit';
+import { confettiFx, floatText, flyArc, heartsFx, punch, smokeFx } from '../ui/fx';
+import { tocarCena } from '../ui/dialogo';
 
 export const W = 720;
 export const H = 1280;
 
-const CELL = 90;
-const GAP = 3;
-const BOARD_X = (W - (CELL * BALANCE.boardCols + GAP * (BALANCE.boardCols - 1))) / 2;
-const BOARD_Y = 330;
-const ITEM_SIZE = 80;
+const COLS = BALANCE.boardCols;
+const ROWS = BALANCE.boardRows;
+const CELL = 96; // casas encostadas, sem vão, como no padrão do gênero
+const BOARD_X = (W - CELL * COLS) / 2;
+const BOARD_Y = 308;
+const BW = CELL * COLS;
+const BH = CELL * ROWS;
+const ITEM_SIZE = 88; // o item ocupa quase a casa inteira
+const ORDERS_Y = 92;
+const BAR_Y = BOARD_Y + BH + 12;
+const HUD_Y = 46;
+const MALETA = { x: 66, y: BAR_Y + 42, w: 96, h: 84 };
 
 type CellView = Phaser.GameObjects.Container;
 
@@ -38,17 +50,27 @@ export class BoardScene extends Phaser.Scene {
   private busy = false; // trava toques durante animações curtas de entrega
   private popupQueue: (() => void)[] = [];
   private popupOpen = false;
+  private bannerPending = false; // segura a cena de conversa até a faixa do capítulo novo aparecer
+  private lastInput = 0;
+  private seconds = 0;
 
-  private bg!: Phaser.GameObjects.Image;
+  private bgLayer!: Phaser.GameObjects.Container;
+  private needGfx!: Phaser.GameObjects.Graphics;
+  private selFrame!: Phaser.GameObjects.Container;
+  private dragFrame!: Phaser.GameObjects.Container;
+  private hand: Phaser.GameObjects.Container | null = null;
+  private handKey = '';
   private orderTimers: { text: Phaser.GameObjects.Text; expiresAt: number }[] = [];
   private chestBadges: { text: Phaser.GameObjects.Text; index: number }[] = [];
   private hud!: {
     paws: Phaser.GameObjects.Text;
     pawIcon: Phaser.GameObjects.Image;
-    pawAlert: Phaser.GameObjects.Container;
+    taskAlert: Phaser.GameObjects.Container;
+    dailyAlert: Phaser.GameObjects.Container;
+    taskBtn: Phaser.GameObjects.Container;
     level: Phaser.GameObjects.Text;
-    levelIcon: Phaser.GameObjects.Image;
-    xpBar: Phaser.GameObjects.Graphics;
+    badge: Phaser.GameObjects.Container;
+    xpRing: Phaser.GameObjects.Graphics;
     energy: Phaser.GameObjects.Text;
     energyTimer: Phaser.GameObjects.Text;
     energyIcon: Phaser.GameObjects.Image;
@@ -57,12 +79,16 @@ export class BoardScene extends Phaser.Scene {
   };
   private ordersLayer!: Phaser.GameObjects.Container;
   private info!: {
-    icon: Phaser.GameObjects.Image;
+    tab: Phaser.GameObjects.Graphics;
     title: Phaser.GameObjects.Text;
     hint: Phaser.GameObjects.Text;
-    sell: Phaser.GameObjects.Container;
-    sellLabel: Phaser.GameObjects.Text;
-    action: () => void;
+    hintName: Phaser.GameObjects.Text;
+    action: Phaser.GameObjects.Container;
+    actionKey: string;
+    run: () => void;
+    bagCount: Phaser.GameObjects.Text;
+    bag: Phaser.GameObjects.Container;
+    bookAlert: Phaser.GameObjects.Container;
   };
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
 
@@ -81,16 +107,22 @@ export class BoardScene extends Phaser.Scene {
     this.busy = false;
     this.popupQueue = [];
     this.popupOpen = false;
+    this.bannerPending = false;
     this.orderTimers = [];
     this.chestBadges = [];
+    this.hand = null;
+    this.handKey = '';
+    this.seconds = 0;
   }
 
   create() {
     this.cameras.main.fadeIn(220, 243, 231, 254);
     const stopListening = this.g.on((e) => this.onGameEvent(e));
     this.g.tickEnergy();
+    this.lastInput = this.time.now;
 
-    this.createBackground();
+    this.bgLayer = this.add.container(0, 0);
+    this.drawBackground();
     this.createHud();
     this.ordersLayer = this.add.container(0, 0);
     this.createBoardPanel();
@@ -106,7 +138,10 @@ export class BoardScene extends Phaser.Scene {
     }).setDepth(60);
 
     this.renderAll();
-    this.welcome();
+    // a história entra sozinha: se houver cena de conversa pendente, ela toca agora
+    this.time.delayedCall(350, () => {
+      if (!this.popupOpen) this.nextPopup();
+    });
 
     this.input.on('pointerdown', this.onDown, this);
     this.input.on('pointermove', this.onMove, this);
@@ -134,9 +169,10 @@ export class BoardScene extends Phaser.Scene {
     writeSave(this.g.state);
   }
 
-  /** Relógio: energia, bolhas que estouram, pacientes VIP que vão embora e contadores na tela. */
+  /** Relógio: energia, bolhas que estouram, pacientes VIP que vão embora, contadores e dicas. */
   private everySecond() {
     if (this.drag?.moved) return; // não redesenha no meio de um arraste
+    this.seconds++;
     const { popped, expired } = this.g.tick();
     for (const i of popped) {
       const { x, y } = this.cellXY(i);
@@ -152,7 +188,7 @@ export class BoardScene extends Phaser.Scene {
     const now = Date.now();
     for (const t of this.orderTimers) {
       const secs = Math.max(0, Math.ceil((t.expiresAt - now) / 1000));
-      t.text.setText(relogio(secs)).setColor(secs <= 60 ? '#ff4d6d' : '#ffffff');
+      t.text.setText(relogio(secs)).setColor(secs <= 60 ? '#ff8097' : '#ffffff');
     }
     for (const b of this.chestBadges) {
       const c = this.g.state.board[b.index];
@@ -166,24 +202,34 @@ export class BoardScene extends Phaser.Scene {
     }
     this.updateHud();
     this.updateInfo();
+    this.updateTutorial();
+    // dica automática: parado há um tempo, dois itens iguais dão um pulinho um para o outro
+    if (!this.popupOpen && !this.busy && !this.hand && this.time.now - this.lastInput > 8000 && this.seconds % 4 === 0) this.hintPair();
   }
 
   // =============================================================== fundo
 
-  private createBackground() {
+  /** Antes da clínica o fundo é a rua do bairro; depois, a fachada no estado atual da reforma. */
+  private drawBackground() {
+    this.bgLayer.removeAll(true);
+    const cap = this.g.chapter();
     const sky = this.add.graphics();
-    sky.fillGradientStyle(0xd6f3fa, 0xd6f3fa, COR.lavanda, COR.lavanda, 1);
-    sky.fillRect(0, 0, W, H);
-    this.bg = this.add.image(W / 2, 195, this.clinicTexture()).setDisplaySize(980, 980).setAlpha(0.95);
-    // véu claro para o fundo não brigar com os pedidos
-    const veil = this.add.graphics();
-    veil.fillGradientStyle(0xffffff, 0xffffff, COR.lavanda, COR.lavanda, 0.05, 0.05, 1, 1);
-    veil.fillRect(0, 210, W, 160);
-    // nuvenzinhas passando
+    sky.fillGradientStyle(0xffd9a0, 0xffd9a0, 0xb48fe0, 0xb48fe0, 1).fillRect(0, 0, W, 340);
+    this.bgLayer.add(sky);
+    // capítulos 1 e 2: rua do bairro; 3: a fachada em obra; 4: a recepção da clínica pronta
+    if (cap <= 2 && this.textures.exists('fundo-bairro')) this.bgLayer.add(this.add.image(W / 2, H / 2, 'fundo-bairro').setDisplaySize(W, H));
+    if (cap === 4 && this.textures.exists('fundo-clinica-dentro')) this.bgLayer.add(this.add.image(W / 2, H / 2 - 60, 'fundo-clinica-dentro').setDisplaySize(W, H));
+    else if (cap >= 2) this.bgLayer.add(this.add.image(W / 2, 150, cap === 2 ? 'cena-clinica-venda' : this.clinicTexture()).setDisplaySize(700, 700));
     for (let i = 0; i < 3; i++) {
-      const c = this.add.image(Phaser.Math.Between(0, W), 40 + i * 50, 'fumaca').setAlpha(0.7).setScale(1.4 - i * 0.3);
+      const c = this.add.image(Phaser.Math.Between(0, W), 30 + i * 44, 'fumaca').setAlpha(0.55).setScale(1.3 - i * 0.3);
+      this.bgLayer.add(c);
       this.tweens.add({ targets: c, x: c.x + W + 200, duration: 40000 + i * 9000, repeat: -1, onRepeat: () => (c.x = -150) });
     }
+    // anoitecer roxo atrás dos pedidos e do tabuleiro: as peças claras saltam aos olhos
+    const veu = this.add.graphics();
+    veu.fillGradientStyle(0x4a2d78, 0x4a2d78, 0x4a2d78, 0x4a2d78, 0, 0, 0.85, 0.85).fillRect(0, 96, W, 214);
+    veu.fillGradientStyle(0x4a2d78, 0x4a2d78, 0x2c1a4e, 0x2c1a4e, 0.85, 0.85, 1, 1).fillRect(0, 310, W, H - 310);
+    this.bgLayer.add(veu);
   }
 
   /** A fachada muda a cada tarefa de reforma feita. */
@@ -191,46 +237,108 @@ export class BoardScene extends Phaser.Scene {
     return texturaDaClinica(this.g.state.reforma.length);
   }
 
+  /** Fachada que as cenas de conversa mostram (com a placa de vende-se antes da compra). */
+  private storyFacade() {
+    return this.g.state.clinicaComprada ? this.clinicTexture() : 'cena-clinica-venda';
+  }
+
   // =============================================================== HUD
 
   private createHud() {
-    const y = 52;
-    // nível: estrela com número + barra de XP
-    hudPill(this, 58, y, 128);
-    const xpBar = this.add.graphics();
-    const levelIcon = this.add.image(38, y, 'hud-estrela').setDisplaySize(74, 74);
-    const level = outlinedText(this, 38, y + 3, '1', 28, '#ffffff', TXT.contorno);
-    // energia
-    hudPill(this, 206, y, 128);
-    const energyIcon = this.add.image(198, y, 'hud-energia').setDisplaySize(58, 58);
-    const energy = outlinedText(this, 276, y, '100', 26, TXT.texto, '#ffffff').setOrigin(0.5);
-    const energyTimer = this.add.text(276, y + 34, '', { fontFamily: FONT, fontSize: '16px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setStroke(TXT.roxoEscuro, 4);
-    // moedas
-    hudPill(this, 354, y, 128);
-    const coinIcon = this.add.image(346, y, 'hud-moeda').setDisplaySize(58, 58);
-    const coins = outlinedText(this, 424, y, '0', 26, TXT.texto, '#ffffff').setOrigin(0.5);
-    // patinhas (moeda da reforma): tocar abre a reforma
-    const pawBtn = this.add.container(0, 0);
-    pawBtn.add(hudPill(this, 502, y, 120));
-    const pawIcon = this.add.image(496, y, 'combina-patinha').setDisplaySize(56, 56);
-    const paws = outlinedText(this, 568, y, '0', 26, TXT.texto, '#ffffff').setOrigin(0.5);
-    pawBtn.add([pawIcon, paws]);
-    const hit = this.add.rectangle(560, y, 140, 60, 0, 0).setInteractive({ useHandCursor: true });
-    hit.on('pointerup', () => {
+    const y = HUD_Y;
+    // nível: medalha dourada com o número e anel de experiência em volta
+    const xpRing = this.add.graphics();
+    const badge = this.add.container(50, y);
+    const bg = this.add.graphics();
+    bg.fillStyle(0x000000, 0.25).fillCircle(0, 5, 38);
+    bg.fillStyle(0xc98a12, 1).fillCircle(0, 3, 36);
+    bg.fillStyle(0xffd23f, 1).fillCircle(0, 0, 36);
+    bg.fillStyle(COR.roxoEscuro, 1).fillCircle(0, 0, 28);
+    bg.fillStyle(COR.roxo, 1).fillCircle(0, -2, 26);
+    bg.fillStyle(0xffffff, 0.25).fillEllipse(-6, -14, 30, 14);
+    const level = outlinedText(this, 0, 0, '1', 34, '#ffffff', TXT.contorno);
+    badge.add([bg, level]);
+
+    // energia: tocar abre o lanche (energia por moedas)
+    hudPill(this, 104, y, 132);
+    const energyIcon = this.add.image(108, y, 'hud-energia').setDisplaySize(62, 62);
+    this.plusBadge(128, y + 18);
+    const energy = outlinedText(this, 186, y, '100', 28, TXT.texto, '#ffffff');
+    const energyTimer = this.add.text(186, y + 33, '', { fontFamily: FONT, fontSize: '17px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setStroke(TXT.roxoEscuro, 5);
+    this.add.rectangle(170, y, 150, 64, 0, 0).setInteractive({ useHandCursor: true }).on('pointerup', () => {
       if (this.busy || this.popupOpen) return;
-      this.queuePopup(() => this.showRenovation());
+      this.queuePopup(() => this.showEnergyShop());
     });
-    const pawAlert = this.add.container(614, y - 22);
-    const ag = this.add.graphics();
-    ag.fillStyle(0xd7263d, 1).fillCircle(0, 0, 14);
-    pawAlert.add([ag, outlinedText(this, 0, -1, '!', 20, '#ffffff', '#8a1020')]).setVisible(false);
-    this.tweens.add({ targets: pawAlert, scale: 1.2, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    // moedas
+    hudPill(this, 258, y, 118);
+    const coinIcon = this.add.image(262, y, 'hud-moeda').setDisplaySize(60, 60);
+    const coins = outlinedText(this, 330, y, '0', 28, TXT.texto, '#ffffff');
+    // patinhas (moeda da reforma)
+    hudPill(this, 394, y, 100);
+    const pawIcon = this.add.image(396, y, 'combina-patinha').setDisplaySize(56, 56);
+    const paws = outlinedText(this, 456, y, '0', 28, TXT.texto, '#ffffff');
+    // tarefas do dia (prancheta)
+    const dailyBtn = this.squareButton(536, y, COR.ciano, COR.cianoEscuro, () => this.queuePopup(() => this.showDaily()));
+    const pr = this.add.graphics();
+    pr.fillStyle(0x1f7f93, 1).fillRoundedRect(-17, -19, 34, 40, 6);
+    pr.fillStyle(0xffffff, 1).fillRoundedRect(-14, -16, 28, 34, 4);
+    pr.fillStyle(0xffd23f, 1).fillRoundedRect(-8, -24, 16, 10, 4);
+    pr.lineStyle(3, COR.verdeEscuro, 1).beginPath().moveTo(-9, -4).lineTo(-6, -1).lineTo(-1, -7).strokePath();
+    pr.beginPath().moveTo(-9, 8).lineTo(-6, 11).lineTo(-1, 5).strokePath();
+    pr.fillStyle(0xb9a9c9, 1).fillRoundedRect(2, -5, 9, 3, 1).fillRoundedRect(2, 7, 9, 3, 1);
+    dailyBtn.add(pr);
+    const dailyAlert = this.alertBadge(560, y - 26);
+    // tarefas da história (compra da clínica e reforma)
+    const taskBtn = this.squareButton(604, y, 0xffd23f, 0xc98a12, () => this.queuePopup(() => this.showStory()));
+    taskBtn.add(this.add.image(0, -3, 'hud-martelo').setDisplaySize(50, 50));
+    const taskAlert = this.alertBadge(628, y - 26);
     // volta ao menu principal (onde ficam os outros minigames e os ajustes)
-    iconButton(this, 678, y, 'casa', () => {
+    iconButton(this, 672, y, 'casa', () => {
       if (this.busy || this.popupOpen) return;
       goTo(this, 'menu');
     });
-    this.hud = { level, levelIcon, xpBar, energy, energyTimer, energyIcon, coins, coinIcon, paws, pawIcon, pawAlert };
+    this.hud = { level, badge, xpRing, energy, energyTimer, energyIcon, coins, coinIcon, paws, pawIcon, taskAlert, taskBtn, dailyAlert };
+  }
+
+  /** Botão quadrado do topo (60 px) com volume; o desenho de dentro é colocado por quem chama. */
+  private squareButton(x: number, y: number, fill: number, edge: number, onTap: () => void) {
+    const c = this.add.container(x, y);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.2).fillRoundedRect(-30, -26, 60, 60, 17);
+    g.fillStyle(edge, 1).fillRoundedRect(-30, -30, 60, 60, 17);
+    g.fillStyle(fill, 1).fillRoundedRect(-30, -30, 60, 52, 17);
+    g.fillStyle(0xffffff, 0.3).fillRoundedRect(-22, -26, 44, 10, 5);
+    c.add(g);
+    c.setSize(60, 60).setInteractive({ useHandCursor: true });
+    c.on('pointerdown', () => c.setScale(0.92));
+    c.on('pointerout', () => c.setScale(1));
+    c.on('pointerup', () => {
+      c.setScale(1);
+      if (this.busy || this.popupOpen) return;
+      onTap();
+    });
+    return c;
+  }
+
+  /** Bolinha vermelha com "!" que pulsa quando há algo para pegar. */
+  private alertBadge(x: number, y: number) {
+    const c = this.add.container(x, y);
+    const ag = this.add.graphics();
+    ag.fillStyle(0xffffff, 1).fillCircle(0, 0, 15);
+    ag.fillStyle(0xd7263d, 1).fillCircle(0, 0, 12);
+    c.add([ag, outlinedText(this, 0, -1, '!', 19, '#ffffff', '#8a1020')]).setVisible(false);
+    this.tweens.add({ targets: c, scale: 1.2, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    return c;
+  }
+
+  /** Bolinha verde com "+" ao lado de um contador (dá para conseguir mais). */
+  private plusBadge(x: number, y: number) {
+    const g = this.add.graphics();
+    g.fillStyle(0xffffff, 1).fillCircle(x, y, 13);
+    g.fillStyle(COR.verdeEscuro, 1).fillCircle(x, y + 1, 11);
+    g.fillStyle(COR.verde, 1).fillCircle(x, y, 11);
+    g.fillStyle(0xffffff, 1).fillRoundedRect(x - 6, y - 2, 12, 4, 2).fillRoundedRect(x - 2, y - 6, 4, 12, 2);
+    return g;
   }
 
   private updateHud() {
@@ -238,20 +346,22 @@ export class BoardScene extends Phaser.Scene {
     this.g.tickEnergy();
     this.hud.level.setText(String(s.level));
     const ratio = this.g.isMaxLevel() ? 1 : Math.min(1, s.xp / this.g.xpToNext());
-    const b = this.hud.xpBar.clear();
-    b.fillStyle(COR.lavandaMedia, 1).fillRoundedRect(80, 42, 96, 20, 10);
-    if (ratio > 0) b.fillStyle(COR.ciano, 1).fillRoundedRect(80, 42, Math.max(20, 96 * ratio), 20, 10);
-    b.fillStyle(0xffffff, 0.35).fillRoundedRect(84, 44, Math.max(12, 88 * ratio), 6, 3);
+    const r = this.hud.xpRing.clear();
+    r.lineStyle(9, COR.noite, 0.45).strokeCircle(50, HUD_Y, 41);
+    if (ratio > 0) {
+      r.lineStyle(7, COR.ciano, 1).beginPath();
+      r.arc(50, HUD_Y, 41, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+      r.strokePath();
+    }
     this.hud.coins.setText(String(s.coins));
     this.hud.paws.setText(String(s.patinhas));
-    this.hud.pawAlert.setVisible(this.g.canRenovate());
+    this.hud.taskAlert.setVisible(this.g.canRenovate() || this.g.canBuyClinic());
+    this.hud.dailyAlert.setVisible(this.g.dailyReady());
+    this.info.bookAlert.setVisible(this.g.unclaimedCollection() > 0);
     this.hud.energy.setText(String(s.energy));
     const secs = this.g.secondsToNextEnergy();
-    this.hud.energyTimer.setText(secs > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : '');
-  }
-
-  private punch(target: Phaser.GameObjects.GameObject & { scale: number }) {
-    this.tweens.add({ targets: target, scale: target.scale * 1.25, duration: 90, yoyo: true, ease: 'Quad.Out' });
+    this.hud.energyTimer.setText(secs > 0 ? relogio(secs) : '');
+    this.info.bagCount.setText(`${s.inventario.length}/${s.inventarioVagas}`);
   }
 
   // =============================================================== pedidos
@@ -262,39 +372,71 @@ export class BoardScene extends Phaser.Scene {
     const cardW = 226;
     const gap = (W - cardW * 3) / 4;
     this.g.state.orders.forEach((order, i) => {
-      this.ordersLayer.add(this.makeOrderCard(order, gap + i * (cardW + gap), 100, cardW));
+      this.ordersLayer.add(this.makeOrderCard(order, gap + i * (cardW + gap), ORDERS_Y, cardW));
     });
   }
 
+  /** Cartão de pedido: retrato grande do paciente à esquerda, bandeja com os itens e a recompensa à direita. */
   private makeOrderCard(order: Order, x: number, y: number, w: number) {
     const c = this.add.container(x, y);
     c.setData('orderId', order.id);
     const ready = this.g.canComplete(order);
     const match = this.g.matchOrder(order);
     const patient = PATIENTS.find((p) => p.id === order.patientId)!;
-
-    // pet "em pé" atrás do balão, respirando
-    const pet = this.add.image(62, 150, patient.sprite).setOrigin(0.5, 1).setDisplaySize(132, 132);
-    this.tweens.add({ targets: pet, scaleY: pet.scaleY * 1.04, duration: 900 + (order.id % 3) * 120, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const name = outlinedText(this, 62, 160, order.petName, 18, '#ffffff', TXT.contorno);
-
-    // balão do pedido
-    const bw = 104;
-    const bh = 128;
-    const bx = w - bw - 4;
     const vip = !!order.vip;
-    const fill = ready ? 0xe6fbee : vip ? 0xfff4cc : COR.fundo;
-    const edge = ready ? COR.verde : vip ? 0xe0a800 : COR.lavandaBorda;
+
+    // bandeja creme (fica verde-limão quando dá para entregar)
+    const tx = 58;
+    const tw = w - tx;
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.28).fillRoundedRect(tx, 36, tw, 150, 24);
+    g.fillStyle(ready ? 0x5fa52c : vip ? 0xc98a12 : 0xcdb8e6, 1).fillRoundedRect(tx, 30, tw, 152, 24);
+    g.fillStyle(ready ? 0xe6f9a8 : vip ? 0xfff1c2 : 0xfff8ec, 1).fillRoundedRect(tx, 28, tw, 148, 24);
+    g.fillStyle(ready ? 0xcdee7a : vip ? 0xffe08a : 0xf1e4d2, 1).fillRoundedRect(tx, 140, tw, 36, { tl: 0, tr: 0, bl: 24, br: 24 });
+    c.add(g);
+
+    // retrato: o pet grande, saindo da bandeja, respirando
     if (vip) {
-      // VIP: brilho dourado atrás do pet
-      const aura = this.add.image(62, 100, 'brilho').setDisplaySize(170, 170).setTint(0xffd23f).setAlpha(0.7);
+      const aura = this.add.image(60, 96, 'brilho').setDisplaySize(210, 210).setTint(0xffd23f).setAlpha(0.8);
       c.add(aura);
-      this.tweens.add({ targets: aura, alpha: 0.3, duration: 800, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: aura, alpha: 0.35, duration: 800, yoyo: true, repeat: -1 });
     }
-    const bubble = panel(this, bx, 14, bw, bh, fill, edge, 18);
-    c.add([pet, name, bubble]);
+    const pet = this.add.image(60, 180, patient.sprite).setOrigin(0.5, 1).setDisplaySize(156, 156);
+    pet.setData('pet', true);
+    this.tweens.add({ targets: pet, scaleY: pet.scaleY * 1.04, duration: 900 + (order.id % 3) * 120, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    c.add(pet);
+    c.add(outlinedText(this, 60, 186, order.petName, 19, '#ffffff', TXT.contorno));
+
+    // itens pedidos
+    const n = order.items.length;
+    const size = n === 1 ? 78 : 50;
+    const cx = tx + 62 + (tw - 62) / 2 - 2;
+    const pos = n === 1 ? [[cx, 86]] : n === 2 ? [[cx - 27, 86], [cx + 27, 86]] : [[cx - 27, 58], [cx + 27, 58], [cx, 110]];
+    const small = n === 3 ? 46 : size;
+    order.items.forEach((it, k) => {
+      const [ix, iy] = pos[k];
+      const has = match[k] !== null;
+      const sg = this.add.graphics();
+      const half = small / 2 + 2;
+      sg.fillStyle(has ? 0x3fa845 : 0xd9c9ef, 1).fillRoundedRect(ix - half, iy - half + 2, half * 2, half * 2, 12);
+      sg.fillStyle(has ? 0x86e07a : 0xffffff, 1).fillRoundedRect(ix - half, iy - half, half * 2, half * 2 - 1, 12);
+      c.add([sg, this.add.image(ix, iy, itemSprite(it.chain, it.level)).setDisplaySize(small, small)]);
+      if (has) c.add(this.checkMark(ix + half - 9, iy + half - 9, 10));
+    });
+
+    // recompensa
+    const reward = this.g.orderReward(order);
+    const ry = 158;
+    c.add([
+      this.add.image(tx + 66, ry, 'hud-moeda').setDisplaySize(26, 26),
+      outlinedText(this, tx + 96, ry, String(reward.coins), 19, '#7a4a12', '#ffffff'),
+      this.add.image(tx + 128, ry, 'combina-patinha').setDisplaySize(24, 24),
+      outlinedText(this, tx + 150, ry, String(reward.patinhas), 19, '#7a4a12', '#ffffff'),
+    ]);
+    if (reward.gift) c.add(this.add.image(w - 14, 38, 'tile-presente').setDisplaySize(38, 38));
+
     if (vip) {
-      const tag = this.add.container(30, 22);
+      const tag = this.add.container(22, 30);
       const tg = this.add.graphics();
       tg.fillStyle(0xb07800, 1).fillRoundedRect(-30, -13, 60, 30, 14);
       tg.fillStyle(0xffd23f, 1).fillRoundedRect(-30, -15, 60, 28, 14);
@@ -302,82 +444,77 @@ export class BoardScene extends Phaser.Scene {
       c.add(tag);
       this.tweens.add({ targets: tag, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       const tbg = this.add.graphics();
-      tbg.fillStyle(COR.texto, 0.85).fillRoundedRect(14, 174, 96, 26, 13);
-      const tt = this.add.text(62, 187, relogio(((order.expiresAt ?? 0) - Date.now()) / 1000), { fontFamily: FONT, fontSize: '17px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+      tbg.fillStyle(COR.noite, 0.85).fillRoundedRect(tx + 66, 2, 92, 26, 13);
+      const tt = this.add.text(tx + 112, 15, relogio(((order.expiresAt ?? 0) - Date.now()) / 1000), { fontFamily: FONT, fontSize: '17px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
       c.add([tbg, tt]);
       this.orderTimers.push({ text: tt, expiresAt: order.expiresAt ?? 0 });
     }
-    const n = order.items.length;
-    const size = n === 1 ? 74 : n === 2 ? 52 : 44;
-    order.items.forEach((it, k) => {
-      const iy = n === 1 ? 60 : 14 + 10 + size / 2 + k * (size + 2) - (n === 3 ? 6 : 0);
-      const ix = bx + bw / 2 + (n === 3 && k === 2 ? 0 : 0);
-      const img = this.add.image(ix, iy + (n === 1 ? 0 : 0), itemSprite(it.chain, it.level)).setDisplaySize(size, size);
-      c.add(img);
-      if (match[k] !== null) {
-        const ok = this.add.circle(ix + size / 2 - 4, iy + size / 2 - 8, 11, COR.verde).setStrokeStyle(3, 0xffffff);
-        c.add([ok, outlinedText(this, ix + size / 2 - 4, iy + size / 2 - 8, '✓', 14, '#ffffff', TXT.verdeEscuro)]);
-      }
-    });
-    // recompensa
-    const reward = this.g.orderReward(order);
-    const rp = panel(this, bx - 2, 14 + bh - 6, bw + 4, 30, COR.lavanda, COR.lavandaBorda, 14);
-    const coin = this.add.image(bx + 14, 14 + bh + 9, 'hud-moeda').setDisplaySize(24, 24);
-    const rt = outlinedText(this, bx + 42, 14 + bh + 9, String(reward.coins), 16, TXT.texto, '#ffffff');
-    const paw = this.add.image(bx + 70, 14 + bh + 9, 'combina-patinha').setDisplaySize(22, 22);
-    const pt = outlinedText(this, bx + 90, 14 + bh + 9, String(reward.patinhas), 16, TXT.texto, '#ffffff');
-    c.add([rp, coin, rt, paw, pt]);
-    if (reward.gift) c.add(this.add.image(bx + bw - 6, 14 + bh - 14, 'tile-presente').setDisplaySize(34, 34));
 
     if (ready) {
-      const btn = this.add.container(bx + bw - 16, 22);
-      const g = this.add.graphics();
-      g.fillStyle(COR.verdeEscuro, 1).fillCircle(0, 3, 22);
-      g.fillStyle(COR.verde, 1).fillCircle(0, 0, 22);
-      g.fillStyle(0xffffff, 0.35).fillEllipse(-5, -9, 22, 10);
-      btn.add([g, outlinedText(this, 0, 0, '✓', 24, '#ffffff', TXT.verdeEscuro)]);
+      // botão verde grande de atender, pulsando
+      const btn = this.add.container(cx, 118);
+      const bg = this.add.graphics();
+      bg.fillStyle(0x000000, 0.2).fillRoundedRect(-52, -20, 104, 50, 18);
+      bg.fillStyle(COR.verdeEscuro, 1).fillRoundedRect(-52, -24, 104, 50, 18);
+      bg.fillStyle(COR.verde, 1).fillRoundedRect(-52, -24, 104, 44, 18);
+      bg.fillStyle(0xffffff, 0.35).fillRoundedRect(-44, -20, 88, 10, 5);
+      btn.add([bg, outlinedText(this, 0, -3, '✓', 34, '#ffffff', TXT.verdeEscuro)]);
       c.add(btn);
-      this.tweens.add({ targets: btn, scale: 1.15, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      const hit = this.add.rectangle(w / 2, 90, w, 190, 0, 0).setInteractive({ useHandCursor: true });
+      this.tweens.add({ targets: btn, scale: 1.1, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      const hit = this.add.rectangle(w / 2, 104, w, 200, 0, 0).setInteractive({ useHandCursor: true });
       hit.on('pointerup', () => this.deliver(order, c));
       c.addAt(hit, 0);
     }
     return c;
   }
 
+  /** Bolinha verde com o visto branco. */
+  private checkMark(x: number, y: number, r: number) {
+    const c = this.add.container(x, y);
+    const g = this.add.graphics();
+    g.fillStyle(0xffffff, 1).fillCircle(0, 0, r + 2.5);
+    g.fillStyle(COR.verdeEscuro, 1).fillCircle(0, 0, r);
+    g.lineStyle(Math.max(3, r / 3), 0xffffff, 1).beginPath();
+    g.moveTo(-r * 0.45, 0).lineTo(-r * 0.1, r * 0.38).lineTo(r * 0.5, -r * 0.35);
+    g.strokePath();
+    c.add(g);
+    return c;
+  }
+
   /** Entrega: itens voam do tabuleiro até o pet, moedas voam até o contador. */
   private deliver(order: Order, card: Phaser.GameObjects.Container) {
-    if (this.busy) return;
+    if (this.busy || this.popupOpen) return;
     const match = this.g.matchOrder(order);
     if (match.some((i) => i === null)) return;
     this.busy = true;
-    const target = { x: card.x + 62, y: card.y + 90 };
+    this.lastInput = this.time.now;
+    const target = { x: card.x + 60, y: card.y + 100 };
     match.forEach((idx, k) => {
       const v = this.cellViews[idx!];
       v?.setVisible(false);
       const { x, y } = this.cellXY(idx!);
       const it = order.items[k];
       const fly = this.add.image(x, y, itemSprite(it.chain, it.level)).setDisplaySize(ITEM_SIZE, ITEM_SIZE).setDepth(50);
-      this.flyArc(fly, target.x, target.y, 520, () => {
+      flyArc(this, fly, target.x, target.y, 520, () => {
         fly.destroy();
         this.sparks.explode(10, target.x, target.y);
       }, k * 80);
     });
     // o pet comemora: pulinho e corações
-    const petImg = card.list.find((o) => o instanceof Phaser.GameObjects.Image && (o as Phaser.GameObjects.Image).originY === 1) as Phaser.GameObjects.Image | undefined;
+    const petImg = card.list.find((o) => o.getData('pet')) as Phaser.GameObjects.Image | undefined;
     if (petImg) this.tweens.add({ targets: petImg, y: petImg.y - 40, duration: 180, yoyo: true, repeat: 1, ease: 'Quad.Out', delay: 420 });
-    this.time.delayedCall(480, () => this.heartsFx(target.x, target.y));
+    this.time.delayedCall(480, () => heartsFx(this, target.x, target.y));
     this.time.delayedCall(560 + match.length * 80, () => {
       const before = this.g.state.coins;
       const pawsBefore = this.g.state.patinhas;
       this.g.completeOrder(order.id);
       const gained = this.g.state.coins - before;
       this.coinShower(target.x, target.y, Math.min(8, 3 + Math.floor(gained / 10)));
-      this.floatText(target.x, target.y - 40, `+${gained}`, '#ffd23f');
+      floatText(this, target.x, target.y - 40, `+${gained}`, '#ffd23f');
       const pawsGained = this.g.state.patinhas - pawsBefore;
       for (let k = 0; k < pawsGained; k++) {
         const pw = this.add.image(target.x, target.y, 'combina-patinha').setDisplaySize(36, 36).setDepth(70);
-        this.flyArc(pw, this.hud.pawIcon.x, this.hud.pawIcon.y, 520, () => { pw.destroy(); this.punch(this.hud.pawIcon); }, 150 + k * 90);
+        flyArc(this, pw, this.hud.pawIcon.x, this.hud.pawIcon.y, 520, () => { pw.destroy(); punch(this, this.hud.pawIcon); }, 150 + k * 90);
       }
       this.selected = null;
       this.busy = false;
@@ -394,7 +531,7 @@ export class BoardScene extends Phaser.Scene {
       const oy = Phaser.Math.Between(-70, -20);
       this.tweens.add({
         targets: c, x: x + ox, y: y + oy, duration: 220, ease: 'Quad.Out', delay: i * 40,
-        onComplete: () => this.flyArc(c, to.x, to.y, 420, () => { c.destroy(); this.punch(this.hud.coinIcon); }),
+        onComplete: () => flyArc(this, c, to.x, to.y, 420, () => { c.destroy(); punch(this, this.hud.coinIcon); }),
       });
     }
   }
@@ -402,39 +539,52 @@ export class BoardScene extends Phaser.Scene {
   // =============================================================== tabuleiro
 
   private createBoardPanel() {
-    const { boardCols: cols, boardRows: rows } = BALANCE;
-    const bw = cols * CELL + (cols - 1) * GAP;
-    const bh = rows * CELL + (rows - 1) * GAP;
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.18).fillRoundedRect(BOARD_X - 12, BOARD_Y - 6, bw + 24, bh + 26, 26);
-    g.fillStyle(COR.roxoBorda, 1).fillRoundedRect(BOARD_X - 12, BOARD_Y - 10, bw + 24, bh + 26, 26);
-    g.fillStyle(COR.roxo, 1).fillRoundedRect(BOARD_X - 12, BOARD_Y - 12, bw + 24, bh + 22, 26);
-    g.fillStyle(0xffffff, 0.18).fillRoundedRect(BOARD_X + 10, BOARD_Y - 9, bw - 20, 5, 2);
-    g.fillStyle(0x5b3a85, 1).fillRect(BOARD_X - 1, BOARD_Y - 1, bw + 2, bh + 2);
-    // casas em dois tons de lavanda mais fortes, com sombra interna: os itens claros se destacam
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const x = BOARD_X + c * (CELL + GAP);
-        const y = BOARD_Y + r * (CELL + GAP);
-        const light = (r + c) % 2 === 0;
-        g.fillStyle(light ? 0xe6d6f8 : 0xd3bcef, 1).fillRoundedRect(x, y, CELL, CELL, 14);
-        g.fillStyle(0x4a2a6a, 0.16).fillRoundedRect(x, y, CELL, 12, { tl: 14, tr: 14, bl: 0, br: 0 });
-        g.fillStyle(0xffffff, 0.35).fillRoundedRect(x + 8, y + CELL - 7, CELL - 16, 4, 2);
+    // moldura fina ciano, com sombra: o tabuleiro parece uma bandeja pousada na tela
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(BOARD_X - 8, BOARD_Y - 2, BW + 16, BH + 16, 14);
+    g.fillStyle(COR.cianoEscuro, 1).fillRoundedRect(BOARD_X - 7, BOARD_Y - 7, BW + 14, BH + 14, 13);
+    g.fillStyle(0x8fe6f5, 1).fillRoundedRect(BOARD_X - 4, BOARD_Y - 4, BW + 8, BH + 8, 10);
+    // casas encostadas em xadrez suave
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        g.fillStyle((r + c) % 2 === 0 ? 0xe9e2f8 : 0xd8cdf0, 1).fillRect(BOARD_X + c * CELL, BOARD_Y + r * CELL, CELL, CELL);
       }
     }
+    g.fillStyle(0x4a2a6a, 0.18).fillRect(BOARD_X, BOARD_Y, BW, 8); // sombra interna no alto
+    this.needGfx = this.add.graphics();
+    this.selFrame = this.cornerFrame(0xffd23f).setVisible(false).setDepth(5);
+    this.dragFrame = this.cornerFrame(0xffffff).setVisible(false).setDepth(5);
+  }
+
+  /** Quatro cantoneiras em volta de uma casa (seleção e alvo do arraste). */
+  private cornerFrame(cor: number) {
+    const c = this.add.container(0, 0);
+    const g = this.add.graphics();
+    const a = CELL / 2 - 5;
+    const l = 22;
+    const tra = (largura: number, c2: number) => {
+      g.lineStyle(largura, c2, 1);
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        g.beginPath();
+        g.moveTo(sx * a, sy * (a - l)).lineTo(sx * a, sy * a).lineTo(sx * (a - l), sy * a);
+        g.strokePath();
+      }
+    };
+    tra(11, 0x6b4a00);
+    tra(6, cor);
+    c.add(g);
+    return c;
   }
 
   private cellXY(i: number) {
-    const col = i % BALANCE.boardCols;
-    const row = Math.floor(i / BALANCE.boardCols);
-    return { x: BOARD_X + col * (CELL + GAP) + CELL / 2, y: BOARD_Y + row * (CELL + GAP) + CELL / 2 };
+    return { x: BOARD_X + (i % COLS) * CELL + CELL / 2, y: BOARD_Y + Math.floor(i / COLS) * CELL + CELL / 2 };
   }
 
   private indexAt(x: number, y: number): number | null {
-    const col = Math.floor((x - BOARD_X) / (CELL + GAP));
-    const row = Math.floor((y - BOARD_Y) / (CELL + GAP));
-    if (col < 0 || row < 0 || col >= BALANCE.boardCols || row >= BALANCE.boardRows) return null;
-    return row * BALANCE.boardCols + col;
+    const col = Math.floor((x - BOARD_X) / CELL);
+    const row = Math.floor((y - BOARD_Y) / CELL);
+    if (col < 0 || row < 0 || col >= COLS || row >= ROWS) return null;
+    return row * COLS + col;
   }
 
   private renderLocks() {
@@ -444,85 +594,105 @@ export class BoardScene extends Phaser.Scene {
       if (!lv) return null;
       const { x, y } = this.cellXY(i);
       const c = this.add.container(x, y);
-      c.add(this.add.image(0, 0, 'tile-caixa').setDisplaySize(CELL + 2, CELL + 2));
+      c.add(this.add.image(0, 0, 'tile-caixa').setDisplaySize(CELL, CELL));
+      // selo com o nível que libera a casa
       const badge = this.add.graphics();
-      badge.fillStyle(0xb0783f, 0.9).fillRoundedRect(-22, -6, 44, 30, 12);
-      c.add([badge, outlinedText(this, 0, 9, String(lv), 22, '#ffffff', '#7a4a1f')]);
+      badge.fillStyle(0x8a5a2a, 0.55).fillCircle(0, 2, 25);
+      badge.fillStyle(0xf3d9ae, 1).fillCircle(0, 0, 24);
+      badge.lineStyle(3, 0xc99a62, 1).strokeCircle(0, 0, 19);
+      c.add([badge, outlinedText(this, 0, 0, String(lv), 24, '#ffffff', '#8a5a2a')]);
       return c;
     });
   }
 
-  private makeCellView(cell: Cell, i: number): CellView | null {
+  private makeCellView(cell: Cell, i: number, needed: boolean): CellView | null {
     if (!cell) return null;
     const { x, y } = this.cellXY(i);
     const c = this.add.container(x, y);
     // sombrinha de contato: o item "pousa" na casa
-    if (!(cell.kind === 'item' && cell.wrapped)) c.add(this.add.ellipse(0, CELL / 2 - 14, ITEM_SIZE * 0.72, 14, 0x3b1f5c, 0.22));
+    if (!(cell.kind === 'item' && cell.wrapped)) c.add(this.add.ellipse(0, CELL / 2 - 13, ITEM_SIZE * 0.74, 16, 0x2b1250, 0.26));
     if (cell.kind === 'chest') {
       const def = BAUS[cell.chest];
       const ready = cell.openAt === undefined ? def.segundos === 0 : Date.now() >= cell.openAt;
       if (ready) {
-        const glow = this.add.image(0, 0, 'brilho').setDisplaySize(CELL * 1.25, CELL * 1.25).setTint(0xfff0a0).setAlpha(0.8);
+        const glow = this.add.image(0, 0, 'brilho').setDisplaySize(CELL * 1.3, CELL * 1.3).setTint(0xfff0a0).setAlpha(0.85);
         c.add(glow);
         this.tweens.add({ targets: glow, alpha: 0.3, duration: 700, yoyo: true, repeat: -1 });
       }
       const img = this.add.image(0, -2, def.sprite).setDisplaySize(ITEM_SIZE, ITEM_SIZE);
       c.add(img);
       c.setData('main', img);
-      if (ready) this.tweens.add({ targets: img, angle: { from: -6, to: 6 }, duration: 160, yoyo: true, repeat: 3, repeatDelay: 0, hold: 0, loopDelay: 1600, loop: -1 });
+      if (ready) this.tweens.add({ targets: img, angle: { from: -6, to: 6 }, duration: 160, yoyo: true, repeat: 3, loopDelay: 1600, loop: -1 });
       if (cell.openAt !== undefined && !ready) {
         const tg = this.add.graphics();
-        tg.fillStyle(COR.texto, 0.85).fillRoundedRect(-34, CELL / 2 - 30, 68, 24, 12);
-        const t = this.add.text(0, CELL / 2 - 18, relogio((cell.openAt - Date.now()) / 1000), { fontFamily: FONT, fontSize: '17px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+        tg.fillStyle(COR.noite, 0.85).fillRoundedRect(-36, CELL / 2 - 30, 72, 26, 13);
+        const t = this.add.text(0, CELL / 2 - 17, relogio((cell.openAt - Date.now()) / 1000), { fontFamily: FONT, fontSize: '18px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
         c.add([tg, t]);
         this.chestBadges.push({ text: t, index: i });
       } else if (!ready) {
         // baú fechado: cadeadinho dourado
         const lk = this.add.graphics();
-        const lx = CELL / 2 - 16;
-        const ly = CELL / 2 - 14;
-        lk.fillStyle(0x8a5a00, 1).fillCircle(lx, ly, 14);
-        lk.fillStyle(0xffd23f, 1).fillCircle(lx, ly - 1, 13);
-        lk.lineStyle(3, 0x8a5a00, 1).beginPath().arc(lx, ly - 4, 5, Math.PI, 0).strokePath();
-        lk.fillStyle(0x8a5a00, 1).fillRoundedRect(lx - 7, ly - 4, 14, 10, 3);
+        const lx = CELL / 2 - 18;
+        const ly = CELL / 2 - 16;
+        lk.fillStyle(0xffffff, 1).fillCircle(lx, ly, 16);
+        lk.fillStyle(0xffd23f, 1).fillCircle(lx, ly, 13);
+        lk.lineStyle(3, 0x8a5a00, 1).beginPath().arc(lx, ly - 3, 5, Math.PI, 0).strokePath();
+        lk.fillStyle(0x8a5a00, 1).fillRoundedRect(lx - 7, ly - 3, 14, 10, 3);
         c.add(lk);
       }
       return c;
     }
     if (cell.kind === 'item' && cell.bubbleUntil) {
       // item dentro de uma bolha que balança; some quando o tempo acaba
-      const img = this.add.image(0, 0, itemSprite(cell.chain, cell.level)).setDisplaySize(ITEM_SIZE * 0.78, ITEM_SIZE * 0.78).setAlpha(0.9);
+      const img = this.add.image(0, 0, itemSprite(cell.chain, cell.level)).setDisplaySize(ITEM_SIZE * 0.74, ITEM_SIZE * 0.74).setAlpha(0.92);
       const bolha = this.add.graphics();
-      bolha.fillStyle(0xbfefff, 0.28).fillCircle(0, 0, CELL / 2 - 3);
-      bolha.lineStyle(3, 0xffffff, 0.85).strokeCircle(0, 0, CELL / 2 - 3);
-      bolha.fillStyle(0xffffff, 0.75).fillEllipse(-14, -18, 18, 10);
-      bolha.fillStyle(0xffffff, 0.5).fillCircle(16, 16, 3);
+      bolha.fillStyle(0xbfefff, 0.32).fillCircle(0, 0, CELL / 2 - 3);
+      bolha.lineStyle(3, 0xffffff, 0.9).strokeCircle(0, 0, CELL / 2 - 3);
+      bolha.fillStyle(0xffffff, 0.8).fillEllipse(-15, -20, 20, 11);
+      bolha.fillStyle(0xffffff, 0.5).fillCircle(18, 18, 3);
       c.add([img, bolha]);
       c.setData('main', img);
       this.tweens.add({ targets: c, scaleX: 1.05, scaleY: 0.96, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      return c;
+    }
+    if (cell.kind === 'tool') {
+      // ferramenta: brilho dourado girando atrás
+      const glow = this.add.image(0, 0, 'brilho').setDisplaySize(CELL * 1.25, CELL * 1.25).setTint(0xffe27a).setAlpha(0.7);
+      c.add(glow);
+      this.tweens.add({ targets: glow, angle: 360, duration: 6000, repeat: -1 });
+      const timg = this.add.image(0, -2, `item-${cell.tool}`).setDisplaySize(ITEM_SIZE - 4, ITEM_SIZE - 4);
+      c.add(timg);
+      c.setData('main', timg);
       return c;
     }
     if (cell.kind === 'generator') {
       const gen = GENERATORS.find((g) => g.id === cell.id)!;
       if (this.g.state.energy >= gen.energyCost) {
         // brilho suave convidando a tocar
-        const glow = this.add.image(0, 0, 'brilho').setDisplaySize(CELL * 1.3, CELL * 1.3).setTint(0x9be3f0).setAlpha(0.55);
+        const glow = this.add.image(0, 0, 'brilho').setDisplaySize(CELL * 1.35, CELL * 1.35).setTint(0x9be3f0).setAlpha(0.6);
         c.add(glow);
         this.tweens.add({ targets: glow, alpha: 0.15, scale: glow.scale * 0.9, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       }
-      const gimg = this.add.image(0, -2, gen.sprite).setDisplaySize(ITEM_SIZE + 4, ITEM_SIZE + 4);
+      const gimg = this.add.image(0, -2, gen.sprite).setDisplaySize(ITEM_SIZE + 6, ITEM_SIZE + 6);
       c.add(gimg);
       c.setData('main', gimg);
-      const b = this.add.graphics();
-      b.fillStyle(COR.cianoEscuro, 1).fillCircle(CELL / 2 - 16, CELL / 2 - 16, 14);
-      c.add([b, this.add.image(CELL / 2 - 16, CELL / 2 - 16, 'hud-energia').setDisplaySize(28, 28)]);
+      // raio no canto: gasta energia ao tocar
+      c.add(this.add.image(CELL / 2 - 17, CELL / 2 - 17, 'hud-energia').setDisplaySize(36, 36));
+      // selo com o nível de melhoria
+      const nv = cell.nivel ?? 1;
+      if (nv > 1) {
+        const sg = this.add.graphics();
+        sg.fillStyle(0xffffff, 1).fillCircle(-CELL / 2 + 17, -CELL / 2 + 17, 15);
+        sg.fillStyle(COR.verdeEscuro, 1).fillCircle(-CELL / 2 + 17, -CELL / 2 + 17, 12);
+        c.add([sg, outlinedText(this, -CELL / 2 + 17, -CELL / 2 + 16, String(nv), 18, '#ffffff', TXT.verdeEscuro)]);
+      }
     } else {
       if (cell.wrapped) c.add(this.add.image(0, 0, 'tile-embalagem').setDisplaySize(CELL - 2, CELL - 2).setAlpha(0.9));
-      const img = this.add.image(0, 0, itemSprite(cell.chain, cell.level)).setDisplaySize(ITEM_SIZE, ITEM_SIZE);
+      const img = this.add.image(0, -1, itemSprite(cell.chain, cell.level)).setDisplaySize(ITEM_SIZE, ITEM_SIZE);
       c.add(img);
       c.setData('main', img);
       if (cell.wrapped) {
-        img.setDisplaySize(ITEM_SIZE * 0.85, ITEM_SIZE * 0.85).setAlpha(0.8);
+        img.setDisplaySize(ITEM_SIZE * 0.82, ITEM_SIZE * 0.82).setAlpha(0.8);
         c.add(this.add.image(0, 0, 'tile-embalagem').setDisplaySize(CELL - 2, CELL - 2).setAlpha(0.3));
       }
       if (cell.level === MAX_LEVEL) {
@@ -530,6 +700,7 @@ export class BoardScene extends Phaser.Scene {
         c.addAt(glow, 0);
         this.tweens.add({ targets: glow, alpha: 0.25, duration: 900, yoyo: true, repeat: -1 });
       }
+      if (needed) c.add(this.checkMark(0, CELL / 2 - 13, 11)); // este item serve a um pedido
     }
     return c;
   }
@@ -538,20 +709,31 @@ export class BoardScene extends Phaser.Scene {
     this.selectTween?.stop();
     this.cellViews.forEach((v) => v?.destroy());
     this.chestBadges = [];
-    this.cellViews = this.g.state.board.map((cell, i) => this.makeCellView(cell, i));
+    const needed = this.g.neededCells();
+    // casa verde embaixo de cada item que algum paciente está pedindo
+    const ng = this.needGfx.clear();
+    for (const i of needed) {
+      const { x, y } = this.cellXY(i);
+      ng.fillStyle(0x4fc24a, 1).fillRect(x - CELL / 2, y - CELL / 2, CELL, CELL);
+      ng.fillStyle(0x86e36f, 1).fillRect(x - CELL / 2 + 4, y - CELL / 2 + 4, CELL - 8, CELL - 8);
+    }
+    this.cellViews = this.g.state.board.map((cell, i) => this.makeCellView(cell, i, needed.has(i)));
     this.renderLocks();
     this.highlightSelected();
   }
 
+  /** Cantoneiras amarelas pulsando em volta do item selecionado, que flutua de leve. */
   private highlightSelected() {
+    this.tweens.killTweensOf(this.selFrame);
+    this.selFrame.setVisible(false).setScale(1);
     if (this.selected === null) return;
     const v = this.cellViews[this.selected];
     if (!v) return;
-    const ring = this.add.graphics();
-    ring.lineStyle(5, COR.ciano, 1).strokeRoundedRect(-CELL / 2 + 2, -CELL / 2 + 2, CELL - 4, CELL - 4, 14);
-    v.addAt(ring, 0);
-    const img = v.getData('main') as Phaser.GameObjects.Image;
-    this.selectTween = this.tweens.add({ targets: img, y: -6, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const { x, y } = this.cellXY(this.selected);
+    this.selFrame.setPosition(x, y).setVisible(true);
+    this.tweens.add({ targets: this.selFrame, scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const img = v.getData('main') as Phaser.GameObjects.Image | undefined;
+    if (img) this.selectTween = this.tweens.add({ targets: img, y: img.y - 6, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
 
   private renderAll() {
@@ -563,30 +745,19 @@ export class BoardScene extends Phaser.Scene {
 
   // =============================================================== efeitos
 
-  private flyArc(obj: Phaser.GameObjects.Components.Transform & Phaser.GameObjects.GameObject, tx: number, ty: number, ms: number, done: () => void, delay = 0) {
-    const sx = obj.x;
-    const sy = obj.y;
-    const cx = (sx + tx) / 2;
-    const cy = Math.min(sy, ty) - 120;
-    const t = { v: 0 };
-    this.tweens.add({
-      targets: t, v: 1, duration: ms, delay, ease: 'Sine.InOut',
-      onUpdate: () => {
-        const u = 1 - t.v;
-        obj.x = u * u * sx + 2 * u * t.v * cx + t.v * t.v * tx;
-        obj.y = u * u * sy + 2 * u * t.v * cy + t.v * t.v * ty;
-      },
-      onComplete: done,
-    });
-  }
-
   private mergeFx(i: number) {
     const { x, y } = this.cellXY(i);
     const flash = this.add.image(x, y, 'brilho').setDisplaySize(CELL * 2.2, CELL * 2.2).setDepth(55).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: flash, alpha: 0, scale: flash.scale * 1.4, duration: 420, onComplete: () => flash.destroy() });
     const ring = this.add.circle(x, y, 20).setStrokeStyle(6, 0xfff3a0).setDepth(55);
-    this.tweens.add({ targets: ring, radius: 70, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
+    this.tweens.add({ targets: ring, radius: 76, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
     this.sparks.explode(14, x, y);
+    // estrelinhas saindo para os lados
+    for (let k = 0; k < 5; k++) {
+      const a = -Math.PI / 2 + (k - 2) * 0.55;
+      const s = this.add.image(x, y, 'hud-estrela').setDisplaySize(26, 26).setDepth(56).setTint(0xfff0a0);
+      this.tweens.add({ targets: s, x: x + Math.cos(a) * 80, y: y + Math.sin(a) * 80, angle: 180, alpha: 0, duration: 520, ease: 'Quad.Out', onComplete: () => s.destroy() });
+    }
     const v = this.cellViews[i];
     if (v) {
       v.setScale(1.45, 0.6);
@@ -602,32 +773,7 @@ export class BoardScene extends Phaser.Scene {
       const d = this.add.circle(x, y, 5, 0xdff6ff).setDepth(55);
       this.tweens.add({ targets: d, x: x + Math.cos(a) * 55, y: y + Math.sin(a) * 55, alpha: 0, scale: 0.3, duration: 380, ease: 'Quad.Out', onComplete: () => d.destroy() });
     }
-    this.floatText(x, y - 10, 'Puf!', '#bfefff');
-  }
-
-  /** Corações subindo (paciente feliz). */
-  private heartsFx(x: number, y: number, n = 6) {
-    for (let k = 0; k < n; k++) {
-      const h = this.add.image(x + Phaser.Math.Between(-40, 40), y, 'combina-coracao').setDisplaySize(30, 30).setDepth(70).setAlpha(0);
-      this.tweens.add({
-        targets: h, y: y - Phaser.Math.Between(70, 130), x: h.x + Phaser.Math.Between(-30, 30), alpha: { from: 1, to: 0 }, scale: h.scale * 1.4,
-        duration: 900, delay: k * 70, ease: 'Sine.Out', onComplete: () => h.destroy(),
-      });
-    }
-  }
-
-  /** Confete colorido (reforma concluída, presente aberto). */
-  private confettiFx(x: number, y: number, n = 40, depth = 260) {
-    const cores = [0x8859b1, 0x42c9e0, 0xffd23f, 0xff7aa8, 0x25d366, 0xffffff];
-    for (let k = 0; k < n; k++) {
-      const r = this.add.rectangle(x, y, Phaser.Math.Between(8, 14), Phaser.Math.Between(5, 9), cores[k % cores.length]).setDepth(depth);
-      const a = Phaser.Math.FloatBetween(-Math.PI, 0);
-      const v = Phaser.Math.Between(160, 420);
-      this.tweens.add({
-        targets: r, x: x + Math.cos(a) * v, y: y + Math.sin(a) * v + 260, angle: Phaser.Math.Between(-540, 540), alpha: { from: 1, to: 0 },
-        duration: Phaser.Math.Between(900, 1400), ease: 'Quad.Out', onComplete: () => r.destroy(),
-      });
-    }
+    floatText(this, x, y - 10, 'Puf!', '#bfefff');
   }
 
   private tapChest(i: number) {
@@ -648,24 +794,33 @@ export class BoardScene extends Phaser.Scene {
       this.renderBoard();
       this.updateInfo();
     } else if (r.kind === 'boardFull') {
-      this.toast('Tabuleiro cheio! Junte ou venda itens.');
+      this.toast('Tabuleiro cheio! Junte, venda ou guarde itens.');
     } else if (r.kind === 'dropped') {
       const from = this.cellXY(i);
       if (r.emptied) {
-        this.confettiFx(from.x, from.y, 24, 60);
+        confettiFx(this, from.x, from.y, 24, 60);
         this.sparks.explode(16, from.x, from.y);
         this.selected = null;
       } else this.selected = i;
       this.renderAll();
-      const nv = this.cellViews[r.index];
-      const to = this.cellXY(r.index);
-      if (nv) {
-        nv.setPosition(from.x, from.y).setScale(0.3).setDepth(30);
-        this.tweens.add({ targets: nv, scale: 1, duration: 380, ease: 'Back.Out' });
-        this.flyArc(nv, to.x, to.y, 380, () => { nv.setDepth(0); this.sparks.explode(5, to.x, to.y); });
-      }
+      this.popInto(r.index, from);
       this.save();
     }
+  }
+
+  /** Item novo sai de `from` num arco e pousa na casa `index`. */
+  private popInto(index: number, from: { x: number; y: number }) {
+    const nv = this.cellViews[index];
+    const to = this.cellXY(index);
+    if (!nv) return;
+    nv.setPosition(from.x, from.y).setScale(0.3).setDepth(30);
+    this.tweens.add({ targets: nv, scale: 1, duration: 380, ease: 'Back.Out' });
+    flyArc(this, nv, to.x, to.y, 380, () => {
+      nv.setDepth(0);
+      this.sparks.explode(5, to.x, to.y);
+      nv.setScale(1.15, 0.85);
+      this.tweens.add({ targets: nv, scaleX: 1, scaleY: 1, duration: 260, ease: 'Back.Out' });
+    });
   }
 
   private unwrapFx(i: number) {
@@ -677,161 +832,328 @@ export class BoardScene extends Phaser.Scene {
     }
   }
 
-  private smokeFx(x: number, y: number) {
-    for (let k = 0; k < 5; k++) {
-      const s = this.add.image(x + Phaser.Math.Between(-30, 30), y + Phaser.Math.Between(-20, 20), 'fumaca').setScale(0.4).setDepth(56).setAlpha(0.9);
-      this.tweens.add({ targets: s, scale: 1.1, alpha: 0, y: s.y - 40, duration: 700, delay: k * 50, onComplete: () => s.destroy() });
-    }
-  }
-
-  private floatText(x: number, y: number, msg: string, color = '#ffffff') {
-    const t = outlinedText(this, x, y, msg, 34, color, TXT.contorno).setDepth(80);
-    this.tweens.add({ targets: t, y: y - 70, alpha: 0, duration: 900, ease: 'Quad.Out', onComplete: () => t.destroy() });
-  }
-
   private toast(msg: string, ms = 1300) {
-    const c = this.add.container(W / 2, BOARD_Y + 380).setDepth(90);
-    const t = outlinedText(this, 0, 0, msg, 28, '#ffffff', TXT.contorno);
+    const c = this.add.container(W / 2, BOARD_Y + 380).setDepth(190);
+    const t = outlinedText(this, 0, 0, msg, 27, '#ffffff', TXT.contorno);
     const g = this.add.graphics();
-    g.fillStyle(COR.texto, 0.85).fillRoundedRect(-t.width / 2 - 24, -32, t.width + 48, 64, 30);
+    g.fillStyle(COR.noite, 0.9).fillRoundedRect(-t.width / 2 - 24, -32, t.width + 48, 64, 30);
     c.add([g, t]);
     c.setScale(0.6);
     this.tweens.add({ targets: c, scale: 1, duration: 220, ease: 'Back.Out' });
     this.tweens.add({ targets: c, alpha: 0, y: c.y - 40, delay: ms, duration: 350, onComplete: () => c.destroy() });
   }
 
-  // =============================================================== popups (novo item, nível)
+  /** Dica automática: dois itens iguais dão um pulinho um na direção do outro. */
+  private hintPair() {
+    const pair = this.g.findMergePair();
+    if (!pair) return;
+    const [a, b] = pair;
+    const pa = this.cellXY(a);
+    const pb = this.cellXY(b);
+    const ang = Math.atan2(pb.y - pa.y, pb.x - pa.x);
+    [[a, 1], [b, -1]].forEach(([i, dir]) => {
+      const v = this.cellViews[i];
+      if (!v || this.tweens.isTweening(v)) return;
+      const home = this.cellXY(i);
+      this.tweens.add({
+        targets: v, x: home.x + Math.cos(ang) * 12 * dir, y: home.y + Math.sin(ang) * 12 * dir, scale: 1.12, duration: 220, yoyo: true, repeat: 1, ease: 'Sine.InOut',
+        onComplete: () => v.setPosition(home.x, home.y).setScale(1),
+      });
+    });
+  }
+
+  // =============================================================== tutorial (mãozinha)
+
+  /** Nos primeiros passos uma mãozinha mostra onde tocar: gerador, depois juntar, depois entregar. */
+  private updateTutorial() {
+    const s = this.g.state;
+    let key = '';
+    let from: { x: number; y: number } | null = null;
+    let to: { x: number; y: number } | null = null;
+    if (s.ordersCompleted === 0 && !this.popupOpen && !this.busy && !this.drag) {
+      const pronto = s.orders.findIndex((o) => this.g.canComplete(o));
+      const juntou = s.discovered.some((d) => !d.endsWith(':1'));
+      const pair = this.g.findMergePair();
+      if (pronto >= 0) {
+        const card = this.ordersLayer.list[pronto] as Phaser.GameObjects.Container | undefined;
+        if (card) {
+          key = `o${pronto}`;
+          from = { x: card.x + 170, y: card.y + 130 };
+        }
+      } else if (!juntou && pair) {
+        key = `m${pair[0]}-${pair[1]}`;
+        from = this.cellXY(pair[0]);
+        to = this.cellXY(pair[1]);
+      } else if (!juntou) {
+        const gi = s.board.findIndex((c) => c?.kind === 'generator');
+        if (gi >= 0) {
+          key = `g${gi}`;
+          from = this.cellXY(gi);
+        }
+      }
+    }
+    if (key === this.handKey) return;
+    this.handKey = key;
+    this.hand?.destroy();
+    this.hand = null;
+    if (!from) return;
+    const h = this.add.container(from.x + 14, from.y + 20).setDepth(150);
+    const g = this.add.graphics();
+    // luva branca apontando para cima (a ponta do dedo fica em 0,0)
+    const forma = (cor: number, e: number) => {
+      g.fillStyle(cor, 1);
+      g.fillRoundedRect(-9 - e, -2 - e, 18 + e * 2, 46 + e * 2, 9 + e);
+      g.fillRoundedRect(-12 - e, 30 - e, 50 + e * 2, 40 + e * 2, 14 + e);
+      g.fillRoundedRect(-26 - e, 36 - e, 22 + e * 2, 18 + e * 2, 9 + e);
+    };
+    forma(0x3a2460, 4);
+    forma(0xffffff, 0);
+    g.fillStyle(0xe6dcf5, 1).fillRoundedRect(-6, 58, 40, 8, 4);
+    h.add(g);
+    h.setAngle(-18);
+    if (to) {
+      // arrasta de um item até o outro, em laço
+      this.tweens.add({ targets: h, x: to.x + 14, y: to.y + 20, duration: 900, ease: 'Sine.InOut', repeat: -1, repeatDelay: 500, hold: 300 });
+    } else {
+      this.tweens.add({ targets: h, y: h.y + 16, scale: 0.92, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
+    this.hand = h;
+  }
+
+  // =============================================================== pop-ups
 
   private queuePopup(fn: () => void) {
     this.popupQueue.push(fn);
     if (!this.popupOpen) this.nextPopup();
   }
 
+  /** Abre o próximo pop-up da fila. Com a fila vazia, toca a cena de conversa da história que estiver pendente. */
   private nextPopup() {
     const fn = this.popupQueue.shift();
     this.popupOpen = !!fn;
-    fn?.();
-  }
-
-  /** Primeira vez no jogo: a Fabrine se apresenta e explica o básico. */
-  private welcome() {
-    const id = 'boas_vindas';
-    if (this.g.state.seenChapters.includes(id)) return;
-    this.g.state.seenChapters.push(id);
-    this.save();
-    this.queuePopup(() =>
-      this.showFabrine('Oi! Eu sou a Fabrine, fisioterapeuta veterinária. Me ajuda a cuidar dos pacientes? Toque nos armários para criar itens, junte dois iguais e entregue os pedidos!'),
-    );
-  }
-
-  /** Fala da Fabrine: retrato entrando pela esquerda e balão de fala. */
-  private showFabrine(text: string) {
-    const layer = this.add.container(0, 0).setDepth(200);
-    const dim = this.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.6).setInteractive();
-    const bubbleW = W - 64;
-    const msg = this.add
-      .text(0, 0, text, { fontFamily: FONT, fontSize: '28px', color: TXT.texto, fontStyle: 'bold', wordWrap: { width: bubbleW - 56 }, lineSpacing: 6 })
-      .setOrigin(0.5);
-    const bubbleH = msg.height + 90;
-    const by = 300;
-    const bubble = this.add.container(W / 2, by);
-    const bg = this.add.graphics();
-    bg.fillStyle(0x000000, 0.15).fillRoundedRect(-bubbleW / 2, -bubbleH / 2 + 8, bubbleW, bubbleH, 30);
-    bg.fillStyle(COR.lavandaBorda, 1).fillRoundedRect(-bubbleW / 2, -bubbleH / 2 + 4, bubbleW, bubbleH, 30);
-    bg.fillStyle(COR.fundo, 1).fillRoundedRect(-bubbleW / 2, -bubbleH / 2, bubbleW, bubbleH, 30);
-    bg.fillStyle(COR.fundo, 1).fillTriangle(-150, bubbleH / 2 - 2, -90, bubbleH / 2 - 2, -150, bubbleH / 2 + 46);
-    const nameTag = outlinedText(this, -bubbleW / 2 + 110, -bubbleH / 2, 'Fabrine', 30, '#ffffff', TXT.roxoEscuro);
-    msg.setY(12);
-    bubble.add([bg, msg, nameTag]);
-    const portrait = this.add.image(-300, H - 110, 'fabrine').setOrigin(0.5, 1);
-    portrait.setScale(720 / portrait.height); // ilustração em pé (retrato até a cintura)
-    const tap = outlinedText(this, W - 170, by + bubbleH / 2 + 50, 'Toque para continuar', 24, '#ffffff', TXT.contorno).setAlpha(0);
-    layer.add([dim, portrait, bubble, tap]);
-    this.tweens.add({ targets: portrait, x: 240, duration: 450, ease: 'Back.Out' });
-    this.tweens.add({ targets: portrait, scaleY: portrait.scaleY * 1.015, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 450 });
-    bubble.setScale(0);
-    this.tweens.add({ targets: bubble, scale: 1, duration: 320, delay: 250, ease: 'Back.Out' });
-    this.tweens.add({ targets: tap, alpha: 1, delay: 900, duration: 300 });
-    this.tweens.add({ targets: tap, alpha: 0.4, delay: 1200, duration: 700, yoyo: true, repeat: -1 });
-    this.time.delayedCall(600, () =>
-      dim.once('pointerup', () => {
-        this.tweens.add({ targets: layer, alpha: 0, duration: 200, onComplete: () => { layer.destroy(); this.nextPopup(); } });
-      }),
-    );
-  }
-
-  private showPopup(title: string, texture: string, subtitle: string, size = 260) {
-    const layer = this.add.container(0, 0).setDepth(200);
-    const dim = this.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.72).setInteractive();
-    const rays = this.add.image(W / 2, 560, 'raios').setDisplaySize(900, 900).setAlpha(0.85);
-    const glow = this.add.image(W / 2, 560, 'brilho').setDisplaySize(520, 520).setTint(0xfff0a0);
-    const item = this.add.image(W / 2, 560, texture).setDisplaySize(size, size);
-    layer.add([dim, rays, glow, item]);
-    this.tweens.add({ targets: rays, angle: 360, duration: 12000, repeat: -1 });
-    item.setScale(0);
-    this.tweens.add({ targets: item, scale: (size / item.width), duration: 500, ease: 'Back.Out' });
-    this.tweens.add({ targets: item, y: 548, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 500 });
-    // título com letras pulando uma a uma
-    const letters = [...title].map((ch) => outlinedText(this, 0, 300, ch, 56, '#ffe14d', TXT.roxoEscuro));
-    const widths = letters.map((t) => (t.text === ' ' ? 18 : t.width - 8));
-    let cx = W / 2 - widths.reduce((a, b) => a + b, 0) / 2;
-    letters.forEach((t, k) => {
-      t.setX(cx + widths[k] / 2).setScale(0);
-      cx += widths[k];
-      layer.add(t);
-      this.tweens.add({ targets: t, scale: 1, duration: 260, delay: 150 + k * 45, ease: 'Back.Out' });
+    if (fn) {
+      this.updateTutorial();
+      fn();
+      return;
+    }
+    const cena = this.bannerPending ? null : this.g.pendingScene();
+    if (!cena) {
+      this.lastInput = this.time.now;
+      return;
+    }
+    this.popupOpen = true;
+    this.updateTutorial();
+    tocarCena(this, cena, this.storyFacade(), () => {
+      this.g.markSceneSeen(cena.id);
+      this.save();
+      this.nextPopup();
     });
-    const sub = outlinedText(this, W / 2, 800, subtitle, 30, '#ffffff', TXT.contorno);
-    const tap = outlinedText(this, W / 2, 1050, 'Toque para continuar', 24, '#ffffff', TXT.contorno).setAlpha(0);
-    layer.add([sub, tap]);
+  }
+
+  /** Fundo escuro com raios girando e brilho, usado nos pop-ups de comemoração. Fecha com um toque. */
+  private celebration(build: (layer: Phaser.GameObjects.Container) => void, cy = 560) {
+    const layer = this.add.container(0, 0).setDepth(200);
+    const dim = this.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.78).setInteractive();
+    const rays = this.add.image(W / 2, cy, 'raios').setDisplaySize(960, 960).setAlpha(0.85);
+    const glow = this.add.image(W / 2, cy, 'brilho').setDisplaySize(560, 560).setTint(0xfff0a0);
+    layer.add([dim, rays, glow]);
+    this.tweens.add({ targets: rays, angle: 360, duration: 12000, repeat: -1 });
+    build(layer);
+    const tap = outlinedText(this, W / 2, 1080, 'Toque para continuar', 26, '#ffffff', TXT.contorno).setAlpha(0);
+    layer.add(tap);
     this.tweens.add({ targets: tap, alpha: 1, delay: 700, duration: 300 });
     this.tweens.add({ targets: tap, alpha: 0.4, delay: 1000, duration: 700, yoyo: true, repeat: -1 });
-    this.time.delayedCall(250, () => this.sparks.explode(30, W / 2, 560));
+    this.time.delayedCall(250, () => this.sparks.explode(30, W / 2, cy));
     this.time.delayedCall(500, () =>
       dim.once('pointerup', () => {
         this.tweens.add({ targets: layer, alpha: 0, duration: 200, onComplete: () => { layer.destroy(); this.nextPopup(); } });
       }),
     );
+    return layer;
   }
 
-  // =============================================================== reforma
+  /** Fita de título que entra de cima, quicando. */
+  private titleRibbon(layer: Phaser.GameObjects.Container, title: string, y: number, fill: number = COR.roxo, edge: number = COR.roxoBorda) {
+    const c = this.add.container(W / 2, y - 200).setAlpha(0);
+    const w = Math.min(640, Math.max(340, title.length * 34 + 140));
+    c.add([ribbon(this, w, 92, fill, edge), outlinedText(this, 0, -3, title, 52, '#ffe14d', TXT.roxoEscuro)]);
+    layer.add(c);
+    this.tweens.add({ targets: c, y, alpha: 1, duration: 520, delay: 120, ease: 'Bounce.Out' });
+    return c;
+  }
 
-  /** Painel da reforma: a fachada atual, a próxima tarefa e o botão de reformar com patinhas. */
-  private showRenovation() {
-    const layer = this.add.container(0, 0).setDepth(200);
-    const dim = this.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.7).setInteractive();
-    layer.add(dim);
-    const card = this.add.container(W / 2, 640);
-    layer.add(card);
-    card.add(panel(this, -320, -480, 640, 960, COR.fundo, COR.lavandaBorda, 40));
-    const feitas = this.g.state.reforma.length;
-    const total = TAREFAS_REFORMA.length;
-    card.add(outlinedText(this, 0, -430, 'Reforma da clínica', 44, '#ffffff', TXT.roxoEscuro));
-    card.add(this.add.text(0, -380, `${feitas} de ${total} tarefas feitas`, { fontFamily: FONT, fontSize: '22px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5));
-    // barrinha de progresso
-    const pb = this.add.graphics();
-    pb.fillStyle(COR.lavandaMedia, 1).fillRoundedRect(-200, -356, 400, 18, 9);
-    if (feitas) pb.fillStyle(COR.verde, 1).fillRoundedRect(-200, -356, Math.max(18, (400 * feitas) / total), 18, 9);
-    card.add(pb);
-    const img = this.add.image(0, -100, texturaDaClinica(feitas)).setDisplaySize(520, 520);
-    card.add(img);
-    const task = this.g.nextRenovation();
-    let fechar: () => void = () => {};
-    if (task) {
-      const tc = this.add.container(0, 230);
-      tc.add(panel(this, -280, -70, 560, 150, COR.lavanda, COR.lavandaBorda, 26));
-      tc.add(outlinedText(this, 0, -42, task.nome, 32, '#ffffff', TXT.roxo));
-      tc.add(this.add.text(0, 0, task.descricao, { fontFamily: FONT, fontSize: '21px', color: TXT.texto, fontStyle: 'bold', align: 'center', wordWrap: { width: 520 } }).setOrigin(0.5));
-      tc.add(this.add.image(-90, 52, 'hud-moeda').setDisplaySize(36, 36));
-      tc.add(outlinedText(this, -50, 52, `+${task.moedas}`, 22, TXT.dourado, TXT.contorno));
-      tc.add(this.add.image(40, 52, 'hud-estrela').setDisplaySize(36, 36));
-      tc.add(outlinedText(this, 84, 52, `+${task.xp} XP`, 22, '#ffffff', TXT.contorno));
+  private bigIcon(layer: Phaser.GameObjects.Container, texture: string, y: number, size: number) {
+    const item = this.add.image(W / 2, y, texture).setDisplaySize(size, size);
+    const final = item.scale;
+    item.setScale(0);
+    layer.add(item);
+    this.tweens.add({ targets: item, scale: final, duration: 500, ease: 'Back.Out' });
+    this.tweens.add({ targets: item, y: y - 12, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 500 });
+    return item;
+  }
+
+  /** "Item novo!": o item grande, o nome e a trilha da cadeia com o que já foi descoberto. */
+  private showNewItem(chain: ChainId, level: number) {
+    const def = itemDef(chain, level);
+    this.celebration((layer) => {
+      this.titleRibbon(layer, 'Item novo!', 290);
+      this.bigIcon(layer, itemSprite(chain, level), 560, 280);
+      layer.add(outlinedText(this, W / 2, 780, def.name, 40, '#ffffff', TXT.contorno));
+      layer.add(outlinedText(this, W / 2, 828, `${CHAINS[chain].name} · nível ${level}`, 24, '#d9c9ff', TXT.contorno));
+      // trilha da cadeia
+      const trilha = this.add.container(W / 2, 930);
+      const tg = this.add.graphics();
+      const passo = 78;
+      const x0 = -((MAX_LEVEL - 1) * passo) / 2;
+      tg.fillStyle(COR.noite, 0.55).fillRoundedRect(x0 - 50, -50, (MAX_LEVEL - 1) * passo + 100, 100, 30);
+      trilha.add(tg);
+      for (let lv = 1; lv <= MAX_LEVEL; lv++) {
+        const px = x0 + (lv - 1) * passo;
+        const achou = this.g.state.discovered.includes(`${chain}:${lv}`);
+        const sg = this.add.graphics();
+        sg.fillStyle(lv === level ? 0xffd23f : achou ? 0xfff8ec : 0x6a548f, 1).fillRoundedRect(px - 33, -33, 66, 66, 14);
+        trilha.add(sg);
+        if (achou) trilha.add(this.add.image(px, 0, itemSprite(chain, lv)).setDisplaySize(56, 56));
+        else trilha.add(outlinedText(this, px, 0, '?', 34, '#c9b8ea', '#3a2460'));
+      }
+      layer.add(trilha);
+    });
+  }
+
+  private showLevelUp(level: number) {
+    const reward = levelDef(level).reward;
+    this.celebration((layer) => {
+      this.titleRibbon(layer, 'Subiu de nível!', 290);
+      // medalhão com o número do nível
+      const medal = this.add.container(W / 2, 560);
+      const mg = this.add.graphics();
+      mg.fillStyle(0xc98a12, 1).fillCircle(0, 8, 130);
+      mg.fillStyle(0xffd23f, 1).fillCircle(0, 0, 130);
+      mg.fillStyle(COR.roxoEscuro, 1).fillCircle(0, 0, 104);
+      mg.fillStyle(COR.roxo, 1).fillCircle(0, -5, 98);
+      mg.fillStyle(0xffffff, 0.22).fillEllipse(-22, -52, 110, 50);
+      medal.add([mg, outlinedText(this, 0, 0, String(level), 130, '#ffffff', TXT.contorno)]);
+      medal.setScale(0);
+      layer.add(medal);
+      this.tweens.add({ targets: medal, scale: 1, duration: 520, ease: 'Back.Out' });
+      // recompensas
+      const itens: [string, string][] = [];
+      if (reward?.coins) itens.push(['hud-moeda', `+${reward.coins}`]);
+      if (reward?.energy) itens.push(['hud-energia', `+${reward.energy}`]);
+      itens.push(['tile-bau', 'Baú']);
+      const passo = 170;
+      const x0 = W / 2 - ((itens.length - 1) * passo) / 2;
+      itens.forEach(([tex, txt], k) => {
+        const cx = x0 + k * passo;
+        const bg = this.add.graphics();
+        bg.fillStyle(COR.roxoBorda, 1).fillRoundedRect(cx - 70, 776, 140, 150, 24);
+        bg.fillStyle(0xfff8ec, 1).fillRoundedRect(cx - 70, 770, 140, 148, 24);
+        const ic = this.add.image(cx, 826, tex).setDisplaySize(84, 84);
+        layer.add([bg, ic, outlinedText(this, cx, 892, txt, 28, '#7a4a12', '#ffffff')]);
+        ic.setScale(0);
+        this.tweens.add({ targets: ic, scale: 84 / ic.width, duration: 320, delay: 500 + k * 140, ease: 'Back.Out' });
+      });
+      confettiFx(this, W / 2, 420, 50);
+    });
+  }
+
+  private showNewGenerator(sprite: string, name: string) {
+    this.celebration((layer) => {
+      this.titleRibbon(layer, 'Novo gerador!', 290);
+      this.bigIcon(layer, sprite, 560, 300);
+      layer.add(outlinedText(this, W / 2, 790, name, 40, '#ffffff', TXT.contorno));
+      layer.add(outlinedText(this, W / 2, 840, 'Toque nele para criar itens novos', 24, '#d9c9ff', TXT.contorno));
+    });
+  }
+
+  /** Faixa de capítulo novo da história. Depois dela vem a cena de conversa. */
+  private showChapterBanner(numero: number) {
+    const cap = CAPITULOS[numero - 1];
+    this.bannerPending = false;
+    this.drawBackground();
+    this.celebration((layer) => {
+      this.titleRibbon(layer, `Capítulo ${numero}`, 330, COR.ciano, COR.cianoEscuro);
+      layer.add(outlinedText(this, W / 2, 520, cap.titulo, 58, '#ffffff', TXT.contorno));
+      const txt = this.add.text(W / 2, 640, cap.resumo, { fontFamily: FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold', align: 'center', wordWrap: { width: 560 }, lineSpacing: 8 }).setOrigin(0.5).setStroke(TXT.contorno, 6);
+      const meta = this.add.container(W / 2, 800);
+      const mg = this.add.graphics();
+      mg.fillStyle(COR.noite, 0.6).fillRoundedRect(-290, -44, 580, 88, 30);
+      meta.add([mg, outlinedText(this, 0, -2, cap.meta, 26, '#ffe14d', TXT.contorno)]);
+      layer.add([txt, meta]);
+      confettiFx(this, W / 2, 380, 60);
+    }, 520);
+  }
+
+  // =============================================================== história: compra da clínica e reforma
+
+  /** Painel do capítulo: o que fazer agora, a compra da clínica ou a próxima tarefa da reforma. */
+  private showStory() {
+    const cap = this.g.chapter();
+    const def = CAPITULOS[cap - 1];
+    const p = popupFrame(this, `Capítulo ${cap}`, 660, 1000, () => this.nextPopup(), { cy: 650 });
+    const { card, layer } = p;
+    card.add(outlinedText(this, 0, -405, def.titulo, 44, '#ffffff', TXT.roxoEscuro));
+    // janela com a imagem do capítulo
+    const jg = this.add.graphics();
+    jg.fillStyle(0xcdb8e6, 1).fillRoundedRect(-270, -362, 540, 430, 30);
+    jg.fillGradientStyle(0xffd9a0, 0xffd9a0, 0xc9a8ee, 0xc9a8ee, 1).fillRect(-262, -354, 524, 414);
+    card.add(jg);
+    let img: Phaser.GameObjects.Image;
+    if (cap === 1) {
+      img = this.add.image(-70, 60, 'fabrine').setOrigin(0.5, 1);
+      img.setScale(400 / img.height);
+      card.add([img, this.add.image(130, 56, 'pet-salsicha').setOrigin(0.5, 1).setDisplaySize(210, 210)]);
+    } else {
+      img = this.add.image(0, -130, cap === 2 ? 'cena-clinica-venda' : this.clinicTexture()).setDisplaySize(500, 500);
+      card.add(img);
+    }
+    card.add(plainText(this, 0, 110, def.resumo, 23, TXT.texto, 560));
+    // meta com barra de progresso
+    const prog = this.g.chapterProgress();
+    const bar = this.add.graphics();
+    bar.fillStyle(0xe3d0f7, 1).fillRoundedRect(-240, 166, 480, 30, 15);
+    if (prog.done > 0) bar.fillStyle(COR.verde, 1).fillRoundedRect(-240, 166, Math.max(30, (480 * Math.min(prog.done, prog.goal)) / prog.goal), 30, 15);
+    bar.fillStyle(0xffffff, 0.35).fillRoundedRect(-232, 170, 464, 8, 4);
+    card.add([bar, outlinedText(this, 0, 181, cap === 4 ? 'Concluído' : `${prog.done} / ${prog.goal}`, 22, '#ffffff', TXT.contorno)]);
+
+    if (cap === 1) {
+      card.add(plainText(this, 0, 262, def.meta, 26, TXT.roxoEscuro, 560));
+      card.add(button(this, 0, 390, 320, 88, 'Atender', COR.verde, COR.verdeEscuro, p.close, 34));
+    } else if (cap === 2) {
+      card.add(plainText(this, 0, 258, 'Preço combinado com o Seu Antônio:', 24, TXT.roxoEscuro, 560));
+      const pode = this.g.canBuyClinic();
+      const btn = button(
+        this, 0, 380, 400, 96,
+        pode ? `Comprar   ${BALANCE.clinicPrice}` : `Faltam ${BALANCE.clinicPrice - this.g.state.coins}`,
+        pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3,
+        () => {
+          if (!this.g.canBuyClinic()) {
+            this.toast('Atenda pacientes para juntar moedas!');
+            return;
+          }
+          btn.disableInteractive();
+          this.playPurchase(p.close, card, img);
+        },
+        34,
+      );
+      btn.add(this.add.image(pode ? 158 : 150, -3, 'hud-moeda').setDisplaySize(48, 48));
+      card.add(btn);
+    } else if (cap === 3) {
+      const task = this.g.nextRenovation()!;
+      const tc = this.add.container(0, 296);
+      tc.add(panel(this, -280, -78, 560, 156, 0xf3e7fe, 0xcdb8e6, 24));
+      tc.add(outlinedText(this, 0, -50, task.nome, 30, '#ffffff', TXT.roxo));
+      tc.add(plainText(this, 0, -4, task.descricao, 20, TXT.texto, 520));
+      tc.add(this.add.image(-96, 50, 'hud-moeda').setDisplaySize(32, 32));
+      tc.add(outlinedText(this, -54, 50, `+${task.moedas}`, 22, '#7a4a12', '#ffffff'));
+      tc.add(this.add.image(30, 50, 'hud-estrela').setDisplaySize(32, 32));
+      tc.add(outlinedText(this, 84, 50, `+${task.xp} XP`, 22, '#7a4a12', '#ffffff'));
       card.add(tc);
       const pode = this.g.canRenovate();
       const falta = task.patinhas - this.g.state.patinhas;
       const btn = button(
-        this, 0, 370, 360, 90,
-        pode ? `Reformar  ${task.patinhas}` : `Faltam ${falta}`,
+        this, 0, 428, 380, 84,
+        pode ? `Reformar   ${task.patinhas}` : `Faltam ${falta}`,
         pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3,
         () => {
           if (!this.g.canRenovate()) {
@@ -843,27 +1165,38 @@ export class BoardScene extends Phaser.Scene {
         },
         32,
       );
-      const pawIc = this.add.image(pode ? 120 : 110, 366, 'combina-patinha').setDisplaySize(44, 44);
-      btn.add(pawIc.setPosition(pode ? 118 : 108, -2));
+      btn.add(this.add.image(pode ? 150 : 124, -3, 'combina-patinha').setDisplaySize(44, 44));
       card.add(btn);
     } else {
-      card.add(outlinedText(this, 0, 240, 'Clínica toda reformada!', 36, TXT.dourado, TXT.roxoEscuro));
-      card.add(this.add.text(0, 300, 'Novas áreas chegam com a história.', { fontFamily: FONT, fontSize: '22px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5));
+      card.add(outlinedText(this, 0, 280, 'Clínica inaugurada!', 40, TXT.dourado, TXT.roxoEscuro));
+      card.add(plainText(this, 0, 340, 'Novas áreas da clínica chegam nos próximos capítulos.', 24, TXT.suave, 540));
+      card.add(button(this, 0, 420, 320, 80, 'Continuar', COR.verde, COR.verdeEscuro, p.close, 32));
     }
-    // fechar (X no canto)
-    const x = this.add.container(280, -440);
-    const xg = this.add.graphics();
-    xg.fillStyle(0xb8233b, 1).fillCircle(0, 4, 30);
-    xg.fillStyle(0xff4d6d, 1).fillCircle(0, 0, 30);
-    xg.lineStyle(7, 0xffffff, 1).lineBetween(-10, -10, 10, 10).lineBetween(10, -10, -10, 10);
-    x.add(xg).setSize(64, 64).setInteractive({ useHandCursor: true });
-    fechar = () => {
-      this.tweens.add({ targets: layer, alpha: 0, duration: 180, onComplete: () => { layer.destroy(); this.nextPopup(); } });
-    };
-    x.on('pointerup', fechar);
-    card.add(x);
-    card.setScale(0.7);
-    this.tweens.add({ targets: card, scale: 1, duration: 300, ease: 'Back.Out' });
+  }
+
+  /** Compra da clínica: a chave chega, a placa de vende-se sai e chove confete. Depois vem a conversa. */
+  private playPurchase(close: () => void, card: Phaser.GameObjects.Container, img: Phaser.GameObjects.Image) {
+    const cx = card.x + img.x;
+    const cy = card.y + img.y;
+    const key = this.add.image(W / 2, H + 80, 'hud-chave').setDisplaySize(170, 170).setDepth(240);
+    this.tweens.add({ targets: key, y: cy, duration: 600, ease: 'Back.Out' });
+    this.tweens.add({ targets: key, angle: { from: -20, to: 20 }, duration: 160, yoyo: true, repeat: 3, delay: 600 });
+    this.time.delayedCall(1350, () => {
+      if (!this.g.buyClinic()) {
+        key.destroy();
+        return;
+      }
+      this.sparks.explode(40, cx, cy);
+      confettiFx(this, cx, cy - 80, 80);
+      const nova = this.add.image(img.x, img.y, this.clinicTexture()).setDisplaySize(500, 500).setAlpha(0);
+      card.addAt(nova, card.getIndex(img) + 1);
+      this.tweens.add({ targets: nova, alpha: 1, duration: 500 });
+      this.tweens.add({ targets: key, alpha: 0, scale: key.scale * 1.6, duration: 450, onComplete: () => key.destroy() });
+      floatText(this, cx, cy + 40, 'A clínica é sua!', '#ffe14d', 250);
+      this.updateHud();
+      this.save();
+      this.time.delayedCall(1700, close);
+    });
   }
 
   /** Animação da obra: poeira, tremidinha, a fachada nova aparece e chove confete. */
@@ -876,40 +1209,255 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.add({ targets: f, alpha: 0.95, scale: Phaser.Math.FloatBetween(0.9, 1.5), duration: 450, delay: k * 50, ease: 'Quad.Out' });
       this.tweens.add({ targets: f, alpha: 0, y: f.y - 60, duration: 500, delay: 1150 + k * 20, onComplete: () => f.destroy() });
     }
-    // marteladas: a imagem treme
-    this.tweens.add({ targets: img, x: { from: -8, to: 8 }, duration: 60, yoyo: true, repeat: 9, delay: 200, onComplete: () => img.setX(0) });
+    // marteladas: a imagem treme e o martelo bate
+    const x0 = img.x;
+    this.tweens.add({ targets: img, x: { from: x0 - 8, to: x0 + 8 }, duration: 60, yoyo: true, repeat: 9, delay: 200, onComplete: () => img.setX(x0) });
+    const martelo = this.add.image(cx + 150, cy - 120, 'hud-martelo').setDisplaySize(150, 150).setDepth(235);
+    layer.add(martelo);
+    this.tweens.add({ targets: martelo, angle: { from: 30, to: -40 }, duration: 150, yoyo: true, repeat: 4, onComplete: () => martelo.destroy() });
     for (let k = 0; k < 5; k++) this.time.delayedCall(250 + k * 180, () => this.sparks.explode(8, cx + Phaser.Math.Between(-150, 150), cy + Phaser.Math.Between(-40, 120)));
     this.time.delayedCall(1100, () => {
       const t = this.g.renovate();
       if (!t) return;
-      const nova = this.add.image(img.x, img.y, this.clinicTexture()).setDisplaySize(520, 520).setAlpha(0);
+      const nova = this.add.image(img.x, img.y, this.clinicTexture()).setDisplaySize(500, 500).setAlpha(0);
       card.addAt(nova, card.getIndex(img) + 1);
       this.tweens.add({ targets: nova, alpha: 1, duration: 500 });
+      nova.setScale(nova.scale * 0.92);
+      this.tweens.add({ targets: nova, scale: nova.scale / 0.92, duration: 600, ease: 'Elastic.Out' });
       this.time.delayedCall(450, () => {
-        this.confettiFx(cx, cy - 100, 70);
-        this.floatText(cx, cy - 40, `+${t.moedas}`, '#ffd23f');
-        this.bg.setTexture(this.clinicTexture());
+        confettiFx(this, cx, cy - 100, 70);
+        floatText(this, cx, cy - 40, `+${t.moedas}`, '#ffd23f', 250);
+        this.drawBackground();
         this.updateHud();
         this.save();
       });
-      // reabre o painel com a próxima tarefa
+      // reabre o painel com a próxima tarefa (ou segue para a história, se alguma cena destravou)
       this.time.delayedCall(1900, () => {
         layer.destroy();
-        this.showRenovation();
+        if (this.popupQueue.length || this.bannerPending || this.g.pendingScene()) this.nextPopup();
+        else this.showStory();
       });
     });
   }
 
+  // =============================================================== energia e maleta
+
+  /** Sem energia (ou toque no contador): o lanche da Fabrine troca moedas por energia. */
+  private showEnergyShop() {
+    const p = popupFrame(this, 'Energia', 600, 640, () => this.nextPopup(), { cy: 620 });
+    const { card } = p;
+    const glow = this.add.image(0, -130, 'brilho').setDisplaySize(330, 330).setTint(0x9be3f0);
+    const ic = this.add.image(0, -130, 'hud-energia').setDisplaySize(190, 190);
+    this.tweens.add({ targets: ic, scale: ic.scale * 1.06, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const secs = this.g.secondsToNextEnergy();
+    card.add([glow, ic]);
+    card.add(outlinedText(this, 0, 6, `+${BALANCE.energyPack} de energia`, 40, '#ffffff', TXT.roxoEscuro));
+    card.add(plainText(this, 0, 76, secs > 0 ? `A Fabrine recupera 1 de energia por minuto.\nA próxima chega em ${relogio(secs)}.` : 'A energia está cheia, mas um lanche extra nunca é demais.', 23, TXT.suave, 520));
+    const pode = this.g.state.coins >= BALANCE.energyPackPrice;
+    const btn = button(this, 0, 210, 360, 92, `Lanche   ${BALANCE.energyPackPrice}`, pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3, () => {
+      if (!this.g.buyEnergy()) {
+        this.toast('Moedas insuficientes');
+        return;
+      }
+      this.sparks.explode(24, W / 2, 490);
+      floatText(this, W / 2, 470, `+${BALANCE.energyPack}`, '#ffe14d', 250);
+      punch(this, this.hud.energyIcon);
+      this.renderAll();
+      this.save();
+      p.close();
+    }, 32);
+    btn.add(this.add.image(130, -3, 'hud-moeda').setDisplaySize(46, 46));
+    card.add(btn);
+  }
+
+  /** Livro de coleção: tudo o que já foi descoberto em cada cadeia. Item brilhando tem prêmio para pegar. */
+  private showCollection() {
+    const p = popupFrame(this, 'Coleção', 680, 860, () => this.nextPopup(), { cy: 640 });
+    const { card } = p;
+    const chains = Object.keys(CHAINS) as ChainId[];
+    const total = chains.length * MAX_LEVEL;
+    card.add(plainText(this, 0, -350, `${this.g.state.discovered.length} de ${total} itens descobertos`, 24, TXT.suave));
+    const passo = 76;
+    const x0 = -((MAX_LEVEL - 1) * passo) / 2;
+    chains.forEach((chain, r) => {
+      const cy = -230 + r * 200;
+      card.add(outlinedText(this, 0, cy - 62, CHAINS[chain].name, 30, '#ffffff', TXT.roxo));
+      const fg = this.add.graphics();
+      fg.fillStyle(0xe9dcf8, 1).fillRoundedRect(x0 - 44, cy - 38, (MAX_LEVEL - 1) * passo + 88, 96, 24);
+      card.add(fg);
+      for (let lv = 1; lv <= MAX_LEVEL; lv++) {
+        const px = x0 + (lv - 1) * passo;
+        const achou = this.g.state.discovered.includes(`${chain}:${lv}`);
+        const premio = this.g.canClaimCollection(chain, lv);
+        const sg = this.add.graphics();
+        sg.fillStyle(premio ? 0xc98a12 : achou ? 0xcdb8e6 : 0xb9a9c9, 1).fillRoundedRect(px - 33, cy - 23, 66, 66, 14);
+        sg.fillStyle(premio ? 0xffd23f : achou ? 0xfff8ec : 0xd4cade, 1).fillRoundedRect(px - 33, cy - 26, 66, 66, 14);
+        card.add(sg);
+        if (!achou) {
+          card.add(outlinedText(this, px, cy + 6, '?', 32, '#ffffff', '#8e7ca3'));
+          continue;
+        }
+        const img = this.add.image(px, cy + 6, itemSprite(chain, lv)).setDisplaySize(58, 58);
+        card.add(img);
+        if (!premio) continue;
+        const moeda = this.add.image(px + 24, cy + 32, 'hud-moeda').setDisplaySize(28, 28);
+        card.add(moeda);
+        this.tweens.add({ targets: [img], scale: img.scale * 1.12, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        img.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+          const ganho = this.g.claimCollection(chain, lv);
+          if (!ganho) return;
+          floatText(this, W / 2 + px, 640 + cy - 20, `+${ganho}`, '#ffd23f', 250);
+          this.coinShower(W / 2 + px, 640 + cy, 4);
+          this.updateHud();
+          this.save();
+          p.layer.destroy();
+          this.showCollection();
+        });
+      }
+    });
+    card.add(plainText(this, 0, 350, 'Toque nos itens dourados para pegar o prêmio.', 22, TXT.roxoEscuro, 560));
+  }
+
+  /** Tarefas do dia: três metas que zeram à meia-noite, cada uma com seu prêmio, e um bônus pelas três. */
+  private showDaily() {
+    const p = popupFrame(this, 'Tarefas do dia', 660, 820, () => this.nextPopup(), { cy: 640 });
+    const { card } = p;
+    const refazer = () => {
+      this.renderAll();
+      this.save();
+      p.layer.destroy();
+      this.showDaily();
+    };
+    const premioTxt = (pr: { moedas?: number; energia?: number; presente?: boolean }): [string, string] =>
+      pr.moedas ? ['hud-moeda', `+${pr.moedas}`] : pr.energia ? ['hud-energia', `+${pr.energia}`] : ['tile-presente', 'Presente'];
+    const linha = (y: number, nome: string, done: number, meta: number, premio: [string, string], estado: 'andando' | 'pronto' | 'pego', pegar: () => void) => {
+      const g = this.add.graphics();
+      g.fillStyle(0xcdb8e6, 1).fillRoundedRect(-296, y - 62, 592, 132, 26);
+      g.fillStyle(estado === 'pronto' ? 0xe6f9a8 : 0xf3e7fe, 1).fillRoundedRect(-296, y - 66, 592, 130, 26);
+      g.fillStyle(0xd9c9ef, 1).fillRoundedRect(-270, y + 4, 330, 28, 14);
+      if (done > 0) g.fillStyle(COR.verde, 1).fillRoundedRect(-270, y + 4, Math.max(28, (330 * done) / meta), 28, 14);
+      card.add(g);
+      card.add(this.add.text(-270, y - 34, nome, { fontFamily: FONT, fontSize: '25px', color: TXT.texto, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      card.add(outlinedText(this, -105, y + 18, `${done} / ${meta}`, 20, '#ffffff', TXT.contorno));
+      card.add(this.add.image(104, y - 6, premio[0]).setDisplaySize(56, 56));
+      card.add(outlinedText(this, 104, y + 38, premio[1], 20, '#7a4a12', '#ffffff'));
+      if (estado === 'pego') card.add(this.checkMark(220, y, 26));
+      else {
+        const pronto = estado === 'pronto';
+        const b = button(this, 220, y, 130, 66, 'Pegar', pronto ? COR.verde : 0xb9a9c9, pronto ? COR.verdeEscuro : 0x8e7ca3, () => (pronto ? pegar() : this.toast('Ainda falta um pouco!')), 26);
+        card.add(b);
+        if (pronto) this.tweens.add({ targets: b, scale: 1.07, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
+    };
+    this.g.dailyTasks().forEach((t, k) => {
+      linha(-250 + k * 150, t.def.nome, t.done, t.def.meta, premioTxt(t.def.premio), t.claimed ? 'pego' : t.ready ? 'pronto' : 'andando', () => {
+        if (this.g.claimDaily(t.def.id)) {
+          confettiFx(this, W / 2, 640 - 250 + k * 150, 30);
+          refazer();
+        }
+      });
+    });
+    // bônus do dia completo
+    const feitas = this.g.dailyTasks().filter((t) => t.claimed).length;
+    const bonusPego = this.g.state.diarias.resgatadas.includes('dia');
+    const seq = this.g.dailyStreak();
+    linha(230, 'Dia completo: as três tarefas', feitas, 3, ['item-coringa', `+${PREMIO_DIA_COMPLETO.moedas + this.g.streakBonus()} e +${PREMIO_DIA_COMPLETO.energia}`], bonusPego ? 'pego' : this.g.canClaimDayBonus() ? 'pronto' : 'andando', () => {
+      if (this.g.claimDayBonus()) {
+        confettiFx(this, W / 2, 870, 60);
+        refazer();
+      }
+    });
+    card.add(plainText(this, 0, 340, seq > 0 ? `Sequência: ${seq} ${seq === 1 ? 'dia' : 'dias'} seguidos. Cada dia a mais rende mais moedas!` : 'As tarefas mudam à meia-noite. Faça as três todo dia para ganhar mais.', 21, TXT.suave, 580));
+  }
+
+  /** Maleta: itens guardados fora do tabuleiro. Tocar num item devolve ao tabuleiro; a casa com "+" compra mais uma vaga. */
+  private showInventory() {
+    const s = this.g.state;
+    const p = popupFrame(this, 'Maleta', 640, 720, () => this.nextPopup(), { cy: 640 });
+    const { card } = p;
+    card.add(plainText(this, 0, -270, `${s.inventario.length} de ${s.inventarioVagas} vagas usadas`, 24, TXT.suave));
+    const cols = 4;
+    const tam = 124;
+    const x0 = -((cols - 1) * (tam + 14)) / 2;
+    for (let k = 0; k < BALANCE.inventorySlotsMax; k++) {
+      const sx = x0 + (k % cols) * (tam + 14);
+      const sy = -160 + Math.floor(k / cols) * (tam + 14);
+      const aberta = k < s.inventarioVagas;
+      const proxima = k === s.inventarioVagas;
+      const sg = this.add.graphics();
+      sg.fillStyle(aberta ? 0xcdb8e6 : 0xb9a9c9, 1).fillRoundedRect(sx - tam / 2, sy - tam / 2 + 4, tam, tam, 22);
+      sg.fillStyle(aberta ? 0xf3e7fe : 0xd9d0e2, 1).fillRoundedRect(sx - tam / 2, sy - tam / 2, tam, tam - 2, 22);
+      card.add(sg);
+      const it = s.inventario[k];
+      if (it) {
+        const img = this.add.image(sx, sy, itemSprite(it.chain, it.level)).setDisplaySize(100, 100).setInteractive({ useHandCursor: true });
+        img.on('pointerup', () => {
+          const idx = this.g.takeFromInventory(k);
+          if (idx === null) {
+            this.toast('Tabuleiro cheio! Abra espaço primeiro.');
+            return;
+          }
+          this.selected = idx;
+          this.renderAll();
+          this.popInto(idx, { x: MALETA.x, y: MALETA.y });
+          this.save();
+          p.close();
+        });
+        card.add(img);
+      } else if (proxima) {
+        const preco = this.g.inventorySlotPrice();
+        const mais = this.add.container(sx, sy);
+        const mg = this.add.graphics();
+        mg.fillStyle(COR.verdeEscuro, 1).fillCircle(0, -12, 28);
+        mg.fillStyle(COR.verde, 1).fillCircle(0, -15, 28);
+        mg.fillStyle(0xffffff, 1).fillRoundedRect(-15, -19, 30, 8, 4).fillRoundedRect(-4, -30, 8, 30, 4);
+        mais.add([mg, this.add.image(-24, 38, 'hud-moeda').setDisplaySize(30, 30), outlinedText(this, 14, 38, String(preco), 24, '#7a4a12', '#ffffff')]);
+        mais.setSize(tam, tam).setInteractive({ useHandCursor: true });
+        mais.on('pointerup', () => {
+          if (!this.g.buyInventorySlot()) {
+            this.toast('Moedas insuficientes');
+            return;
+          }
+          this.updateHud();
+          this.save();
+          // redesenha a maleta com a vaga nova
+          p.layer.destroy();
+          this.showInventory();
+        });
+        card.add(mais);
+      } else if (!aberta) {
+        // cadeado
+        const lk = this.add.graphics();
+        lk.lineStyle(7, 0x8e7ca3, 1).beginPath().arc(sx, sy - 8, 14, Math.PI, 0).strokePath();
+        lk.fillStyle(0x8e7ca3, 1).fillRoundedRect(sx - 20, sy - 8, 40, 32, 8);
+        card.add(lk);
+      }
+    }
+    card.add(plainText(this, 0, 290, 'Arraste um item do tabuleiro até a maleta para guardar.', 22, TXT.roxoEscuro, 540));
+  }
+
   // =============================================================== entrada
 
+  private overBag(x: number, y: number) {
+    return Math.abs(x - MALETA.x) <= MALETA.w / 2 + 10 && Math.abs(y - MALETA.y) <= MALETA.h / 2 + 14;
+  }
+
   private onDown(p: Phaser.Input.Pointer) {
+    this.lastInput = this.time.now;
     if (this.busy || this.popupOpen) return;
     const i = this.indexAt(p.x, p.y);
     if (i === null || this.g.isLocked(i)) {
       if (i !== null) this.toast(`Libera no nível ${this.g.lockLevel(i)}`);
       return;
     }
-    if (!this.g.state.board[i]) return;
+    if (!this.g.state.board[i]) {
+      if (this.selected !== null) {
+        this.selected = null;
+        this.highlightSelected();
+        this.updateInfo();
+      }
+      return;
+    }
     this.drag = { from: i, startX: p.x, startY: p.y, moved: false };
   }
 
@@ -919,33 +1467,98 @@ export class BoardScene extends Phaser.Scene {
     const cell = this.g.state.board[d.from];
     if (cell?.kind === 'item' && (cell.wrapped || cell.bubbleUntil)) return;
     if (!d.moved && Phaser.Math.Distance.Between(p.x, p.y, d.startX, d.startY) < 12) return;
-    if (!d.moved) this.selectTween?.stop();
+    if (!d.moved) {
+      this.selectTween?.stop();
+      this.selFrame.setVisible(false);
+      this.startDragHints(d.from);
+    }
     d.moved = true;
-    this.cellViews[d.from]?.setPosition(p.x, p.y - 24).setDepth(40).setScale(1.15);
+    this.cellViews[d.from]?.setPosition(p.x, p.y - 26).setDepth(40).setScale(1.18);
+    // cantoneiras brancas na casa embaixo do dedo
+    const over = this.indexAt(p.x, p.y);
+    if (over !== null && over !== d.from && !this.g.isLocked(over)) {
+      const { x, y } = this.cellXY(over);
+      this.dragFrame.setPosition(x, y).setVisible(true);
+    } else this.dragFrame.setVisible(false);
+    this.info.bag.setScale(this.overBag(p.x, p.y) ? 1.15 : 1);
+  }
+
+  /** Ao levantar um item, os iguais a ele pulsam: é com eles que dá para juntar. */
+  private startDragHints(from: number) {
+    const a = this.g.state.board[from];
+    if (a?.kind === 'tool') {
+      // ferramenta: pulsam os itens em que ela pode ser usada
+      this.g.state.board.forEach((c, i) => {
+        if (c?.kind !== 'item' || c.wrapped) return;
+        if (a.tool === 'tesoura' ? c.level <= 1 || c.bubbleUntil : c.level >= MAX_LEVEL) return;
+        const v = this.cellViews[i];
+        if (v) this.tweens.add({ targets: v, scale: 1.1, duration: 300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      });
+      return;
+    }
+    if (a?.kind !== 'item' || a.level >= MAX_LEVEL) return;
+    this.g.state.board.forEach((c, i) => {
+      if (i === from || c?.kind !== 'item' || c.bubbleUntil || c.chain !== a.chain || c.level !== a.level) return;
+      const v = this.cellViews[i];
+      if (v) this.tweens.add({ targets: v, scale: 1.14, duration: 300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    });
   }
 
   private onUp(p: Phaser.Input.Pointer) {
     const d = this.drag;
     this.drag = null;
+    this.dragFrame.setVisible(false);
+    this.info.bag.setScale(1);
     if (!d) return;
+    this.lastInput = this.time.now;
     if (!d.moved) {
       this.onTap(d.from);
       return;
     }
-    const to = this.indexAt(p.x, p.y);
+    // soltou em cima da maleta: guarda o item
+    if (this.overBag(p.x, p.y)) {
+      const cell = this.g.state.board[d.from];
+      if (this.g.storeItem(d.from)) {
+        const v = this.cellViews[d.from];
+        this.cellViews[d.from] = null;
+        if (v) this.tweens.add({ targets: v, x: MALETA.x, y: MALETA.y, scale: 0.3, duration: 220, ease: 'Quad.In', onComplete: () => v.destroy() });
+        this.time.delayedCall(220, () => {
+          punch(this, this.info.bag);
+          this.sparks.explode(8, MALETA.x, MALETA.y);
+          this.selected = null;
+          this.renderAll();
+          this.save();
+        });
+        return;
+      }
+      this.toast(cell?.kind === 'item' ? 'Maleta cheia! Toque nela para abrir.' : 'Só itens cabem na maleta.');
+    }
+    const to = this.overBag(p.x, p.y) ? null : this.indexAt(p.x, p.y);
     const result = to === null ? 'invalid' : this.g.move(d.from, to);
     if (result === 'invalid') {
       // volta para o lugar
       const v = this.cellViews[d.from];
       const home = this.cellXY(d.from);
       if (v) this.tweens.add({ targets: v, x: home.x, y: home.y, scale: 1, duration: 180, ease: 'Quad.Out', onComplete: () => this.renderAll() });
+      else this.renderAll();
       return;
     }
     this.selected = to;
     this.renderAll();
-    if (to !== null && (result === 'merged' || result === 'unwrapped')) {
+    if (to !== null && (result === 'merged' || result === 'unwrapped' || result === 'wild')) {
       if (result === 'unwrapped') this.unwrapFx(to);
       this.mergeFx(to);
+      if (result === 'wild') floatText(this, this.cellXY(to).x, this.cellXY(to).y - 40, 'Coringa!', '#ffe14d');
+    } else if (to !== null && result === 'split') {
+      // tesoura: os dois pedaços pulam para as casas
+      for (const i of [to, d.from]) {
+        const v = this.cellViews[i];
+        if (!v) continue;
+        v.setScale(0.4);
+        this.tweens.add({ targets: v, scale: 1, duration: 380, ease: 'Back.Out' });
+        this.sparks.explode(8, this.cellXY(i).x, this.cellXY(i).y);
+      }
+      floatText(this, this.cellXY(to).x, this.cellXY(to).y - 40, 'Corte!', '#bff4ff');
     } else if (to !== null) {
       // item solto: quica de leve na casa nova
       const v = this.cellViews[to];
@@ -954,6 +1567,7 @@ export class BoardScene extends Phaser.Scene {
         this.tweens.add({ targets: v, scaleX: 1, scaleY: 1, duration: 320, ease: 'Back.Out' });
       }
     }
+    this.updateTutorial();
     this.save();
   }
 
@@ -969,19 +1583,14 @@ export class BoardScene extends Phaser.Scene {
       if (r.ok) {
         this.selected = i;
         this.renderAll();
-        // item sai do gerador num arco até a casa livre
-        const v = this.cellViews[r.index];
-        const from = this.cellXY(i);
-        const to = this.cellXY(r.index);
-        if (v) {
-          v.setPosition(from.x, from.y).setScale(0.3).setDepth(30);
-          this.tweens.add({ targets: v, scale: 1, duration: 380, ease: 'Back.Out' });
-          this.flyArc(v, to.x, to.y, 380, () => { v.setDepth(0); this.sparks.explode(5, to.x, to.y); });
-        }
-        this.punch(this.hud.energyIcon);
+        this.popInto(r.index, this.cellXY(i)); // o item sai do gerador num arco até a casa livre
+        punch(this, this.hud.energyIcon);
+        this.updateTutorial();
         this.save();
+      } else if (r.reason === 'noEnergy') {
+        this.queuePopup(() => this.showEnergyShop());
       } else {
-        this.toast(r.reason === 'noEnergy' ? 'Sem energia! Espere recarregar.' : 'Tabuleiro cheio! Junte ou venda itens.');
+        this.toast('Tabuleiro cheio! Junte, venda ou guarde itens.');
       }
       return;
     }
@@ -1000,24 +1609,93 @@ export class BoardScene extends Phaser.Scene {
     this.updateInfo();
   }
 
-  // =============================================================== barra de informações
+  // =============================================================== barra de baixo
 
   private createInfoBar() {
-    const y = BOARD_Y + BALANCE.boardRows * (CELL + GAP) + 16;
-    panel(this, 16, y, W - 32, 96, COR.fundo, COR.lavandaBorda, 24);
-    const icon = this.add.image(70, y + 48, 'fabrine-rosto').setDisplaySize(76, 76);
-    const title = outlinedText(this, 120, y + 30, '', 24, '#ffffff', TXT.roxo).setOrigin(0, 0.5);
-    const hint = this.add.text(120, y + 66, '', { fontFamily: FONT, fontSize: '20px', color: TXT.suave, fontStyle: 'bold', wordWrap: { width: 380 } }).setOrigin(0, 0.5);
-    const sell = this.add.container(W - 110, y + 48);
+    const y = BAR_Y;
+    // maleta (inventário): toque abre, arrastar um item até ela guarda
+    const bag = this.add.container(MALETA.x, MALETA.y);
+    const bg = this.add.graphics();
+    bg.fillStyle(0x000000, 0.3).fillRoundedRect(-MALETA.w / 2, -MALETA.h / 2 + 6, MALETA.w, MALETA.h, 22);
+    bg.fillStyle(COR.cianoEscuro, 1).fillRoundedRect(-MALETA.w / 2, -MALETA.h / 2 + 3, MALETA.w, MALETA.h, 22);
+    bg.fillStyle(COR.ciano, 1).fillRoundedRect(-MALETA.w / 2, -MALETA.h / 2, MALETA.w, MALETA.h - 4, 22);
+    bg.fillStyle(0xffffff, 0.3).fillRoundedRect(-MALETA.w / 2 + 10, -MALETA.h / 2 + 5, MALETA.w - 20, 12, 6);
+    const cg = this.add.graphics();
+    cg.fillStyle(COR.noite, 0.8).fillRoundedRect(-30, 20, 60, 24, 12);
+    const bagCount = this.add.text(0, 32, '0/4', { fontFamily: FONT, fontSize: '17px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+    bag.add([bg, this.add.image(0, -8, 'hud-maleta').setDisplaySize(72, 72), cg, bagCount]);
+    this.add.rectangle(MALETA.x, MALETA.y, MALETA.w, MALETA.h, 0, 0).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+      if (this.busy || this.popupOpen || this.drag) return;
+      this.queuePopup(() => this.showInventory());
+    });
+
+    // aba ciano com o nome do item e painel creme com a dica
+    const tab = this.add.graphics();
+    const pg = this.add.graphics();
+    pg.fillStyle(0x000000, 0.3).fillRoundedRect(126, y + 24, W - 142, 66, 22);
+    pg.fillStyle(0xcdb8e6, 1).fillRoundedRect(126, y + 20, W - 142, 66, 22);
+    pg.fillStyle(0xfff8ec, 1).fillRoundedRect(126, y + 18, W - 142, 64, 22);
+    const title = outlinedText(this, 176, y + 4, '', 22, '#ffffff', TXT.cianoEscuro).setOrigin(0, 0.5);
+    const hint = this.add.text(146, y + 50, '', { fontFamily: FONT, fontSize: '21px', color: '#7a4a12', fontStyle: 'bold' }).setOrigin(0, 0.5);
+    const hintName = this.add.text(146, y + 50, '', { fontFamily: FONT, fontSize: '21px', color: '#1f9a3d', fontStyle: 'bold' }).setOrigin(0, 0.5);
+    const action = this.add.container(W - 78, y + 48);
+    // tocar na aba abre o livro de coleção
+    this.add.rectangle(246, y + 4, 240, 44, 0, 0).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+      if (this.busy || this.popupOpen || this.drag) return;
+      this.queuePopup(() => this.showCollection());
+    });
+    const bookAlert = this.alertBadge(132, y - 12);
+    this.info = { tab, title, hint, hintName, action, actionKey: '', run: () => {}, bagCount, bag, bookAlert };
+  }
+
+  /** Botão da barra: lixeira vermelha para vender, verde para comprar a bolha ou abrir o baú na hora. */
+  private setAction(kind: 'none' | 'sell' | 'buy', label: string, run: () => void) {
+    this.info.run = run;
+    const key = `${kind}|${label}`;
+    if (key === this.info.actionKey) return;
+    this.info.actionKey = key;
+    const a = this.info.action;
+    a.removeAll(true);
+    a.removeInteractive();
+    if (kind === 'none') return;
+    const w = kind === 'sell' ? 116 : 176;
+    a.setX(W - 22 - w / 2);
     const g = this.add.graphics();
-    g.fillStyle(COR.cianoEscuro, 1).fillRoundedRect(-80, -30, 160, 64, 20);
-    g.fillStyle(COR.ciano, 1).fillRoundedRect(-80, -34, 160, 60, 20);
-    g.fillStyle(0xffffff, 0.3).fillRoundedRect(-70, -30, 140, 14, 7);
-    const sellLabel = outlinedText(this, 0, -4, 'Vender', 22, '#ffffff', TXT.cianoEscuro);
-    sell.add([g, sellLabel]);
-    sell.setSize(160, 64).setInteractive({ useHandCursor: true });
-    sell.on('pointerup', () => this.info.action());
-    this.info = { icon, title, hint, sell, sellLabel, action: () => {} };
+    const fill = kind === 'sell' ? 0xff4d6d : COR.verde;
+    const edge = kind === 'sell' ? 0xb8233b : COR.verdeEscuro;
+    g.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2, -26, w, 60, 20);
+    g.fillStyle(edge, 1).fillRoundedRect(-w / 2, -30, w, 60, 20);
+    g.fillStyle(fill, 1).fillRoundedRect(-w / 2, -30, w, 54, 20);
+    g.fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + 10, -26, w - 20, 10, 5);
+    a.add(g);
+    if (kind === 'sell') {
+      // lixeira branca
+      const t = this.add.graphics();
+      t.fillStyle(0xffffff, 1).fillRoundedRect(-44, -16, 26, 5, 2).fillRoundedRect(-36, -21, 10, 6, 2).fillRoundedRect(-41, -9, 20, 24, 4);
+      t.fillStyle(fill, 1).fillRect(-36, -5, 3, 16).fillRect(-30, -5, 3, 16);
+      a.add([t, this.add.image(-2, -3, 'hud-moeda').setDisplaySize(26, 26), outlinedText(this, 30, -3, label, 22, '#ffffff', '#8a1020')]);
+    } else {
+      a.add([outlinedText(this, -16, -3, label, 21, '#ffffff', TXT.verdeEscuro), this.add.image(w / 2 - 26, -3, 'hud-moeda').setDisplaySize(30, 30)]);
+    }
+    a.setSize(w, 64).setInteractive({ useHandCursor: true });
+    a.off('pointerup').on('pointerup', () => {
+      if (this.busy || this.popupOpen) return;
+      this.lastInput = this.time.now;
+      this.info.run();
+    });
+  }
+
+  private upgradeSelectedGenerator(i: number) {
+    if (!this.g.upgradeGenerator(i)) {
+      this.toast('Moedas insuficientes');
+      return;
+    }
+    const { x, y } = this.cellXY(i);
+    this.renderAll();
+    this.mergeFx(i);
+    confettiFx(this, x, y, 24, 60);
+    floatText(this, x, y - 40, `Nível ${this.g.generatorLevel(i)}!`, '#bff4ff');
+    this.save();
   }
 
   private sellSelected() {
@@ -1026,8 +1704,8 @@ export class BoardScene extends Phaser.Scene {
     const { x, y: cy } = this.cellXY(i);
     const v = this.g.sell(i);
     if (v > 0) {
-      this.smokeFx(x, cy);
-      this.floatText(x, cy - 20, `+${v}`, '#ffd23f');
+      smokeFx(this, x, cy);
+      floatText(this, x, cy - 20, `+${v}`, '#ffd23f');
       this.selected = null;
       this.renderAll();
       this.save();
@@ -1060,68 +1738,103 @@ export class BoardScene extends Phaser.Scene {
 
   private updateInfo() {
     const cell = this.selected === null ? null : this.g.state.board[this.selected];
-    let title = 'Dra. Fabrine';
-    let hint = 'Toque num gerador para criar itens.';
-    let tex = 'fabrine-rosto';
+    const cap = CAPITULOS[this.g.chapter() - 1];
+    let title = `Capítulo ${cap.numero}: ${cap.titulo}`;
+    let hint = cap.meta;
+    let name = '';
+    let kind: 'none' | 'sell' | 'buy' = 'none';
     let label = '';
-    let action = () => {};
+    let run = () => {};
     if (cell?.kind === 'generator') {
       const gen = GENERATORS.find((g) => g.id === cell.id)!;
-      title = gen.name;
-      hint = `Toque para criar ${CHAINS[gen.chain].name.toLowerCase()}.`;
-      tex = gen.sprite;
+      const nv = this.g.generatorLevel(this.selected!);
+      title = `${gen.name} Nv.${nv}`;
+      const up = this.g.nextGeneratorUpgrade(this.selected!);
+      if (up && this.g.state.level >= up.nivelJogador) {
+        hint = 'Melhore para soltar itens melhores';
+        kind = 'buy';
+        label = `Melhorar ${up.preco}`;
+        const idx = this.selected!;
+        run = () => this.upgradeSelectedGenerator(idx);
+      } else {
+        hint = up ? `Melhora no nível ${up.nivelJogador}. Cria: ` : 'Gerador no máximo! Cria: ';
+        name = CHAINS[gen.chain].name.toLowerCase();
+      }
+    } else if (cell?.kind === 'tool') {
+      if (cell.tool === 'tesoura') {
+        title = 'Tesoura';
+        hint = 'Arraste num item: vira dois do nível de baixo';
+      } else {
+        title = 'Coringa';
+        hint = 'Arraste num item: junta como se fosse igual';
+      }
     } else if (cell?.kind === 'chest') {
       const def = BAUS[cell.chest];
       title = def.nome;
-      tex = def.sprite;
       const price = this.g.chestSkipPrice(this.selected!);
       if (price > 0) {
-        const secs = Math.ceil((cell.openAt! - Date.now()) / 1000);
-        hint = `Abre em ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}. Tem ${cell.contents.length} itens dentro.`;
+        hint = `Abre em ${relogio((cell.openAt! - Date.now()) / 1000)} (${cell.contents.length} itens)`;
+        kind = 'buy';
         label = `Abrir já ${price}`;
-        action = () => this.skipSelectedChest();
-      } else hint = `Toque para tirar os itens (${cell.contents.length} dentro).`;
+        run = () => this.skipSelectedChest();
+      } else hint = `Toque para tirar os itens (${cell.contents.length} dentro)`;
     } else if (cell?.kind === 'item') {
       const def = itemDef(cell.chain, cell.level);
-      title = `${def.name} · Nv ${cell.level}`;
-      tex = itemSprite(cell.chain, cell.level);
+      title = `${def.name} Nv.${cell.level}`;
       if (cell.bubbleUntil) {
         const secs = Math.max(0, Math.ceil((cell.bubbleUntil - Date.now()) / 1000));
-        hint = `Item bônus numa bolha! Estoura em ${secs}s.`;
+        hint = `Bônus na bolha! Estoura em ${secs}s`;
+        kind = 'buy';
         label = `Comprar ${this.g.bubblePrice(this.selected!)}`;
-        action = () => this.buySelectedBubble();
-      } else if (cell.wrapped) hint = 'Embalado! Junte um igual em cima para liberar.';
+        run = () => this.buySelectedBubble();
+      } else if (cell.wrapped) hint = 'Embalado: junte um igual em cima';
       else {
-        hint = cell.level < MAX_LEVEL ? `Junte 2 para criar: ${itemDef(cell.chain, cell.level + 1).name}.` : 'Nível máximo!';
-        label = `Vender +${def.sellValue}`;
-        action = () => this.sellSelected();
+        if (cell.level < MAX_LEVEL) {
+          hint = 'Junte para criar: ';
+          name = itemDef(cell.chain, cell.level + 1).name;
+        } else hint = 'Nível máximo!';
+        kind = 'sell';
+        label = `+${def.sellValue}`;
+        run = () => this.sellSelected();
       }
     }
-    this.info.title.setText(title);
-    this.info.hint.setText(hint);
-    this.info.icon.setTexture(tex).setDisplaySize(76, 76);
-    this.info.sell.setVisible(label !== '');
-    this.info.sellLabel.setText(label);
-    this.info.action = action;
+    const { tab, title: tt, hint: ht, hintName: hn } = this.info;
+    tt.setText(title);
+    // aba do tamanho do título, com o "i" na ponta
+    const tw = Math.min(W - 160, tt.width + 78);
+    tab.clear();
+    tab.fillStyle(COR.cianoEscuro, 1).fillRoundedRect(126, BAR_Y - 14, tw, 44, { tl: 18, tr: 18, bl: 0, br: 0 });
+    tab.fillStyle(COR.ciano, 1).fillRoundedRect(126, BAR_Y - 16, tw, 42, { tl: 18, tr: 18, bl: 0, br: 0 });
+    tab.fillStyle(0xffffff, 1).fillCircle(152, BAR_Y + 4, 13);
+    tab.fillStyle(COR.cianoEscuro, 1).fillCircle(152, BAR_Y - 2, 2.6).fillRoundedRect(150, BAR_Y + 2, 4, 9, 2);
+    this.setAction(kind, label, run);
+    // dica + nome colorido; se não couber numa linha, o nome desce
+    const maxW = W - 146 - (kind === 'none' ? 30 : kind === 'sell' ? 150 : 210);
+    ht.setStyle({ wordWrap: { width: maxW } }).setText(hint);
+    hn.setText(name ? `${name}.` : '');
+    if (name && ht.width + hn.width > maxW) {
+      ht.setPosition(146, BAR_Y + 38);
+      hn.setPosition(146, BAR_Y + 62);
+    } else {
+      ht.setPosition(146, BAR_Y + 50);
+      hn.setPosition(146 + ht.width, BAR_Y + 50);
+    }
   }
 
   // =============================================================== eventos do jogo
 
   private onGameEvent(e: GameEvent) {
     if (e.type === 'discovered') {
-      if (e.level === 1) return; // itens básicos não abrem popup
-      const def = itemDef(e.chain, e.level);
-      this.time.delayedCall(450, () => this.queuePopup(() => this.showPopup('Novo item!', itemSprite(e.chain, e.level), `${def.name} · Nv ${e.level}`)));
+      if (e.level === 1) return; // itens básicos não abrem pop-up
+      this.time.delayedCall(450, () => this.queuePopup(() => this.showNewItem(e.chain, e.level)));
     } else if (e.type === 'levelUp') {
-      this.time.delayedCall(900, () =>
-        this.queuePopup(() => {
-          this.bg.setTexture(this.clinicTexture());
-          this.showPopup(`Nível ${e.level}!`, 'hud-estrela', e.chapter ? 'Novo capítulo da história em breve' : 'Novas recompensas liberadas', 220);
-        }),
-      );
-      if (e.chapter && !this.g.state.seenChapters.includes(e.chapter)) this.g.state.seenChapters.push(e.chapter);
+      this.time.delayedCall(900, () => this.queuePopup(() => this.showLevelUp(e.level)));
     } else if (e.type === 'generatorUnlocked') {
-      this.time.delayedCall(1200, () => this.queuePopup(() => this.showPopup('Novo gerador!', e.generator.sprite, e.generator.name)));
+      this.time.delayedCall(1200, () => this.queuePopup(() => this.showNewGenerator(e.generator.sprite, e.generator.name)));
+    } else if (e.type === 'chapterChanged') {
+      // primeiro a faixa do capítulo, depois a cena de conversa (nextPopup cuida disso)
+      this.bannerPending = true;
+      this.time.delayedCall(1300, () => this.queuePopup(() => this.showChapterBanner(e.chapter)));
     } else if (e.type === 'bubbleSpawned') {
       // aparece depois do redesenho do merge
       this.time.delayedCall(60, () => {
@@ -1131,7 +1844,17 @@ export class BoardScene extends Phaser.Scene {
           v.setScale(0);
           this.tweens.add({ targets: v, scale: 1, duration: 420, ease: 'Back.Out' });
         }
-        this.floatText(x, y - 30, 'Bônus!', '#bfefff');
+        floatText(this, x, y - 30, 'Bônus!', '#bfefff');
+      });
+    } else if (e.type === 'toolPlaced') {
+      this.time.delayedCall(80, () => {
+        const v = this.cellViews[e.index];
+        const { x, y } = this.cellXY(e.index);
+        if (v) {
+          v.setPosition(x, y - 160).setAlpha(0);
+          this.tweens.add({ targets: v, y, alpha: 1, duration: 450, ease: 'Bounce.Out' });
+        }
+        floatText(this, x, y - 40, e.tool === 'tesoura' ? 'Tesoura!' : 'Coringa!', '#ffe14d');
       });
     } else if (e.type === 'chestPlaced') {
       this.time.delayedCall(80, () => {
@@ -1144,11 +1867,17 @@ export class BoardScene extends Phaser.Scene {
         this.time.delayedCall(420, () => this.sparks.explode(12, x, y));
       });
     } else if (e.type === 'cellsUnlocked') {
+      // os caixotes quebram: fumaça e lascas
       this.time.delayedCall(1000, () => {
         for (const i of e.cells) {
           const { x, y } = this.cellXY(i);
-          this.smokeFx(x, y);
+          smokeFx(this, x, y);
           this.sparks.explode(8, x, y);
+          for (let k = 0; k < 5; k++) {
+            const lasca = this.add.rectangle(x, y, 22, 12, 0xe2b67c).setDepth(56).setAngle(Phaser.Math.Between(0, 180));
+            const a = Phaser.Math.FloatBetween(0, Math.PI * 2);
+            this.tweens.add({ targets: lasca, x: x + Math.cos(a) * 90, y: y + Math.sin(a) * 90 + 50, angle: lasca.angle + 300, alpha: 0, duration: 600, ease: 'Quad.Out', onComplete: () => lasca.destroy() });
+          }
         }
       });
     }

@@ -192,11 +192,19 @@ def _texto(txt, loc, tam, material, rot=(R(90), 0, 0)):
 REFORMA = ['lixo', 'janelas', 'porta', 'pintura', 'letreiro', 'toldo', 'jardim']
 
 
-def clinica(feitas=()):
-    """Fachada isométrica da clínica. `feitas` = tarefas de reforma já concluídas (vazio = abandonada)."""
+def clinica(feitas=(), venda=False):
+    """Fachada isométrica da clínica. `feitas` = tarefas de reforma já concluídas (vazio = abandonada).
+    `venda` = com a placa de vende-se na calçada (capítulo 2 da história)."""
     f = set(feitas)
     random.seed(4)
     p = []
+    if venda:
+        madeira = mat('PlacaMadeira', '#a0703f', rug=0.8)
+        for dx in (-1.2, 1.2):
+            p.append(caixa(f'PlacaPoste{dx}', (2.2 + dx, -2.5, 1.2), (0.18, 0.18, 2.4), madeira, bevel=0.03))
+        p.append(caixa('PlacaVenda', (2.2, -2.62, 2.3), (3.6, 0.12, 1.7), mat('PlacaVermelha', '#e2463f', rug=0.4, brilho=0.4), bevel=0.1))
+        p.append(caixa('PlacaMiolo', (2.2, -2.69, 2.3), (3.3, 0.04, 1.4), mat('PlacaBranca', '#fff8e8', rug=0.5), bevel=0.06))
+        p.append(_texto('VENDE-SE', (2.2, -2.73, 2.3), 0.66, mat('PlacaTexto', '#c22f2a', rug=0.4)))
     calcada = mat('Calcada', '#d9d3cf', rug=0.8)
     rua = mat('Rua', '#6e7480', rug=0.97)
     grama = mat('Grama', '#7ccf5a', rug=0.8)
@@ -272,6 +280,10 @@ def clinica_depois():
     return clinica(REFORMA)
 
 
+def clinica_venda():
+    return clinica((), venda=True)
+
+
 def _etapa(k):
     return lambda: clinica(REFORMA[:k])
 
@@ -287,6 +299,7 @@ TRABALHOS = [
     ('cena-clinica-antes', 'cenario', clinica_antes, {'elevacao': 30, 'giro': -35, 'res': 1024, 'amostras': 64, 'margem': 1.0}),
     ('cena-clinica-depois', 'cenario', clinica_depois, {'elevacao': 30, 'giro': -35, 'res': 1024, 'amostras': 64, 'margem': 1.0}),
 ]
+TRABALHOS.append(('cena-clinica-venda', 'cenario', clinica_venda, {'elevacao': 30, 'giro': -35, 'res': 1024, 'amostras': 64, 'margem': 1.0}))
 # etapas intermediárias da reforma (1 a 6 tarefas feitas)
 TRABALHOS += [(f'cena-clinica-etapa-{k}', 'cenario', _etapa(k), {'elevacao': 30, 'giro': -35, 'res': 1024, 'amostras': 64, 'margem': 1.0}) for k in range(1, len(REFORMA))]
 
@@ -347,8 +360,95 @@ def estrela():
     return r
 
 
+def maleta():
+    """Maleta da Fabrine (botão do inventário): couro vinho, fecho dourado e cruz branca."""
+    couro = mat('MaletaCouro', '#8a1f3d', rug=0.45, brilho=0.35)
+    escuro = mat('MaletaEscuro', '#641329', rug=0.5, brilho=0.3)
+    ouro = mat('MaletaOuro', DOURADO, metal=0.7, rug=0.25)
+    branco = mat('MaletaCruz', '#ffffff', rug=0.4, brilho=0.3)
+    p = [caixa('Corpo', (0, 0, 0.6), (2.2, 1.1, 1.2), couro, bevel=0.22, segs=6),
+         caixa('Tampa', (0, 0, 1.3), (2.0, 0.9, 0.5), couro, bevel=0.24, segs=6),
+         caixa('Faixa', (0, 0, 1.12), (2.24, 1.14, 0.12), escuro, bevel=0.04),
+         toro('Alca', (0, 0, 1.62), 0.42, 0.09, escuro, rot=(R(90), 0, 0), escala=(1.2, 1, 0.8)),
+         caixa('Fecho', (0, -0.57, 1.12), (0.42, 0.1, 0.3), ouro, bevel=0.05),
+         cilindro('CruzFundo', (0, -0.56, 0.55), 0.4, 0.08, mat('MaletaCiano', '#42C9E0', rug=0.3, brilho=0.5), rot=(R(90), 0, 0), bevel=0.03),
+         caixa('CruzV', (0, -0.62, 0.55), (0.16, 0.06, 0.5), branco, bevel=0.03),
+         caixa('CruzH', (0, -0.62, 0.55), (0.5, 0.06, 0.16), branco, bevel=0.03)]
+    return juntar('Maleta', p)
+
+
+def martelo():
+    """Martelo da reforma (botão das tarefas)."""
+    cabo = mat('MarteloCabo', '#c98a4b', rug=0.5, brilho=0.3)
+    ferro = mat('MarteloFerro', '#9aa3b5', metal=0.8, rug=0.3)
+    faixa = mat('MarteloFaixa', '#8859B1', rug=0.3, brilho=0.5)
+    p = [cilindro('Cabo', (0, 0, 0), 0.16, 2.2, cabo, bevel=0.08),
+         cilindro('Pega', (0, 0, -0.75), 0.2, 0.7, faixa, bevel=0.08),
+         caixa('Cabeca', (0, 0, 1.15), (1.5, 0.6, 0.62), ferro, bevel=0.14, segs=5),
+         caixa('Bico', (-0.9, 0, 1.15), (0.36, 0.7, 0.72), ferro, bevel=0.12, segs=5)]
+    r = juntar('Martelo', p)
+    r.rotation_euler = (0, R(35), 0)
+    return r
+
+
+def chave():
+    """Chave dourada da clínica (compra da clínica)."""
+    ouro = mat('ChaveOuro', '#ffc42e', metal=0.85, rug=0.22, brilho=0.4)
+    p = [toro('Argola', (0, 0, 0.9), 0.5, 0.17, ouro, rot=(R(90), 0, 0)),
+         cilindro('Haste', (0, 0, -0.35), 0.14, 1.7, ouro, bevel=0.05),
+         caixa('Dente1', (0.26, 0, -0.95), (0.4, 0.2, 0.26), ouro, bevel=0.05),
+         caixa('Dente2', (0.2, 0, -0.55), (0.3, 0.2, 0.2), ouro, bevel=0.05)]
+    r = juntar('Chave', p)
+    r.rotation_euler = (0, R(-30), 0)
+    return r
+
+
 TRABALHOS += [
+    ('hud-maleta', 'hud', maleta, {'res': 256}),
+    ('hud-martelo', 'hud', martelo, {'giro': -10, 'elevacao': 10, 'res': 256}),
+    ('hud-chave', 'hud', chave, {'giro': -10, 'elevacao': 10, 'res': 256}),
     ('hud-moeda', 'hud', moeda, {'giro': -10, 'elevacao': 10, 'res': 256}),
     ('hud-energia', 'hud', raio, {'giro': -10, 'elevacao': 10, 'res': 256}),
     ('hud-estrela', 'hud', estrela, {'giro': -10, 'elevacao': 10, 'res': 256}),
+]
+
+
+# ======================= FERRAMENTAS DO TABULEIRO =======================
+
+def tesoura():
+    """Tesoura (divide um item em dois do nível de baixo): lâminas prateadas e cabo ciano."""
+    aco = mat('TesouraAco', '#d7dde8', metal=0.85, rug=0.2)
+    cabo = mat('TesouraCabo', '#42C9E0', rug=0.3, brilho=0.5)
+    p = []
+    for lado in (-1, 1):
+        p.append(caixa(f'Lamina{lado}', (lado * 0.12, 0, 0.75), (0.22, 0.12, 1.7), aco, rot=(0, R(lado * 14), 0), bevel=0.06))
+        p.append(toro(f'Cabo{lado}', (lado * 0.48, 0, -0.55), 0.36, 0.13, cabo, rot=(R(90), 0, 0), escala=(1, 1, 1.25)))
+    p.append(cilindro('Pino', (0, -0.08, 0.05), 0.12, 0.3, mat('TesouraPino', DOURADO, metal=0.7, rug=0.25), rot=(R(90), 0, 0)))
+    r = juntar('Tesoura', p)
+    r.rotation_euler = (0, R(-30), 0)
+    return r
+
+
+def coringa():
+    """Coringa (vira qualquer item): caixinha roxa com estrela dourada e brilho."""
+    roxo = mat('CoringaRoxo', '#8859B1', rug=0.3, brilho=0.5)
+    claro = mat('CoringaTampa', '#7d4fb0', rug=0.45, brilho=0.3)
+    ouro = mat('CoringaOuro', '#ffc42e', metal=0.6, rug=0.25, brilho=0.5)
+    p = [caixa('Caixa', (0, 0, 0.6), (1.7, 1.7, 1.2), roxo, bevel=0.18, segs=5),
+         caixa('Tampa', (0, 0, 1.28), (1.86, 1.86, 0.32), claro, bevel=0.12, segs=5)]
+    pts = []
+    for i in range(10):
+        a = math.pi / 2 + i * math.pi / 5
+        rr = 0.62 if i % 2 == 0 else 0.27
+        pts.append((math.cos(a) * rr, math.sin(a) * rr + 0.62))
+    est = _poligono('Estrela', pts, 0.18, ouro, bevel=0.05)
+    est.location = (0, -0.9, 0)
+    p.append(est)
+    p.append(_texto('?', (0, -0.87, 1.27), 0.32, mat('CoringaInterrog', '#ffffff', rug=0.3), rot=(R(90), 0, 0)))
+    return juntar('Coringa', p)
+
+
+TRABALHOS += [
+    ('item-tesoura', 'itens', tesoura, {}),
+    ('item-coringa', 'itens', coringa, {}),
 ]
