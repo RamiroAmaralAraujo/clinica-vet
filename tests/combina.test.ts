@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COR_CAIXA, COR_REMEDIO, Combina, Fase, contarMapa, faseAtual, multiplicadorDaCascata, progressoAposVitoria, type Peca } from '../src/core/combina';
+import { COR_CAIXA, COR_LAMA, COR_REMEDIO, Combina, Fase, contarMapa, faseAtual, multiplicadorDaCascata, progressoAposVitoria, type Peca } from '../src/core/combina';
 import { seeded } from '../src/core/rng';
 import { FASES } from '../src/data/combina';
 
@@ -215,6 +215,23 @@ describe('Combina Pet: regras', () => {
         }
       }
       for (const o of f.objetivos) if (o.tipo === 'remedios') expect(f.remedios ?? 0).toBeGreaterThanOrEqual(o.qtd);
+      if (f.mapa) {
+        // esteira fecha um circuito: cada seta aponta para outra casa de esteira, e cada casa recebe uma só
+        const j = new Combina({ linhas: 8, colunas: 8, cores: f.cores, rng: seeded(1), mapa: f.mapa, portais: f.portais, relogio: f.relogio });
+        const recebe = new Map<number, number>();
+        for (const para of j.esteira.values()) {
+          expect(j.esteira.has(para.r * 100 + para.c)).toBe(true);
+          recebe.set(para.r * 100 + para.c, (recebe.get(para.r * 100 + para.c) ?? 0) + 1);
+        }
+        for (const n of recebe.values()) expect(n).toBe(1);
+        expect(j.encontrarGrupos()).toHaveLength(0);
+        expect(j.temJogada()).toBe(true);
+      }
+      for (const pt of f.portais ?? []) {
+        expect(f.mapa?.[pt.de.r]?.[pt.de.c]).not.toBe('x');
+        expect(f.mapa?.[pt.para.r]?.[pt.para.c]).not.toBe('x');
+      }
+      if (f.tempo) expect(f.tempo).toBeGreaterThan(0);
     });
   });
 
@@ -317,7 +334,7 @@ describe('Combina Pet: regras', () => {
   it('mapa monta obstáculos, e remédio desce até embaixo e é entregue', () => {
     const mapa = ['...r....', '........', '..cc....', '.i..#...', 'gggggggg', '........', '........', '........'];
     const j = new Combina({ linhas: 8, colunas: 8, cores: 5, rng: seeded(4), mapa, remedios: 2 });
-    expect(contarMapa(mapa)).toEqual({ gelatina: 8, caixas: 2, travas: 2, remedios: 1 });
+    expect(contarMapa(mapa)).toEqual({ gelatina: 8, caixas: 2, travas: 2, remedios: 1, lama: 0, relogios: 0, buracos: 0 });
     expect(j.grade[0][3]!.cor).toBe(COR_REMEDIO);
     expect(j.grade[2][2]!.cor).toBe(COR_CAIXA);
     expect(j.grade[3][1]!.trava).toBe('gelo');
@@ -380,5 +397,146 @@ describe('Combina Pet: regras', () => {
     expect(passos.reduce((s, p) => s + p.pontos, 0)).toBeGreaterThan(0);
     expect(j.grade.flat().some((p) => p?.especial)).toBe(false);
     expect(j.grade.flat().every((x) => x !== null)).toBe(true);
+  });
+
+  // ------------------------------------------------------------ mecânicas 11 a 18
+
+  it('quadrado 2x2 cria o peixinho, e o peixinho nada até um obstáculo', () => {
+    const j = Combina.deCores(
+      [
+        [1, 2, 3, 4, 1],
+        [0, 0, 2, 3, 4],
+        [0, 1, 0, 4, 3],
+        [2, 3, 4, 1, 2],
+        [3, 4, 1, 2, COR_CAIXA],
+      ],
+      5,
+      rng(),
+    );
+    // 0 desce para (2,1): forma o quadrado (1,0)(1,1)(2,0)(2,1)
+    const res = j.trocar({ r: 2, c: 2 }, { r: 2, c: 1 })!;
+    expect(res).not.toBeNull();
+    const criada = res.passos[0].criadas[0];
+    expect(criada.peca.especial).toBe('peixe');
+    // o peixinho, quando dispara, vai direto na caixinha (único obstáculo)
+    const pos = criada.pos;
+    const m = j.martelo(pos)!;
+    const nado = m.passos[0].peixes[0];
+    expect(nado.para).toEqual({ r: 4, c: 4 });
+    expect(m.passos[0].caixas[0].restam).toBe(0);
+  });
+
+  it('lama segura o que está em cima, sai com combinação ao lado e se espalha quando não é limpa', () => {
+    const mapa = ['.....', '.....', 'l....', '.....', '.....'];
+    let achouEspalho = false;
+    for (let s = 1; s <= 20 && !achouEspalho; s++) {
+      const j = new Combina({ linhas: 5, colunas: 5, cores: 5, rng: seeded(s), mapa });
+      const f = new Fase({ numero: 1, jogadas: 30, cores: 5, objetivos: [{ tipo: 'lama', qtd: 1 }], estrelas: [1, 2, 3], paciente: 'cao', mapa });
+      expect(j.grade[2][0]!.cor).toBe(COR_LAMA);
+      expect(j.movel({ r: 2, c: 0 })).toBe(false);
+      expect(f.lama).toBe(1);
+      for (let k = 0; k < 30 && !f.venceu(); k++) {
+        const d = j.dica()!;
+        const res = j.trocar(d[0], d[1])!;
+        const limpou = res.passos.some((p) => p.caixas.some((c) => c.peca.cor === COR_LAMA && c.restam === 0));
+        const espalhou = res.passos.some((p) => p.lamas.length > 0);
+        if (espalhou) achouEspalho = true;
+        expect(limpou && espalhou).toBe(false); // limpou lama: não espalha
+        f.registrar(res);
+        expect(f.lama).toBe(j.lamaNoTabuleiro());
+        for (const l of j.grade) for (const p of l) expect(p).not.toBeNull();
+      }
+    }
+    expect(achouEspalho).toBe(true);
+  });
+
+  it('buracos ficam vazios e o resto do tabuleiro nunca fica sem peça', () => {
+    const mapa = ['x......x', '........', '...xx...', '........', '........', 'x......x', '........', '..x..x..'];
+    const j = new Combina({ linhas: 8, colunas: 8, cores: 5, rng: seeded(3), mapa });
+    expect(contarMapa(mapa).buracos).toBe(8);
+    expect(j.encontrarGrupos()).toHaveLength(0);
+    for (let k = 0; k < 80; k++) {
+      const d = j.dica();
+      expect(d).not.toBeNull();
+      j.trocar(d![0], d![1]);
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) expect(j.grade[r][c] === null).toBe(mapa[r][c] === 'x');
+    }
+  });
+
+  it('portal: o que cai no fundo de uma coluna sai no alto de outra', () => {
+    // coluna 0 só tem 2 casas (as de baixo são buraco) e o portal leva para a coluna 2
+    const mapa = ['...', '...', 'x..', 'x..'];
+    const j = new Combina({ linhas: 4, colunas: 3, cores: 5, rng: seeded(9), mapa, portais: [{ de: { r: 1, c: 0 }, para: { r: 0, c: 2 } }] });
+    expect(j.topos()).toEqual([{ r: 0, c: 0 }, { r: 0, c: 1 }]);
+    expect(j.fundos()).toEqual([{ r: 3, c: 2 }, { r: 3, c: 1 }]);
+    // martelo no fundo da coluna 2: tudo desce, e a peça de (1,0) passa pelo portal
+    const de10 = j.grade[1][0]!;
+    const m = j.martelo({ r: 3, c: 2 })!;
+    const q = m.passos[0].quedas.find((x) => x.peca.id === de10.id)!;
+    expect(q.de).toEqual({ r: 1, c: 0 });
+    expect(q.para).toEqual({ r: 0, c: 2 });
+    expect(q.porPortal).toBe(true);
+    expect(j.grade.flat().filter((p) => p === null)).toHaveLength(2);
+  });
+
+  it('esteira anda uma casa depois de cada jogada', () => {
+    const mapa = ['........', '........', '........', '>>>>>>>v', '^<<<<<<<', '........', '........', '........'];
+    const j = new Combina({ linhas: 8, colunas: 8, cores: 5, rng: seeded(21), mapa });
+    expect(j.esteira.size).toBe(16);
+    const d = j.dica()!;
+    const res = j.trocar(d[0], d[1])!;
+    const passoEsteira = res.passos.find((p) => p.esteira.length);
+    expect(passoEsteira?.esteira).toHaveLength(16);
+    for (const m of passoEsteira!.esteira) expect(Math.abs(m.de.r - m.para.r) + Math.abs(m.de.c - m.para.c)).toBe(1);
+    expect(j.grade.flat().every((p) => p !== null)).toBe(true);
+  });
+
+  it('bomba-relógio conta as jogadas e acaba a fase se chegar a zero', () => {
+    const mapa = ['........', '........', '........', '...t....', '........', '........', '........', '........'];
+    const def = { numero: 1, jogadas: 20, cores: 6, objetivos: [{ tipo: 'pontos' as const, valor: 999999 }], estrelas: [1, 2, 3] as [number, number, number], paciente: 'cao', mapa, relogio: { jogadas: 3 } };
+    const j = new Combina({ linhas: 8, colunas: 8, cores: 6, rng: seeded(2), mapa, relogio: def.relogio });
+    const f = new Fase(def);
+    const bomba = j.grade[3][3]!;
+    expect(bomba.relogio).toBe(3);
+    let jogadas = 0;
+    while (!f.perdeu() && jogadas < 20) {
+      // evita a bomba: joga longe dela
+      const d = j.dica()!;
+      f.registrar(j.trocar(d[0], d[1])!);
+      jogadas++;
+      if (!j.grade.flat().some((p) => p?.id === bomba.id)) break; // a bomba foi limpa sem querer
+    }
+    if (j.grade.flat().some((p) => p?.id === bomba.id)) {
+      expect(f.estourou).toBe(true);
+      expect(jogadas).toBe(3);
+      expect(f.perdeu()).toBe(true);
+    }
+  });
+
+  it('fase com tempo não gasta jogadas e acaba quando o tempo zera', () => {
+    const f = new Fase({ numero: 1, jogadas: 0, tempo: 60, cores: 5, objetivos: [{ tipo: 'pontos', valor: 5000 }], estrelas: [5000, 7000, 9000], paciente: 'cao' });
+    const j = new Combina({ linhas: 8, colunas: 8, cores: 5, rng: seeded(4) });
+    const d = j.dica()!;
+    f.registrar(j.trocar(d[0], d[1])!);
+    expect(f.perdeu()).toBe(false);
+    f.passarTempo(30);
+    expect(f.tempo).toBe(30);
+    f.adicionarTempo(10);
+    f.passarTempo(45);
+    expect(f.tempo).toBe(0);
+    expect(f.perdeu()).toBe(true);
+  });
+
+  it('tabuleiro com tudo junto aguenta partidas longas', () => {
+    const mapa = ['x..r...x', '.l....l.', '..cIi#..', '>>>>>>>v', '^<<<<<<<', '.gg..gg.', '..t..t..', 'xg....gx'];
+    for (let s = 1; s <= 5; s++) {
+      const j = new Combina({ linhas: 8, colunas: 8, cores: 5, rng: seeded(s), mapa, remedios: 3, relogio: { jogadas: 12, chance: 0.05 }, portais: [] });
+      for (let k = 0; k < 120; k++) {
+        const d = j.dica();
+        expect(d).not.toBeNull();
+        expect(j.trocar(d![0], d![1])).not.toBeNull();
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) expect(j.grade[r][c] === null).toBe(mapa[r][c] === 'x');
+      }
+    }
   });
 });

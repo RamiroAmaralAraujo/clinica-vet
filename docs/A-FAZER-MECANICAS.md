@@ -46,14 +46,14 @@ Legenda: [x] já existe · [ ] a fazer · ⭐ entre as 10 propostas para começa
 - [x] ⭐ 8. Gelatina no fundo da casa: objetivo de limpar todas as casas marcadas
 - [x] ⭐ 9. Ingredientes que descem: levar o remédio/brinquedo até a última linha
 - [x] ⭐ 10. Ferramentas (boosters): martelo (quebra 1 peça), troca livre, embaralhar, +5 jogadas; também escolher especiais antes da fase
-- [ ] 11. Lama que se espalha se não for limpo
-- [ ] 12. Peixinhos (peça que vai atrás de obstáculos)
-- [ ] 13. Fases com tempo em vez de jogadas
-- [ ] 14. Esteira e portais (peças entram por um lado e saem por outro)
-- [ ] 15. Tabuleiros com formatos diferentes (buracos, colunas separadas)
+- [x] 11. Lama que se espalha se não for limpo
+- [x] 12. Petisco na bolha (quadrado 2x2; flutua até um obstáculo)
+- [x] 13. Fases com tempo em vez de jogadas
+- [x] 14. Esteira e portais (peças entram por um lado e saem por outro)
+- [x] 15. Tabuleiros com formatos diferentes (buracos, colunas separadas)
 - [ ] 16. Mapa de fases com caminho e estrelas
 - [ ] 17. Vidas (tentativas) que recarregam com o tempo
-- [ ] 18. Peça com contagem regressiva (bomba-relógio)
+- [x] 18. Peça com contagem regressiva (bomba-relógio)
 
 ## Visual (os dois jogos)
 - [x] Mais contraste entre itens e fundo do tabuleiro (casas mais escuras, contorno e sombra nos itens)
