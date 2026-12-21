@@ -23,6 +23,7 @@ import urllib.request
 from PIL import Image, ImageDraw
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+RAIZ_JOGO = os.path.abspath(os.path.join(AQUI, '..', '..'))
 SERVIDOR = os.environ.get('COMFY', 'http://127.0.0.1:8188')
 MODELO = os.environ.get('COMFY_MODELO', 'DreamShaperXL_Lightning.safetensors')
 

@@ -31,6 +31,30 @@
     "yorkshire": {
       "prompt": "full body of a cute small yorkshire terrier puppy, silky long fur, golden tan head and steel blue gray body, small pointy upright ears, top knot tied with a purple ribbon bow, sitting facing the viewer, big glossy dark eyes, small black nose, happy smile",
       "negativo": "human, person, clothes, multiple animals, extra tail, extra ears"
+    },
+    "lurdes": {
+      "largura": 896,
+      "altura": 1152,
+      "prompt": "half body portrait from the waist up, looking at the viewer, a sweet short elderly grandmother of about 70 years, gray silver hair tied in a neat bun, round glasses, rosy cheeks, gentle warm sweet smile, (lilac cardigan:1.3) over a floral print blouse, pearl necklace, kind eyes",
+      "negativo": "young, man, beard, multiple characters, extra fingers, deformed hands, text"
+    },
+    "antonio": {
+      "largura": 896,
+      "altura": 1152,
+      "prompt": "half body portrait from the waist up, looking at the viewer, a kind elderly man of about 70 years, retired country veterinarian, (big bushy white mustache:1.3), thick white eyebrows, straw hat, (green plaid checkered shirt:1.3) with brown suspenders, kind gentle eyes, warm crooked half smile",
+      "negativo": "young, woman, beard, glasses, multiple characters, extra fingers, deformed hands, text"
+    },
+    "bia": {
+      "largura": 896,
+      "altura": 1152,
+      "prompt": "half body portrait from the waist up, looking at the viewer, a cheerful young black woman of about 20 years, veterinary student assistant, dark brown skin, (voluminous curly afro hair in two puffs:1.3) with a yellow headband, (cyan turquoise medical scrubs:1.4), holding a clipboard, big excited happy smile, bright brown eyes",
+      "negativo": "old, man, white coat, burgundy, multiple characters, extra fingers, deformed hands, text"
+    },
+    "teo": {
+      "largura": 896,
+      "altura": 1152,
+      "prompt": "half body portrait from the waist up, looking at the viewer, a cute boy of about 9 years, messy brown hair, light freckles, (yellow and white striped t-shirt:1.3), backpack straps on his shoulders, big happy grin with one missing front tooth, bright eyes",
+      "negativo": "adult, girl, woman, multiple characters, extra fingers, deformed hands, text"
     }
   },
   "estilo_fim": "centered, (plain solid white background:1.2), high quality",
