@@ -21,9 +21,9 @@ Legenda: [x] já existe · [ ] a fazer · ⭐ entre as 10 propostas para começa
 - [x] ⭐ 4. Pedidos com tempo e pacientes VIP: recompensa maior, cronômetro no cartão
 - [x] 5. Tesoura: divide um item em dois do nível de baixo
 - [x] 6. Coringa: vira qualquer item do mesmo nível para completar um merge
-- [ ] 7. Geradores que sobem de nível e soltam itens melhores
+- [x] 7. Geradores que sobem de nível e soltam itens melhores (melhoria com moedas)
 - [x] 8. Livro de coleção com recompensa ao descobrir item novo
-- [x] 9. Tarefas diárias (a sequência de dias seguidos fica para depois)
+- [x] 9. Tarefas diárias e sequência de dias seguidos
 - [ ] 10. Evento de tempo limitado com tabuleiro e prêmios próprios
 - [x] 11. Inventário (guardar itens fora do tabuleiro)
 - [x] 12. Vender item por moedas e recarregar energia com moedas

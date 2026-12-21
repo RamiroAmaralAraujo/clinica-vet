@@ -4,7 +4,7 @@ import type { ChainId } from '../data/chains';
 export type Cell =
   | null
   | { kind: 'item'; chain: ChainId; level: number; wrapped?: boolean; bubbleUntil?: number } // bubbleUntil: item numa bolha até essa hora (epoch ms)
-  | { kind: 'generator'; id: string }
+  | { kind: 'generator'; id: string; nivel?: number } // nivel: melhoria do gerador (sem = 1)
   | { kind: 'chest'; chest: BauId; contents: OrderItem[]; openAt?: number } // openAt: hora em que o baú destranca
   | { kind: 'tool'; tool: ToolId }; // ferramenta de uso único: arraste em cima de um item
 
@@ -53,6 +53,8 @@ export interface ProgressoDiarias {
   dia: string; // "aaaa-mm-dd" do aparelho; mudou o dia, zera tudo
   feito: Record<string, number>; // quanto já andou cada tarefa
   resgatadas: string[]; // ids com prêmio já pego ("dia" = bônus das três)
+  sequencia?: number; // dias seguidos com as três tarefas feitas
+  ultimoCompleto?: string; // último dia ("aaaa-mm-dd") em que pegou o bônus das três
 }
 
 export interface ProgressoCombina {

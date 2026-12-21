@@ -2,7 +2,7 @@
 import { BALANCE, LOCKED_CELLS, START_WRAPPED } from '../data/balance';
 import { BAUS, type BauId } from '../data/baus';
 import { CHAINS, MAX_LEVEL, type ChainId } from '../data/chains';
-import { GENERATORS, type GeneratorDef } from '../data/generators';
+import { GENERATORS, GENERATOR_MAX_LEVEL, GENERATOR_UPGRADES, type GeneratorDef, type GeneratorUpgrade } from '../data/generators';
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
@@ -203,8 +203,9 @@ export class Game {
     if (wasFull) this.state.energyUpdatedAt = now;
 
     let r = this.rng();
-    let level = gen.drops[0].level;
-    for (const d of gen.drops) {
+    const drops = this.generatorLevel(index) > 1 ? GENERATOR_UPGRADES[this.generatorLevel(index) - 2].drops : gen.drops;
+    let level = drops[0].level;
+    for (const d of drops) {
       if (r < d.chance) {
         level = d.level;
         break;
@@ -215,6 +216,35 @@ export class Game {
     this.discover(gen.chain, level);
     this.countDaily('geradores', now);
     return { ok: true, index: target };
+  }
+
+  /** Nível de melhoria do gerador na casa `index` (1 se não for gerador ou nunca melhorou). */
+  generatorLevel(index: number): number {
+    const c = this.state.board[index];
+    return c?.kind === 'generator' ? (c.nivel ?? 1) : 1;
+  }
+
+  /** Próxima melhoria do gerador (null se já está no máximo). */
+  nextGeneratorUpgrade(index: number): GeneratorUpgrade | null {
+    const c = this.state.board[index];
+    if (c?.kind !== 'generator') return null;
+    const lv = c.nivel ?? 1;
+    return lv >= GENERATOR_MAX_LEVEL ? null : GENERATOR_UPGRADES[lv - 1];
+  }
+
+  canUpgradeGenerator(index: number): boolean {
+    const up = this.nextGeneratorUpgrade(index);
+    return !!up && this.state.level >= up.nivelJogador && this.state.coins >= up.preco;
+  }
+
+  /** Melhora o gerador: gasta moedas e ele passa a soltar itens melhores. */
+  upgradeGenerator(index: number): boolean {
+    const c = this.state.board[index];
+    const up = this.nextGeneratorUpgrade(index);
+    if (c?.kind !== 'generator' || !up || !this.canUpgradeGenerator(index)) return false;
+    this.state.coins -= up.preco;
+    c.nivel = up.nivel;
+    return true;
   }
 
   /** Arrastar de `from` para `to`. Dois itens iguais viram o próximo nível. */
@@ -676,7 +706,8 @@ export class Game {
   /** Virou o dia? Zera as tarefas. */
   private rollDaily(now: number) {
     const dia = Game.dayKey(now);
-    if (this.state.diarias.dia !== dia) this.state.diarias = { dia, feito: {}, resgatadas: [] };
+    const d = this.state.diarias;
+    if (d.dia !== dia) this.state.diarias = { dia, feito: {}, resgatadas: [], sequencia: d.sequencia, ultimoCompleto: d.ultimoCompleto };
   }
 
   private countDaily(id: DiariaId, now: number) {
@@ -712,9 +743,28 @@ export class Game {
     return this.dailyTasks(now).every((t) => t.claimed) && !this.state.diarias.resgatadas.includes('dia');
   }
 
+  /** Dias seguidos com o bônus do dia pego (contando hoje, se já pegou). Zera se pulou um dia. */
+  dailyStreak(now = Date.now()): number {
+    const d = this.state.diarias;
+    if (!d.ultimoCompleto || !d.sequencia) return 0;
+    const hoje = Game.dayKey(now);
+    const ontem = Game.dayKey(new Date(now).setDate(new Date(now).getDate() - 1));
+    return d.ultimoCompleto === hoje || d.ultimoCompleto === ontem ? d.sequencia : 0;
+  }
+
+  /** Moedas extras do bônus do dia pela sequência (10 por dia seguido, até 7 dias). */
+  streakBonus(now = Date.now()): number {
+    return Math.min(7, this.dailyStreak(now) + 1) * BALANCE.streakCoinsPerDay;
+  }
+
   claimDayBonus(now = Date.now()): boolean {
     if (!this.canClaimDayBonus(now)) return false;
+    const extra = this.streakBonus(now);
+    const seq = this.dailyStreak(now) + 1;
     this.state.diarias.resgatadas.push('dia');
+    this.state.diarias.sequencia = seq;
+    this.state.diarias.ultimoCompleto = Game.dayKey(now);
+    this.state.coins += extra;
     this.state.coins += PREMIO_DIA_COMPLETO.moedas;
     this.state.energy += PREMIO_DIA_COMPLETO.energia;
     this.giveTool('coringa');

@@ -30,7 +30,8 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. Todos
 - **Lanche:** sem energia (ou tocando no contador) dá para trocar moedas por energia.
 - **Tesoura e coringa** (casas do tipo `tool`): a tesoura divide um item em dois do nível de baixo; o coringa junta com qualquer item. A tesoura chega nos níveis ímpares e o coringa no bônus do dia completo.
 - **Livro de coleção:** tocar na aba do item na barra de baixo abre o livro; cada item descoberto paga moedas uma vez (`SaveData.colecaoResgatada`).
-- **Tarefas do dia** (`src/data/diarias.ts`): três metas que zeram à meia-noite do aparelho, cada uma com prêmio, e um bônus pelas três (`SaveData.diarias`).
+- **Tarefas do dia** (`src/data/diarias.ts`): três metas que zeram à meia-noite do aparelho, cada uma com prêmio, e um bônus pelas três (`SaveData.diarias`). Fazer as três em dias seguidos aumenta o bônus (10 moedas por dia de sequência, até 7).
+- **Melhoria dos geradores** (`GENERATOR_UPGRADES`): com o gerador selecionado, o botão Melhorar gasta moedas e ele passa a soltar itens de nível mais alto. O nível aparece num selo verde no canto.
 - **Ajudas:** casa verde com visto embaixo dos itens que algum pedido quer, cantoneiras amarelas na seleção, itens iguais pulsando ao arrastar, dica automática depois de 8 s parado e mãozinha de tutorial até o primeiro pedido.
 - `Game.tick(now)` cuida de tudo que anda com o relógio (energia, bolhas, VIP); a cena chama a cada segundo.
 
@@ -77,7 +78,6 @@ Pedido atendido ──► moedas + XP + patinhas ──► sobe de nível ──
 
 | Peça | Onde entra |
 | --- | --- |
-| Geradores que sobem de nível | `generators.ts` + campo de nível no gerador |
 | Evento de tempo limitado | tabuleiro e prêmios próprios |
 | Capítulo 5 em diante (hidroterapia, sala de exercícios, segundo andar) | novas tarefas de reforma e cenas em `historia.ts` |
 | Mais minigames (banho e tosa, vacina...) | uma cena por minigame + um cartão no `MenuScene` |

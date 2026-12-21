@@ -678,6 +678,14 @@ export class BoardScene extends Phaser.Scene {
       c.setData('main', gimg);
       // raio no canto: gasta energia ao tocar
       c.add(this.add.image(CELL / 2 - 17, CELL / 2 - 17, 'hud-energia').setDisplaySize(36, 36));
+      // selo com o nível de melhoria
+      const nv = cell.nivel ?? 1;
+      if (nv > 1) {
+        const sg = this.add.graphics();
+        sg.fillStyle(0xffffff, 1).fillCircle(-CELL / 2 + 17, -CELL / 2 + 17, 15);
+        sg.fillStyle(COR.verdeEscuro, 1).fillCircle(-CELL / 2 + 17, -CELL / 2 + 17, 12);
+        c.add([sg, outlinedText(this, -CELL / 2 + 17, -CELL / 2 + 16, String(nv), 18, '#ffffff', TXT.verdeEscuro)]);
+      }
     } else {
       if (cell.wrapped) c.add(this.add.image(0, 0, 'tile-embalagem').setDisplaySize(CELL - 2, CELL - 2).setAlpha(0.9));
       const img = this.add.image(0, -1, itemSprite(cell.chain, cell.level)).setDisplaySize(ITEM_SIZE, ITEM_SIZE);
@@ -1352,13 +1360,14 @@ export class BoardScene extends Phaser.Scene {
     // bônus do dia completo
     const feitas = this.g.dailyTasks().filter((t) => t.claimed).length;
     const bonusPego = this.g.state.diarias.resgatadas.includes('dia');
-    linha(230, 'Dia completo: as três tarefas', feitas, 3, ['tile-bau', `+${PREMIO_DIA_COMPLETO.moedas} e +${PREMIO_DIA_COMPLETO.energia}`], bonusPego ? 'pego' : this.g.canClaimDayBonus() ? 'pronto' : 'andando', () => {
+    const seq = this.g.dailyStreak();
+    linha(230, 'Dia completo: as três tarefas', feitas, 3, ['item-coringa', `+${PREMIO_DIA_COMPLETO.moedas + this.g.streakBonus()} e +${PREMIO_DIA_COMPLETO.energia}`], bonusPego ? 'pego' : this.g.canClaimDayBonus() ? 'pronto' : 'andando', () => {
       if (this.g.claimDayBonus()) {
         confettiFx(this, W / 2, 870, 60);
         refazer();
       }
     });
-    card.add(plainText(this, 0, 340, 'As tarefas mudam à meia-noite.', 21, TXT.suave));
+    card.add(plainText(this, 0, 340, seq > 0 ? `Sequência: ${seq} ${seq === 1 ? 'dia' : 'dias'} seguidos. Cada dia a mais rende mais moedas!` : 'As tarefas mudam à meia-noite. Faça as três todo dia para ganhar mais.', 21, TXT.suave, 580));
   }
 
   /** Maleta: itens guardados fora do tabuleiro. Tocar num item devolve ao tabuleiro; a casa com "+" compra mais uma vaga. */
@@ -1676,6 +1685,19 @@ export class BoardScene extends Phaser.Scene {
     });
   }
 
+  private upgradeSelectedGenerator(i: number) {
+    if (!this.g.upgradeGenerator(i)) {
+      this.toast('Moedas insuficientes');
+      return;
+    }
+    const { x, y } = this.cellXY(i);
+    this.renderAll();
+    this.mergeFx(i);
+    confettiFx(this, x, y, 24, 60);
+    floatText(this, x, y - 40, `Nível ${this.g.generatorLevel(i)}!`, '#bff4ff');
+    this.save();
+  }
+
   private sellSelected() {
     if (this.selected === null) return;
     const i = this.selected;
@@ -1725,9 +1747,19 @@ export class BoardScene extends Phaser.Scene {
     let run = () => {};
     if (cell?.kind === 'generator') {
       const gen = GENERATORS.find((g) => g.id === cell.id)!;
-      title = gen.name;
-      hint = 'Toque para criar: ';
-      name = CHAINS[gen.chain].name.toLowerCase();
+      const nv = this.g.generatorLevel(this.selected!);
+      title = `${gen.name} Nv.${nv}`;
+      const up = this.g.nextGeneratorUpgrade(this.selected!);
+      if (up && this.g.state.level >= up.nivelJogador) {
+        hint = 'Melhore para soltar itens melhores';
+        kind = 'buy';
+        label = `Melhorar ${up.preco}`;
+        const idx = this.selected!;
+        run = () => this.upgradeSelectedGenerator(idx);
+      } else {
+        hint = up ? `Melhora no nível ${up.nivelJogador}. Cria: ` : 'Gerador no máximo! Cria: ';
+        name = CHAINS[gen.chain].name.toLowerCase();
+      }
     } else if (cell?.kind === 'tool') {
       if (cell.tool === 'tesoura') {
         title = 'Tesoura';

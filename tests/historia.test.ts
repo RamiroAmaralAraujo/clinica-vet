@@ -301,3 +301,44 @@ describe('Ferramentas: tesoura e coringa', () => {
     expect(g.state.board.some((c) => c?.kind === 'tool' && c.tool === 'coringa')).toBe(true);
   });
 });
+
+describe('Geradores melhorados e sequência de dias', () => {
+  it('melhorar o gerador cobra moedas, pede nível do jogador e solta itens melhores', () => {
+    const g = new Game(undefined, () => 0.99, 0); // sorteio alto: sempre o último nível da tabela
+    const gen = g.state.board.findIndex((c) => c?.kind === 'generator');
+    expect(g.generatorLevel(gen)).toBe(1);
+    const up = g.nextGeneratorUpgrade(gen)!;
+    g.state.coins = up.preco;
+    expect(g.upgradeGenerator(gen)).toBe(false); // jogador no nível 1
+    g.state.level = up.nivelJogador;
+    expect(g.upgradeGenerator(gen)).toBe(true);
+    expect(g.state.coins).toBe(0);
+    expect(g.generatorLevel(gen)).toBe(2);
+    const r = g.tapGenerator(gen, 0);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(g.state.board[r.index]).toMatchObject({ level: 3 });
+    g.state.level = 99;
+    g.state.coins = 99999;
+    expect(g.upgradeGenerator(gen)).toBe(true);
+    expect(g.nextGeneratorUpgrade(gen)).toBeNull();
+    expect(g.upgradeGenerator(gen)).toBe(false);
+  });
+
+  it('a sequência cresce em dias seguidos e zera se pular um dia', () => {
+    const g = new Game(undefined, fixo, 0);
+    const completar = (t: number) => {
+      g.dailyTasks(t);
+      g.state.diarias.resgatadas = ['pedidos', 'juncoes', 'geradores'];
+      const antes = g.state.coins;
+      expect(g.claimDayBonus(t)).toBe(true);
+      return g.state.coins - antes;
+    };
+    const dia = (d: number) => new Date(2026, 0, d, 10).getTime();
+    expect(completar(dia(1))).toBe(60 + 10);
+    expect(g.dailyStreak(dia(1))).toBe(1);
+    expect(completar(dia(2))).toBe(60 + 20);
+    expect(g.dailyStreak(dia(3))).toBe(2); // ainda vale no dia seguinte
+    expect(g.dailyStreak(dia(4))).toBe(0); // pulou o dia 3
+    expect(completar(dia(4))).toBe(60 + 10);
+  });
+});
