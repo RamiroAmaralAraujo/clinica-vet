@@ -51,5 +51,6 @@ function migrate(data: any): SaveData | undefined {
   if (!data || typeof data.version !== 'number') return undefined;
   if (data.version > SAVE_VERSION) return undefined;
   const fresh = Game.newState();
+  // v1 -> v2: casas bloqueadas e itens embalados. Saves antigos seguem sem itens embalados.
   return { ...fresh, ...data, version: SAVE_VERSION };
 }

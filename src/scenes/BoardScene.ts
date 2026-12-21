@@ -1,49 +1,55 @@
 import * as Phaser from 'phaser';
 import { BALANCE } from '../data/balance';
-import { CHAINS, MAX_LEVEL, itemDef } from '../data/chains';
+import { CHAINS, MAX_LEVEL, itemDef, itemSprite } from '../data/chains';
 import { GENERATORS } from '../data/generators';
 import { PATIENTS } from '../data/patients';
 import { Game, type GameEvent } from '../core/Game';
 import { writeSave } from '../core/save';
 import type { Cell, Order } from '../core/types';
+import { FONT, hudPill, outlinedText, panel, preloadAssets } from '../ui/kit';
 
 export const W = 720;
 export const H = 1280;
 
-const CELL = 92;
-const BOARD_X = (W - CELL * BALANCE.boardCols) / 2;
-const BOARD_Y = 340;
-const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const CELL = 90;
+const GAP = 3;
+const BOARD_X = (W - (CELL * BALANCE.boardCols + GAP * (BALANCE.boardCols - 1))) / 2;
+const BOARD_Y = 330;
+const ITEM_SIZE = 80;
 
-/** Cor do quadrado do protótipo: mesma cor da cadeia, do mais claro (nível 1) ao mais escuro (nível 8). */
-function shade(color: number, level: number): number {
-  const hsv = Phaser.Display.Color.RGBToHSV(
-    (color >> 16) & 0xff,
-    (color >> 8) & 0xff,
-    color & 0xff,
-  ) as { h: number; s: number; v: number };
-  const t = (level - 1) / (MAX_LEVEL - 1);
-  const sat = 0.25 + t * 0.75;
-  const val = 1 - t * 0.55;
-  return Phaser.Display.Color.HSVToRGB(hsv.h, sat, val).color;
-}
+type CellView = Phaser.GameObjects.Container;
 
 export class BoardScene extends Phaser.Scene {
   private g!: Game;
-  private cellViews: (Phaser.GameObjects.Container | null)[] = [];
+  private cellViews: (CellView | null)[] = [];
+  private lockViews: (Phaser.GameObjects.Container | null)[] = [];
   private selected: number | null = null;
+  private selectTween?: Phaser.Tweens.Tween;
+  private drag: { from: number; startX: number; startY: number; moved: boolean } | null = null;
+  private busy = false; // trava toques durante animações curtas de entrega
+  private popupQueue: (() => void)[] = [];
+  private popupOpen = false;
+
+  private bg!: Phaser.GameObjects.Image;
   private hud!: {
     level: Phaser.GameObjects.Text;
-    xpBar: Phaser.GameObjects.Rectangle;
-    coins: Phaser.GameObjects.Text;
+    levelIcon: Phaser.GameObjects.Image;
+    xpBar: Phaser.GameObjects.Graphics;
     energy: Phaser.GameObjects.Text;
     energyTimer: Phaser.GameObjects.Text;
+    energyIcon: Phaser.GameObjects.Image;
+    coins: Phaser.GameObjects.Text;
+    coinIcon: Phaser.GameObjects.Image;
   };
   private ordersLayer!: Phaser.GameObjects.Container;
-  private infoText!: Phaser.GameObjects.Text;
-  private sellBtn!: Phaser.GameObjects.Container;
-  private sellLabel!: Phaser.GameObjects.Text;
-  private drag: { from: number; startX: number; startY: number; moved: boolean } | null = null;
+  private info!: {
+    icon: Phaser.GameObjects.Image;
+    title: Phaser.GameObjects.Text;
+    hint: Phaser.GameObjects.Text;
+    sell: Phaser.GameObjects.Container;
+    sellLabel: Phaser.GameObjects.Text;
+  };
+  private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
 
   constructor() {
     super('board');
@@ -53,15 +59,29 @@ export class BoardScene extends Phaser.Scene {
     this.g = data.game;
   }
 
+  preload() {
+    preloadAssets(this);
+  }
+
   create() {
-    this.cameras.main.setBackgroundColor('#fdf6ec');
     this.g.on((e) => this.onGameEvent(e));
     this.g.tickEnergy();
 
+    this.createBackground();
     this.createHud();
     this.ordersLayer = this.add.container(0, 0);
-    this.createBoardBackground();
-    this.createBottomBar();
+    this.createBoardPanel();
+    this.createInfoBar();
+    this.sparks = this.add.particles(0, 0, 'faisca', {
+      speed: { min: 140, max: 380 },
+      lifespan: { min: 350, max: 750 },
+      scale: { start: 0.55, end: 0 },
+      rotate: { min: 0, max: 180 },
+      alpha: { start: 1, end: 0 },
+      blendMode: Phaser.BlendModes.ADD,
+      emitting: false,
+    }).setDepth(60);
+
     this.renderAll();
 
     this.input.on('pointerdown', this.onDown, this);
@@ -69,7 +89,6 @@ export class BoardScene extends Phaser.Scene {
     this.input.on('pointerup', this.onUp, this);
     this.input.on('pointerupoutside', this.onUp, this);
 
-    // Atualiza a energia a cada segundo e salva a cada 5 s por segurança.
     this.time.addEvent({ delay: 1000, loop: true, callback: () => this.updateHud() });
     this.time.addEvent({ delay: 5000, loop: true, callback: () => this.save() });
     document.addEventListener('visibilitychange', () => {
@@ -85,99 +104,201 @@ export class BoardScene extends Phaser.Scene {
     writeSave(this.g.state);
   }
 
-  // ---------- HUD ----------
+  // =============================================================== fundo
+
+  private createBackground() {
+    const sky = this.add.graphics();
+    sky.fillGradientStyle(0xbfe9ff, 0xbfe9ff, 0xfde4ee, 0xfde4ee, 1);
+    sky.fillRect(0, 0, W, H);
+    this.bg = this.add.image(W / 2, 195, this.clinicTexture()).setDisplaySize(980, 980).setAlpha(0.95);
+    // véu claro para o fundo não brigar com os pedidos
+    const veil = this.add.graphics();
+    veil.fillGradientStyle(0xffffff, 0xffffff, 0xfde4ee, 0xfde4ee, 0.05, 0.05, 1, 1);
+    veil.fillRect(0, 210, W, 160);
+    // nuvenzinhas passando
+    for (let i = 0; i < 3; i++) {
+      const c = this.add.image(Phaser.Math.Between(0, W), 40 + i * 50, 'fumaca').setAlpha(0.7).setScale(1.4 - i * 0.3);
+      this.tweens.add({ targets: c, x: c.x + W + 200, duration: 40000 + i * 9000, repeat: -1, onRepeat: () => (c.x = -150) });
+    }
+  }
+
+  /** A fachada muda quando a clínica é reformada (capítulo 2 da história, nível 4). */
+  private clinicTexture() {
+    return this.g.state.level >= 4 ? 'cena-clinica-depois' : 'cena-clinica-antes';
+  }
+
+  // =============================================================== HUD
 
   private createHud() {
-    this.add.rectangle(0, 0, W, 90, 0xffffff).setOrigin(0).setStrokeStyle(2, 0xeadfce);
-    this.add.circle(52, 45, 30, 0x8b5cf6);
-    const level = this.add.text(52, 45, '1', { fontFamily: FONT, fontSize: '30px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
-    this.add.rectangle(92, 45, 160, 18, 0xe5e7eb).setOrigin(0, 0.5);
-    const xpBar = this.add.rectangle(92, 45, 160, 18, 0x8b5cf6).setOrigin(0, 0.5);
-    const coins = this.add.text(290, 45, '🪙 0', { fontFamily: FONT, fontSize: '30px', color: '#78350f' }).setOrigin(0, 0.5);
-    const energy = this.add.text(450, 45, '⚡ 100', { fontFamily: FONT, fontSize: '30px', color: '#1e3a8a' }).setOrigin(0, 0.5);
-    const energyTimer = this.add.text(450, 78, '', { fontFamily: FONT, fontSize: '16px', color: '#64748b' }).setOrigin(0, 0.5);
-    // Botão de menu (abre o menu em HTML).
-    const menu = this.add.text(680, 45, '⚙️', { fontSize: '34px' }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    const y = 52;
+    // nível: estrela com número + barra de XP
+    hudPill(this, 64, y, 150);
+    const xpBar = this.add.graphics();
+    const levelIcon = this.add.image(40, y, 'hud-estrela').setDisplaySize(78, 78);
+    const level = outlinedText(this, 40, y + 3, '1', 30);
+    // energia
+    hudPill(this, 248, y, 170);
+    const energyIcon = this.add.image(238, y, 'hud-energia').setDisplaySize(62, 62);
+    const energy = outlinedText(this, 320, y, '100', 28, '#5a3a1c', '#ffffff').setOrigin(0.5);
+    const energyTimer = this.add.text(320, y + 34, '', { fontFamily: FONT, fontSize: '16px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setStroke('#3b6fb0', 4);
+    // moedas
+    hudPill(this, 450, y, 170);
+    const coinIcon = this.add.image(440, y, 'hud-moeda').setDisplaySize(62, 62);
+    const coins = outlinedText(this, 522, y, '0', 28, '#5a3a1c', '#ffffff').setOrigin(0.5);
+    // menu
+    const menu = this.add.container(668, y);
+    const mg = this.add.graphics();
+    mg.fillStyle(0x2b8fd8, 1).fillRoundedRect(-28, -28, 56, 56, 16);
+    mg.fillStyle(0x5fb6f5, 1).fillRoundedRect(-28, -28, 56, 48, 16);
+    menu.add([mg, outlinedText(this, 0, -2, '≡', 34)]);
+    menu.setSize(56, 56).setInteractive({ useHandCursor: true });
     menu.on('pointerup', () => window.dispatchEvent(new CustomEvent('open-menu')));
-    this.hud = { level, xpBar, coins, energy, energyTimer };
+    this.hud = { level, levelIcon, xpBar, energy, energyTimer, energyIcon, coins, coinIcon };
   }
 
   private updateHud() {
     const s = this.g.state;
     this.g.tickEnergy();
     this.hud.level.setText(String(s.level));
-    const ratio = this.g.isMaxLevel() ? 1 : s.xp / this.g.xpToNext();
-    this.hud.xpBar.width = 160 * Math.min(1, ratio);
-    this.hud.coins.setText(`🪙 ${s.coins}`);
-    this.hud.energy.setText(`⚡ ${s.energy}`);
+    const ratio = this.g.isMaxLevel() ? 1 : Math.min(1, s.xp / this.g.xpToNext());
+    const b = this.hud.xpBar.clear();
+    b.fillStyle(0xe6d6f7, 1).fillRoundedRect(84, 42, 112, 20, 10);
+    if (ratio > 0) b.fillStyle(0xa35cf0, 1).fillRoundedRect(84, 42, Math.max(20, 112 * ratio), 20, 10);
+    b.fillStyle(0xffffff, 0.35).fillRoundedRect(88, 44, Math.max(12, 104 * ratio), 6, 3);
+    this.hud.coins.setText(String(s.coins));
+    this.hud.energy.setText(String(s.energy));
     const secs = this.g.secondsToNextEnergy();
-    this.hud.energyTimer.setText(secs > 0 ? `+1 em ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : 'cheia');
+    this.hud.energyTimer.setText(secs > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : '');
   }
 
-  // ---------- Pedidos ----------
+  private punch(target: Phaser.GameObjects.GameObject & { scale: number }) {
+    this.tweens.add({ targets: target, scale: target.scale * 1.25, duration: 90, yoyo: true, ease: 'Quad.Out' });
+  }
+
+  // =============================================================== pedidos
 
   private renderOrders() {
     this.ordersLayer.removeAll(true);
-    const cardW = 216;
+    const cardW = 226;
     const gap = (W - cardW * 3) / 4;
     this.g.state.orders.forEach((order, i) => {
-      const x = gap + i * (cardW + gap);
-      this.ordersLayer.add(this.makeOrderCard(order, x, 106, cardW, 220));
+      this.ordersLayer.add(this.makeOrderCard(order, gap + i * (cardW + gap), 100, cardW));
     });
   }
 
-  private makeOrderCard(order: Order, x: number, y: number, w: number, h: number) {
+  private makeOrderCard(order: Order, x: number, y: number, w: number) {
     const c = this.add.container(x, y);
+    c.setData('orderId', order.id);
     const ready = this.g.canComplete(order);
     const match = this.g.matchOrder(order);
-    const bg = this.add.rectangle(0, 0, w, h, 0xffffff).setOrigin(0).setStrokeStyle(3, ready ? 0x16a34a : 0xeadfce);
     const patient = PATIENTS.find((p) => p.id === order.patientId)!;
-    const face = this.add.text(16, 14, patient.emoji, { fontSize: '44px' });
-    const name = this.add.text(76, 20, order.petName, { fontFamily: FONT, fontSize: '22px', color: '#334155', fontStyle: 'bold' });
-    const species = this.add.text(76, 48, patient.species, { fontFamily: FONT, fontSize: '16px', color: '#94a3b8' });
-    c.add([bg, face, name, species]);
 
-    const size = 56;
-    const totalW = order.items.length * size + (order.items.length - 1) * 8;
+    // pet "em pé" atrás do balão, respirando
+    const pet = this.add.image(62, 150, patient.sprite).setOrigin(0.5, 1).setDisplaySize(132, 132);
+    this.tweens.add({ targets: pet, scaleY: pet.scaleY * 1.04, duration: 900 + (order.id % 3) * 120, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const name = outlinedText(this, 62, 160, order.petName, 18, '#ffffff', '#7a4a2a');
+
+    // balão do pedido
+    const bw = 104;
+    const bh = 128;
+    const bx = w - bw - 4;
+    const bubble = panel(this, bx, 14, bw, bh, ready ? 0xe9fbe5 : 0xffffff, ready ? 0x6cc96a : 0xe9c9b5, 18);
+    c.add([pet, name, bubble]);
+    const n = order.items.length;
+    const size = n === 1 ? 74 : n === 2 ? 52 : 44;
     order.items.forEach((it, k) => {
-      const ix = (w - totalW) / 2 + k * (size + 8);
-      const sq = this.add.rectangle(ix, 84, size, size, shade(CHAINS[it.chain].color, it.level)).setOrigin(0);
-      const lv = this.add.text(ix + size / 2, 84 + size / 2, String(it.level), { fontFamily: FONT, fontSize: '24px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
-      lv.setStroke('#00000055', 4);
-      c.add([sq, lv]);
+      const iy = n === 1 ? 60 : 14 + 10 + size / 2 + k * (size + 2) - (n === 3 ? 6 : 0);
+      const ix = bx + bw / 2 + (n === 3 && k === 2 ? 0 : 0);
+      const img = this.add.image(ix, iy + (n === 1 ? 0 : 0), itemSprite(it.chain, it.level)).setDisplaySize(size, size);
+      c.add(img);
       if (match[k] !== null) {
-        c.add(this.add.text(ix + size - 4, 84 + 4, '✔', { fontSize: '18px', color: '#16a34a' }).setOrigin(1, 0));
+        const ok = this.add.circle(ix + size / 2 - 4, iy + size / 2 - 8, 11, 0x2fa52b).setStrokeStyle(3, 0xffffff);
+        c.add([ok, outlinedText(this, ix + size / 2 - 4, iy + size / 2 - 8, '✓', 14, '#ffffff', '#1e7a1b')]);
       }
     });
-
+    // recompensa
     const reward = this.g.orderReward(order);
-    const btnColor = ready ? 0x16a34a : 0xcbd5e1;
-    const btn = this.add.rectangle(16, h - 62, w - 32, 48, btnColor).setOrigin(0);
-    const label = this.add.text(w / 2, h - 38, ready ? 'Atender' : `🪙${reward.coins}  ⭐${reward.xp}`, {
-      fontFamily: FONT, fontSize: '20px', color: ready ? '#fff' : '#475569', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    c.add([btn, label]);
+    const rp = panel(this, bx + 6, 14 + bh - 6, bw - 12, 30, 0xfff4e0, 0xe2b98a, 14);
+    const coin = this.add.image(bx + 26, 14 + bh + 9, 'hud-moeda').setDisplaySize(26, 26);
+    const rt = outlinedText(this, bx + 64, 14 + bh + 9, String(reward.coins), 18, '#6b3f22', '#ffffff');
+    c.add([rp, coin, rt]);
+
     if (ready) {
-      btn.setInteractive({ useHandCursor: true });
-      btn.on('pointerup', () => {
-        this.g.completeOrder(order.id);
-        this.selected = null;
-        this.renderAll();
-        this.save();
-      });
+      const btn = this.add.container(bx + bw - 16, 22);
+      const g = this.add.graphics();
+      g.fillStyle(0x1e7a1b, 1).fillCircle(0, 3, 22);
+      g.fillStyle(0x47c443, 1).fillCircle(0, 0, 22);
+      g.fillStyle(0xffffff, 0.35).fillEllipse(-5, -9, 22, 10);
+      btn.add([g, outlinedText(this, 0, 0, '✓', 24, '#ffffff', '#1e7a1b')]);
+      c.add(btn);
+      this.tweens.add({ targets: btn, scale: 1.15, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      const hit = this.add.rectangle(w / 2, 90, w, 190, 0, 0).setInteractive({ useHandCursor: true });
+      hit.on('pointerup', () => this.deliver(order, c));
+      c.addAt(hit, 0);
     }
     return c;
   }
 
-  // ---------- Tabuleiro ----------
+  /** Entrega: itens voam do tabuleiro até o pet, moedas voam até o contador. */
+  private deliver(order: Order, card: Phaser.GameObjects.Container) {
+    if (this.busy) return;
+    const match = this.g.matchOrder(order);
+    if (match.some((i) => i === null)) return;
+    this.busy = true;
+    const target = { x: card.x + 62, y: card.y + 90 };
+    match.forEach((idx, k) => {
+      const v = this.cellViews[idx!];
+      v?.setVisible(false);
+      const { x, y } = this.cellXY(idx!);
+      const it = order.items[k];
+      const fly = this.add.image(x, y, itemSprite(it.chain, it.level)).setDisplaySize(ITEM_SIZE, ITEM_SIZE).setDepth(50);
+      this.flyArc(fly, target.x, target.y, 520, () => {
+        fly.destroy();
+        this.sparks.explode(10, target.x, target.y);
+      }, k * 80);
+    });
+    this.time.delayedCall(560 + match.length * 80, () => {
+      const before = this.g.state.coins;
+      this.g.completeOrder(order.id);
+      const gained = this.g.state.coins - before;
+      this.coinShower(target.x, target.y, Math.min(8, 3 + Math.floor(gained / 10)));
+      this.floatText(target.x, target.y - 40, `+${gained}`, '#ffd23f');
+      this.selected = null;
+      this.busy = false;
+      this.renderAll();
+      this.save();
+    });
+  }
 
-  private createBoardBackground() {
+  private coinShower(x: number, y: number, n: number) {
+    const to = { x: this.hud.coinIcon.x, y: this.hud.coinIcon.y };
+    for (let i = 0; i < n; i++) {
+      const c = this.add.image(x, y, 'hud-moeda').setDisplaySize(40, 40).setDepth(70);
+      const ox = Phaser.Math.Between(-60, 60);
+      const oy = Phaser.Math.Between(-70, -20);
+      this.tweens.add({
+        targets: c, x: x + ox, y: y + oy, duration: 220, ease: 'Quad.Out', delay: i * 40,
+        onComplete: () => this.flyArc(c, to.x, to.y, 420, () => { c.destroy(); this.punch(this.hud.coinIcon); }),
+      });
+    }
+  }
+
+  // =============================================================== tabuleiro
+
+  private createBoardPanel() {
     const { boardCols: cols, boardRows: rows } = BALANCE;
-    this.add.rectangle(BOARD_X - 8, BOARD_Y - 8, cols * CELL + 16, rows * CELL + 16, 0xe7d9c3).setOrigin(0);
+    const bw = cols * CELL + (cols - 1) * GAP;
+    const bh = rows * CELL + (rows - 1) * GAP;
+    const g = this.add.graphics();
+    g.fillStyle(0xe58fb3, 1).fillRoundedRect(BOARD_X - 12, BOARD_Y - 10, bw + 24, bh + 26, 26);
+    g.fillStyle(0xf7bfd6, 1).fillRoundedRect(BOARD_X - 12, BOARD_Y - 12, bw + 24, bh + 22, 26);
     for (let r = 0; r < rows; r++) {
-      for (let col = 0; col < cols; col++) {
-        const light = (r + col) % 2 === 0;
-        this.add.rectangle(BOARD_X + col * CELL, BOARD_Y + r * CELL, CELL, CELL, light ? 0xf8efe1 : 0xf1e4cf).setOrigin(0);
+      for (let c = 0; c < cols; c++) {
+        const x = BOARD_X + c * (CELL + GAP);
+        const y = BOARD_Y + r * (CELL + GAP);
+        const light = (r + c) % 2 === 0;
+        g.fillStyle(light ? 0xfff7fb : 0xfdeaf2, 1).fillRoundedRect(x, y, CELL, CELL, 14);
+        g.fillStyle(0xffffff, 0.6).fillRoundedRect(x + 4, y + 3, CELL - 8, 8, 4);
       }
     }
   }
@@ -185,47 +306,78 @@ export class BoardScene extends Phaser.Scene {
   private cellXY(i: number) {
     const col = i % BALANCE.boardCols;
     const row = Math.floor(i / BALANCE.boardCols);
-    return { x: BOARD_X + col * CELL + CELL / 2, y: BOARD_Y + row * CELL + CELL / 2 };
+    return { x: BOARD_X + col * (CELL + GAP) + CELL / 2, y: BOARD_Y + row * (CELL + GAP) + CELL / 2 };
   }
 
   private indexAt(x: number, y: number): number | null {
-    const col = Math.floor((x - BOARD_X) / CELL);
-    const row = Math.floor((y - BOARD_Y) / CELL);
+    const col = Math.floor((x - BOARD_X) / (CELL + GAP));
+    const row = Math.floor((y - BOARD_Y) / (CELL + GAP));
     if (col < 0 || row < 0 || col >= BALANCE.boardCols || row >= BALANCE.boardRows) return null;
     return row * BALANCE.boardCols + col;
   }
 
-  private makeCellView(cell: Cell, i: number) {
+  private renderLocks() {
+    this.lockViews.forEach((v) => v?.destroy());
+    this.lockViews = this.g.state.board.map((_, i) => {
+      const lv = this.g.lockLevel(i);
+      if (!lv) return null;
+      const { x, y } = this.cellXY(i);
+      const c = this.add.container(x, y);
+      c.add(this.add.image(0, 0, 'tile-caixa').setDisplaySize(CELL + 2, CELL + 2));
+      const badge = this.add.graphics();
+      badge.fillStyle(0xb0783f, 0.9).fillRoundedRect(-22, -6, 44, 30, 12);
+      c.add([badge, outlinedText(this, 0, 9, String(lv), 22, '#ffffff', '#7a4a1f')]);
+      return c;
+    });
+  }
+
+  private makeCellView(cell: Cell, i: number): CellView | null {
     if (!cell) return null;
     const { x, y } = this.cellXY(i);
     const c = this.add.container(x, y);
-    const s = CELL - 10;
     if (cell.kind === 'generator') {
       const gen = GENERATORS.find((g) => g.id === cell.id)!;
-      const color = CHAINS[gen.chain].color;
-      const box = this.add.rectangle(0, 0, s, s, 0x334155).setStrokeStyle(6, color);
-      const t = this.add.text(0, -8, gen.short, { fontFamily: FONT, fontSize: '22px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
-      const e = this.add.text(0, 20, `⚡${gen.energyCost}`, { fontFamily: FONT, fontSize: '16px', color: '#fde68a' }).setOrigin(0.5);
-      c.add([box, t, e]);
+      const gimg = this.add.image(0, -2, gen.sprite).setDisplaySize(ITEM_SIZE + 4, ITEM_SIZE + 4);
+      c.add(gimg);
+      c.setData('main', gimg);
+      const b = this.add.graphics();
+      b.fillStyle(0x2b6fd8, 1).fillCircle(CELL / 2 - 16, CELL / 2 - 16, 14);
+      c.add([b, this.add.image(CELL / 2 - 16, CELL / 2 - 16, 'hud-energia').setDisplaySize(28, 28)]);
     } else {
-      const def = itemDef(cell.chain, cell.level);
-      const box = this.add.rectangle(0, 0, s, s, shade(CHAINS[cell.chain].color, cell.level));
-      if (cell.level === MAX_LEVEL) box.setStrokeStyle(4, 0xfacc15);
-      const lv = this.add.text(0, -12, String(cell.level), { fontFamily: FONT, fontSize: '32px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
-      lv.setStroke('#00000055', 5);
-      const nm = this.add.text(0, 24, def.short, { fontFamily: FONT, fontSize: '15px', color: '#fff' }).setOrigin(0.5);
-      nm.setStroke('#00000066', 3);
-      c.add([box, lv, nm]);
-    }
-    if (this.selected === i) {
-      c.add(this.add.rectangle(0, 0, CELL - 2, CELL - 2).setStrokeStyle(4, 0x0ea5e9));
+      if (cell.wrapped) c.add(this.add.image(0, 0, 'tile-embalagem').setDisplaySize(CELL - 2, CELL - 2).setAlpha(0.9));
+      const img = this.add.image(0, 0, itemSprite(cell.chain, cell.level)).setDisplaySize(ITEM_SIZE, ITEM_SIZE);
+      c.add(img);
+      c.setData('main', img);
+      if (cell.wrapped) {
+        img.setDisplaySize(ITEM_SIZE * 0.85, ITEM_SIZE * 0.85).setAlpha(0.8);
+        c.add(this.add.image(0, 0, 'tile-embalagem').setDisplaySize(CELL - 2, CELL - 2).setAlpha(0.3));
+      }
+      if (cell.level === MAX_LEVEL) {
+        const glow = this.add.image(0, 0, 'brilho').setDisplaySize(CELL * 1.2, CELL * 1.2).setTint(0xffe27a).setAlpha(0.6);
+        c.addAt(glow, 0);
+        this.tweens.add({ targets: glow, alpha: 0.25, duration: 900, yoyo: true, repeat: -1 });
+      }
     }
     return c;
   }
 
   private renderBoard() {
+    this.selectTween?.stop();
     this.cellViews.forEach((v) => v?.destroy());
     this.cellViews = this.g.state.board.map((cell, i) => this.makeCellView(cell, i));
+    this.renderLocks();
+    this.highlightSelected();
+  }
+
+  private highlightSelected() {
+    if (this.selected === null) return;
+    const v = this.cellViews[this.selected];
+    if (!v) return;
+    const ring = this.add.graphics();
+    ring.lineStyle(5, 0xffb02e, 1).strokeRoundedRect(-CELL / 2 + 2, -CELL / 2 + 2, CELL - 4, CELL - 4, 14);
+    v.addAt(ring, 0);
+    const img = v.getData('main') as Phaser.GameObjects.Image;
+    this.selectTween = this.tweens.add({ targets: img, y: -6, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
 
   private renderAll() {
@@ -235,30 +387,138 @@ export class BoardScene extends Phaser.Scene {
     this.updateInfo();
   }
 
-  private pop(i: number) {
-    const v = this.cellViews[i];
-    if (!v) return;
-    v.setScale(0.6);
-    this.tweens.add({ targets: v, scale: 1, duration: 180, ease: 'Back.Out' });
+  // =============================================================== efeitos
+
+  private flyArc(obj: Phaser.GameObjects.Components.Transform & Phaser.GameObjects.GameObject, tx: number, ty: number, ms: number, done: () => void, delay = 0) {
+    const sx = obj.x;
+    const sy = obj.y;
+    const cx = (sx + tx) / 2;
+    const cy = Math.min(sy, ty) - 120;
+    const t = { v: 0 };
+    this.tweens.add({
+      targets: t, v: 1, duration: ms, delay, ease: 'Sine.InOut',
+      onUpdate: () => {
+        const u = 1 - t.v;
+        obj.x = u * u * sx + 2 * u * t.v * cx + t.v * t.v * tx;
+        obj.y = u * u * sy + 2 * u * t.v * cy + t.v * t.v * ty;
+      },
+      onComplete: done,
+    });
   }
 
-  // ---------- Entrada (toque e arrastar) ----------
+  private mergeFx(i: number) {
+    const { x, y } = this.cellXY(i);
+    const flash = this.add.image(x, y, 'brilho').setDisplaySize(CELL * 2.2, CELL * 2.2).setDepth(55).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: flash, alpha: 0, scale: flash.scale * 1.4, duration: 420, onComplete: () => flash.destroy() });
+    const ring = this.add.circle(x, y, 20).setStrokeStyle(6, 0xfff3a0).setDepth(55);
+    this.tweens.add({ targets: ring, radius: 70, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
+    this.sparks.explode(14, x, y);
+    const v = this.cellViews[i];
+    if (v) {
+      v.setScale(1.45, 0.6);
+      this.tweens.add({ targets: v, scaleX: 1, scaleY: 1, duration: 420, ease: 'Elastic.Out', easeParams: [1.1, 0.5] });
+    }
+  }
+
+  private unwrapFx(i: number) {
+    const { x, y } = this.cellXY(i);
+    for (let k = 0; k < 6; k++) {
+      const shard = this.add.image(x, y, 'tile-embalagem').setDisplaySize(30, 30).setDepth(56).setAlpha(0.9);
+      const a = (k / 6) * Math.PI * 2;
+      this.tweens.add({ targets: shard, x: x + Math.cos(a) * 90, y: y + Math.sin(a) * 90 + 40, angle: 200, alpha: 0, duration: 520, ease: 'Quad.Out', onComplete: () => shard.destroy() });
+    }
+  }
+
+  private smokeFx(x: number, y: number) {
+    for (let k = 0; k < 5; k++) {
+      const s = this.add.image(x + Phaser.Math.Between(-30, 30), y + Phaser.Math.Between(-20, 20), 'fumaca').setScale(0.4).setDepth(56).setAlpha(0.9);
+      this.tweens.add({ targets: s, scale: 1.1, alpha: 0, y: s.y - 40, duration: 700, delay: k * 50, onComplete: () => s.destroy() });
+    }
+  }
+
+  private floatText(x: number, y: number, msg: string, color = '#ffffff') {
+    const t = outlinedText(this, x, y, msg, 34, color, '#6b3f22').setDepth(80);
+    this.tweens.add({ targets: t, y: y - 70, alpha: 0, duration: 900, ease: 'Quad.Out', onComplete: () => t.destroy() });
+  }
+
+  private toast(msg: string, ms = 1300) {
+    const c = this.add.container(W / 2, BOARD_Y + 380).setDepth(90);
+    const t = outlinedText(this, 0, 0, msg, 28, '#ffffff', '#6b3f22');
+    const g = this.add.graphics();
+    g.fillStyle(0x3a2516, 0.85).fillRoundedRect(-t.width / 2 - 24, -32, t.width + 48, 64, 30);
+    c.add([g, t]);
+    c.setScale(0.6);
+    this.tweens.add({ targets: c, scale: 1, duration: 220, ease: 'Back.Out' });
+    this.tweens.add({ targets: c, alpha: 0, y: c.y - 40, delay: ms, duration: 350, onComplete: () => c.destroy() });
+  }
+
+  // =============================================================== popups (novo item, nível)
+
+  private queuePopup(fn: () => void) {
+    this.popupQueue.push(fn);
+    if (!this.popupOpen) this.nextPopup();
+  }
+
+  private nextPopup() {
+    const fn = this.popupQueue.shift();
+    this.popupOpen = !!fn;
+    fn?.();
+  }
+
+  private showPopup(title: string, texture: string, subtitle: string, size = 260) {
+    const layer = this.add.container(0, 0).setDepth(200);
+    const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x1a0f2e, 0.72).setInteractive();
+    const rays = this.add.image(W / 2, 560, 'raios').setDisplaySize(900, 900).setAlpha(0.85);
+    const glow = this.add.image(W / 2, 560, 'brilho').setDisplaySize(520, 520).setTint(0xfff0a0);
+    const item = this.add.image(W / 2, 560, texture).setDisplaySize(size, size);
+    layer.add([dim, rays, glow, item]);
+    this.tweens.add({ targets: rays, angle: 360, duration: 12000, repeat: -1 });
+    item.setScale(0);
+    this.tweens.add({ targets: item, scale: (size / item.width), duration: 500, ease: 'Back.Out' });
+    this.tweens.add({ targets: item, y: 548, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 500 });
+    // título com letras pulando uma a uma
+    const letters = [...title];
+    const spacing = 34;
+    letters.forEach((ch, k) => {
+      const t = outlinedText(this, W / 2 + (k - (letters.length - 1) / 2) * spacing, 300, ch, 56, '#ffe14d', '#b5451b').setScale(0);
+      layer.add(t);
+      this.tweens.add({ targets: t, scale: 1, duration: 260, delay: 150 + k * 45, ease: 'Back.Out' });
+    });
+    const sub = outlinedText(this, W / 2, 800, subtitle, 30, '#ffffff', '#4a2a6a');
+    const tap = outlinedText(this, W / 2, 1050, 'Toque para continuar', 24, '#ffffff', '#4a2a6a').setAlpha(0);
+    layer.add([sub, tap]);
+    this.tweens.add({ targets: tap, alpha: 1, delay: 700, duration: 300 });
+    this.tweens.add({ targets: tap, alpha: 0.4, delay: 1000, duration: 700, yoyo: true, repeat: -1 });
+    this.time.delayedCall(250, () => this.sparks.explode(30, W / 2, 560));
+    this.time.delayedCall(500, () =>
+      dim.once('pointerup', () => {
+        this.tweens.add({ targets: layer, alpha: 0, duration: 200, onComplete: () => { layer.destroy(); this.nextPopup(); } });
+      }),
+    );
+  }
+
+  // =============================================================== entrada
 
   private onDown(p: Phaser.Input.Pointer) {
+    if (this.busy || this.popupOpen) return;
     const i = this.indexAt(p.x, p.y);
-    if (i === null || !this.g.state.board[i]) return;
+    if (i === null || this.g.isLocked(i)) {
+      if (i !== null) this.toast(`Libera no nível ${this.g.lockLevel(i)}`);
+      return;
+    }
+    if (!this.g.state.board[i]) return;
     this.drag = { from: i, startX: p.x, startY: p.y, moved: false };
   }
 
   private onMove(p: Phaser.Input.Pointer) {
     if (!this.drag || !p.isDown) return;
     const d = this.drag;
+    const cell = this.g.state.board[d.from];
+    if (cell?.kind === 'item' && cell.wrapped) return;
     if (!d.moved && Phaser.Math.Distance.Between(p.x, p.y, d.startX, d.startY) < 12) return;
+    if (!d.moved) this.selectTween?.stop();
     d.moved = true;
-    const v = this.cellViews[d.from];
-    if (v) {
-      v.setPosition(p.x, p.y - 20).setDepth(10).setScale(1.1);
-    }
+    this.cellViews[d.from]?.setPosition(p.x, p.y - 24).setDepth(40).setScale(1.15);
   }
 
   private onUp(p: Phaser.Input.Pointer) {
@@ -271,9 +531,19 @@ export class BoardScene extends Phaser.Scene {
     }
     const to = this.indexAt(p.x, p.y);
     const result = to === null ? 'invalid' : this.g.move(d.from, to);
-    if (result !== 'invalid') this.selected = to;
+    if (result === 'invalid') {
+      // volta para o lugar
+      const v = this.cellViews[d.from];
+      const home = this.cellXY(d.from);
+      if (v) this.tweens.add({ targets: v, x: home.x, y: home.y, scale: 1, duration: 180, ease: 'Quad.Out', onComplete: () => this.renderAll() });
+      return;
+    }
+    this.selected = to;
     this.renderAll();
-    if (result === 'merged' && to !== null) this.pop(to);
+    if (to !== null && (result === 'merged' || result === 'unwrapped')) {
+      if (result === 'unwrapped') this.unwrapFx(to);
+      this.mergeFx(to);
+    }
     this.save();
   }
 
@@ -281,14 +551,33 @@ export class BoardScene extends Phaser.Scene {
     const cell = this.g.state.board[i];
     if (cell?.kind === 'generator') {
       const r = this.g.tapGenerator(i);
+      const gv = this.cellViews[i];
+      if (gv) {
+        gv.setScale(1.2, 0.82);
+        this.tweens.add({ targets: gv, scaleX: 1, scaleY: 1, duration: 380, ease: 'Elastic.Out', easeParams: [1.2, 0.45] });
+      }
       if (r.ok) {
+        this.selected = i;
         this.renderAll();
-        this.pop(r.index);
+        // item sai do gerador num arco até a casa livre
+        const v = this.cellViews[r.index];
+        const from = this.cellXY(i);
+        const to = this.cellXY(r.index);
+        if (v) {
+          v.setPosition(from.x, from.y).setScale(0.3).setDepth(30);
+          this.tweens.add({ targets: v, scale: 1, duration: 380, ease: 'Back.Out' });
+          this.flyArc(v, to.x, to.y, 380, () => { v.setDepth(0); this.sparks.explode(5, to.x, to.y); });
+        }
+        this.punch(this.hud.energyIcon);
         this.save();
       } else {
         this.toast(r.reason === 'noEnergy' ? 'Sem energia! Espere recarregar.' : 'Tabuleiro cheio! Junte ou venda itens.');
       }
+      return;
+    }
+    if (cell?.kind === 'item' && cell.wrapped) {
       this.selected = i;
+      this.renderBoard();
       this.updateInfo();
       return;
     }
@@ -297,66 +586,91 @@ export class BoardScene extends Phaser.Scene {
     this.updateInfo();
   }
 
-  // ---------- Barra de baixo ----------
+  // =============================================================== barra de informações
 
-  private createBottomBar() {
-    const y = BOARD_Y + BALANCE.boardRows * CELL + 20;
-    this.infoText = this.add.text(24, y + 30, '', { fontFamily: FONT, fontSize: '22px', color: '#334155', wordWrap: { width: 470 } }).setOrigin(0, 0.5);
-    this.sellBtn = this.add.container(600, y + 30);
-    const bg = this.add.rectangle(0, 0, 200, 56, 0xf59e0b).setInteractive({ useHandCursor: true });
-    this.sellLabel = this.add.text(0, 0, 'Vender', { fontFamily: FONT, fontSize: '22px', color: '#fff', fontStyle: 'bold' }).setOrigin(0.5);
-    this.sellBtn.add([bg, this.sellLabel]);
-    bg.on('pointerup', () => {
+  private createInfoBar() {
+    const y = BOARD_Y + BALANCE.boardRows * (CELL + GAP) + 16;
+    panel(this, 16, y, W - 32, 96, 0xfffaf4, 0xe6c9b3, 24);
+    const icon = this.add.image(70, y + 48, 'hud-estrela').setDisplaySize(76, 76);
+    const title = outlinedText(this, 120, y + 30, '', 24, '#ffffff', '#2b8fd8').setOrigin(0, 0.5);
+    const hint = this.add.text(120, y + 66, '', { fontFamily: FONT, fontSize: '20px', color: '#7a5a3c', fontStyle: 'bold', wordWrap: { width: 380 } }).setOrigin(0, 0.5);
+    const sell = this.add.container(W - 110, y + 48);
+    const g = this.add.graphics();
+    g.fillStyle(0xc0392b, 1).fillRoundedRect(-80, -30, 160, 64, 20);
+    g.fillStyle(0xff6b5b, 1).fillRoundedRect(-80, -34, 160, 60, 20);
+    g.fillStyle(0xffffff, 0.3).fillRoundedRect(-70, -30, 140, 14, 7);
+    const sellLabel = outlinedText(this, 0, -4, 'Vender', 22, '#ffffff', '#8a1f14');
+    sell.add([g, sellLabel]);
+    sell.setSize(160, 64).setInteractive({ useHandCursor: true });
+    sell.on('pointerup', () => {
       if (this.selected === null) return;
-      const v = this.g.sell(this.selected);
+      const i = this.selected;
+      const { x, y: cy } = this.cellXY(i);
+      const v = this.g.sell(i);
       if (v > 0) {
-        this.toast(`+${v} 🪙`);
+        this.smokeFx(x, cy);
+        this.floatText(x, cy - 20, `+${v}`, '#ffd23f');
         this.selected = null;
         this.renderAll();
         this.save();
       }
     });
+    this.info = { icon, title, hint, sell, sellLabel };
   }
 
   private updateInfo() {
     const cell = this.selected === null ? null : this.g.state.board[this.selected];
-    let text = 'Toque num gerador para criar itens. Arraste dois iguais para juntar.';
+    let title = 'Clínica Vet';
+    let hint = 'Toque num gerador para criar itens.';
+    let tex = 'hud-estrela';
     let sellValue = 0;
     if (cell?.kind === 'generator') {
       const gen = GENERATORS.find((g) => g.id === cell.id)!;
-      text = `${gen.name}: toque para criar ${CHAINS[gen.chain].name.toLowerCase()} (⚡${gen.energyCost}).`;
+      title = gen.name;
+      hint = `Toque para criar ${CHAINS[gen.chain].name.toLowerCase()}.`;
+      tex = gen.sprite;
     } else if (cell?.kind === 'item') {
       const def = itemDef(cell.chain, cell.level);
-      const next = cell.level < MAX_LEVEL ? ` → junte 2 para ${itemDef(cell.chain, cell.level + 1).name}` : ' (nível máximo)';
-      text = `${def.name} (nv ${cell.level})${next}`;
-      sellValue = def.sellValue;
+      title = `${def.name} · Nv ${cell.level}`;
+      tex = itemSprite(cell.chain, cell.level);
+      if (cell.wrapped) hint = 'Embalado! Junte um igual em cima para liberar.';
+      else {
+        hint = cell.level < MAX_LEVEL ? `Junte 2 para criar: ${itemDef(cell.chain, cell.level + 1).name}.` : 'Nível máximo!';
+        sellValue = def.sellValue;
+      }
     }
-    this.infoText.setText(text);
-    this.sellBtn.setVisible(sellValue > 0);
-    this.sellLabel.setText(`Vender +${sellValue}🪙`);
+    this.info.title.setText(title);
+    this.info.hint.setText(hint);
+    this.info.icon.setTexture(tex).setDisplaySize(76, 76);
+    this.info.sell.setVisible(sellValue > 0);
+    this.info.sellLabel.setText(`Vender +${sellValue}`);
   }
 
-  // ---------- Eventos do jogo ----------
+  // =============================================================== eventos do jogo
 
   private onGameEvent(e: GameEvent) {
-    if (e.type === 'levelUp') {
-      this.time.delayedCall(250, () => {
-        this.toast(`Nível ${e.level}!`, 1600);
-        if (e.chapter && !this.g.state.seenChapters.includes(e.chapter)) {
-          this.g.state.seenChapters.push(e.chapter);
-          // A lore entra aqui depois: por enquanto só avisa que um capítulo começou.
-          this.time.delayedCall(1700, () => this.toast('Novo capítulo da história (em breve)', 1600));
+    if (e.type === 'discovered') {
+      if (e.level === 1) return; // itens básicos não abrem popup
+      const def = itemDef(e.chain, e.level);
+      this.time.delayedCall(450, () => this.queuePopup(() => this.showPopup('Novo item!', itemSprite(e.chain, e.level), `${def.name} · Nv ${e.level}`)));
+    } else if (e.type === 'levelUp') {
+      this.time.delayedCall(900, () =>
+        this.queuePopup(() => {
+          this.bg.setTexture(this.clinicTexture());
+          this.showPopup(`Nível ${e.level}!`, 'hud-estrela', e.chapter ? 'Novo capítulo da história em breve' : 'Novas recompensas liberadas', 220);
+        }),
+      );
+      if (e.chapter && !this.g.state.seenChapters.includes(e.chapter)) this.g.state.seenChapters.push(e.chapter);
+    } else if (e.type === 'generatorUnlocked') {
+      this.time.delayedCall(1200, () => this.queuePopup(() => this.showPopup('Novo gerador!', e.generator.sprite, e.generator.name)));
+    } else if (e.type === 'cellsUnlocked') {
+      this.time.delayedCall(1000, () => {
+        for (const i of e.cells) {
+          const { x, y } = this.cellXY(i);
+          this.smokeFx(x, y);
+          this.sparks.explode(8, x, y);
         }
       });
-    } else if (e.type === 'generatorUnlocked') {
-      this.time.delayedCall(600, () => this.toast(`Novo gerador: ${e.generator.name}`, 1800));
     }
-  }
-
-  private toast(msg: string, ms = 1200) {
-    const t = this.add.text(W / 2, BOARD_Y + 300, msg, {
-      fontFamily: FONT, fontSize: '30px', color: '#fff', backgroundColor: '#1e293bdd', padding: { x: 24, y: 14 },
-    }).setOrigin(0.5).setDepth(100);
-    this.tweens.add({ targets: t, y: t.y - 60, alpha: 0, delay: ms, duration: 400, onComplete: () => t.destroy() });
   }
 }

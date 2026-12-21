@@ -2,7 +2,7 @@ import type { ChainId } from '../data/chains';
 
 export type Cell =
   | null
-  | { kind: 'item'; chain: ChainId; level: number }
+  | { kind: 'item'; chain: ChainId; level: number; wrapped?: boolean }
   | { kind: 'generator'; id: string };
 
 export interface OrderItem {

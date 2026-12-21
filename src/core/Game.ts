@@ -1,5 +1,5 @@
 // Toda a regra do jogo, sem nada de desenho. A cena só chama estes métodos e redesenha.
-import { BALANCE } from '../data/balance';
+import { BALANCE, LOCKED_CELLS, START_WRAPPED } from '../data/balance';
 import { CHAINS, MAX_LEVEL, type ChainId } from '../data/chains';
 import { GENERATORS, type GeneratorDef } from '../data/generators';
 import { PATIENTS, PET_NAMES } from '../data/patients';
@@ -7,19 +7,20 @@ import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData } from './types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number; chapter?: string }
   | { type: 'generatorUnlocked'; generator: GeneratorDef }
   | { type: 'discovered'; chain: ChainId; level: number }
-  | { type: 'orderCompleted'; order: Order; coins: number; xp: number };
+  | { type: 'orderCompleted'; order: Order; coins: number; xp: number }
+  | { type: 'cellsUnlocked'; cells: number[] };
 
 export type TapResult =
   | { ok: true; index: number }
   | { ok: false; reason: 'noEnergy' | 'boardFull' | 'notGenerator' };
 
-export type MoveResult = 'moved' | 'merged' | 'swapped' | 'invalid';
+export type MoveResult = 'moved' | 'merged' | 'swapped' | 'unwrapped' | 'invalid';
 
 export class Game {
   state: SaveData;
@@ -29,15 +30,18 @@ export class Game {
   constructor(state?: SaveData, rng: Rng = defaultRng, now = Date.now()) {
     this.rng = rng;
     this.state = state ?? Game.newState(now);
+    this.relocateFromLocked();
     this.ensureGeneratorsPlaced();
     this.fillOrders();
   }
 
   static newState(now = Date.now()): SaveData {
     const cells = BALANCE.boardCols * BALANCE.boardRows;
+    const board = Array<Cell>(cells).fill(null);
+    for (const w of START_WRAPPED) board[w.index] = { kind: 'item', chain: w.chain, level: w.level, wrapped: true };
     return {
       version: SAVE_VERSION,
-      board: Array<Cell>(cells).fill(null),
+      board,
       energy: BALANCE.energyStart,
       energyUpdatedAt: now,
       coins: BALANCE.coinsStart,
@@ -86,9 +90,19 @@ export class Game {
 
   // ---------- Tabuleiro ----------
 
+  /** Nível que libera a casa, ou 0 se ela já está livre para este jogador. */
+  lockLevel(i: number): number {
+    const lv = LOCKED_CELLS[i] ?? 0;
+    return lv > this.state.level ? lv : 0;
+  }
+
+  isLocked(i: number): boolean {
+    return this.lockLevel(i) > 0;
+  }
+
   emptyCells(): number[] {
     const out: number[] = [];
-    this.state.board.forEach((c, i) => c === null && out.push(i));
+    this.state.board.forEach((c, i) => c === null && !this.isLocked(i) && out.push(i));
     return out;
   }
 
@@ -109,6 +123,18 @@ export class Game {
     return best;
   }
 
+  /** Saves antigos podem ter itens em casas que agora estão bloqueadas: move para a casa livre mais próxima. */
+  private relocateFromLocked() {
+    const b = this.state.board;
+    b.forEach((c, i) => {
+      if (c && this.isLocked(i)) {
+        b[i] = null;
+        const to = this.nearestEmpty(i);
+        if (to !== null) b[to] = c;
+      }
+    });
+  }
+
   private ensureGeneratorsPlaced() {
     for (const g of GENERATORS) {
       if (g.unlockLevel > this.state.level) continue;
@@ -118,7 +144,7 @@ export class Game {
       const lastRow = (BALANCE.boardRows - 1) * BALANCE.boardCols;
       let idx: number | null = null;
       for (let i = lastRow; i < this.state.board.length; i++) {
-        if (this.state.board[i] === null) {
+        if (this.state.board[i] === null && !this.isLocked(i)) {
           idx = i;
           break;
         }
@@ -160,11 +186,12 @@ export class Game {
 
   /** Arrastar de `from` para `to`. Dois itens iguais viram o próximo nível. */
   move(from: number, to: number): MoveResult {
-    if (from === to) return 'invalid';
+    if (from === to || this.isLocked(to) || this.isLocked(from)) return 'invalid';
     const b = this.state.board;
     const a = b[from];
     const c = b[to];
     if (!a) return 'invalid';
+    if (a.kind === 'item' && a.wrapped) return 'invalid'; // item embalado não sai do lugar
     if (c === null) {
       b[to] = a;
       b[from] = null;
@@ -177,11 +204,13 @@ export class Game {
       a.level === c.level &&
       a.level < MAX_LEVEL
     ) {
+      const unwrapped = !!c.wrapped;
       b[to] = { kind: 'item', chain: a.chain, level: a.level + 1 };
       b[from] = null;
       this.discover(a.chain, a.level + 1);
-      return 'merged';
+      return unwrapped ? 'unwrapped' : 'merged';
     }
+    if (c.kind === 'item' && c.wrapped) return 'invalid'; // não dá para trocar de lugar com item embalado
     b[to] = a;
     b[from] = c;
     return 'swapped';
@@ -190,7 +219,7 @@ export class Game {
   /** Vende um item por moedas. Geradores não podem ser vendidos. */
   sell(index: number): number {
     const cell = this.state.board[index];
-    if (cell?.kind !== 'item') return 0;
+    if (cell?.kind !== 'item' || cell.wrapped) return 0;
     const value = CHAINS[cell.chain].items[cell.level - 1].sellValue;
     this.state.board[index] = null;
     this.state.coins += value;
@@ -235,7 +264,7 @@ export class Game {
     const used = new Set<number>();
     return order.items.map((it) => {
       const idx = this.state.board.findIndex(
-        (c, i) => !used.has(i) && c?.kind === 'item' && c.chain === it.chain && c.level === it.level,
+        (c, i) => !used.has(i) && c?.kind === 'item' && !c.wrapped && c.chain === it.chain && c.level === it.level,
       );
       if (idx === -1) return null;
       used.add(idx);
@@ -283,6 +312,8 @@ export class Game {
     while (!this.isMaxLevel() && this.state.xp >= this.xpToNext()) {
       this.state.xp -= this.xpToNext();
       this.state.level++;
+      const opened = Object.entries(LOCKED_CELLS).filter(([, lv]) => lv === this.state.level).map(([i]) => Number(i));
+      if (opened.length) this.emit({ type: 'cellsUnlocked', cells: opened });
       const def = levelDef(this.state.level);
       if (def.reward?.coins) this.state.coins += def.reward.coins;
       if (def.reward?.energy) this.state.energy += def.reward.energy; // pode passar do máximo

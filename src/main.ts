@@ -12,7 +12,7 @@ new Phaser.Game({
   parent: 'game',
   width: W,
   height: H,
-  backgroundColor: '#fdf6ec',
+  transparent: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [],
   callbacks: {

@@ -68,6 +68,11 @@ export const CHAINS: Record<ChainId, ChainDef> = {
 
 export const MAX_LEVEL = 8;
 
+/** Chave da textura do item (arquivo public/assets/itens/<cadeia>-<nível>.png). */
+export function itemSprite(chain: ChainId, level: number): string {
+  return `${chain}-${level}`;
+}
+
 export function itemDef(chain: ChainId, level: number): ItemDef {
   return CHAINS[chain].items[level - 1];
 }

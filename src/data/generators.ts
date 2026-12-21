@@ -9,6 +9,7 @@ export interface GeneratorDef {
   // Chance de sair cada nível ao tocar (soma 1).
   drops: { level: number; chance: number }[];
   unlockLevel: number; // nível do jogador que libera o gerador
+  sprite: string;
 }
 
 export const GENERATORS: GeneratorDef[] = [
@@ -20,6 +21,7 @@ export const GENERATORS: GeneratorDef[] = [
     energyCost: 1,
     drops: [{ level: 1, chance: 0.85 }, { level: 2, chance: 0.15 }],
     unlockLevel: 1,
+    sprite: 'gerador-curativos',
   },
   {
     id: 'farmacia',
@@ -29,6 +31,7 @@ export const GENERATORS: GeneratorDef[] = [
     energyCost: 1,
     drops: [{ level: 1, chance: 0.85 }, { level: 2, chance: 0.15 }],
     unlockLevel: 2,
+    sprite: 'gerador-remedios',
   },
   {
     id: 'prateleira_petshop',
@@ -38,5 +41,6 @@ export const GENERATORS: GeneratorDef[] = [
     energyCost: 1,
     drops: [{ level: 1, chance: 0.85 }, { level: 2, chance: 0.15 }],
     unlockLevel: 3,
+    sprite: 'gerador-petshop',
   },
 ];

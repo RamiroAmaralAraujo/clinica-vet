@@ -1,7 +1,7 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: #fdf6ec;
+  background: linear-gradient(#bfe9ff 0%, #bfe9ff 30%, #fde4ee 30%, #fde4ee 100%);
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
