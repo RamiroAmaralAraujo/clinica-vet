@@ -68,6 +68,10 @@ export const botaoFesta = (scene: Phaser.Scene, x: number, y: number, icone: str
 export const botaoCartas = (scene: Phaser.Scene, x: number, y: number, aoTocar: () => void) =>
   botaoDeCanto(scene, x, y, { icone: 'carta', nome: 'Cartas', cor: 0xffe9c4, borda: 0xd08a34, traco: '#7a4a12' }, aoTocar);
 
+/** Bússola no canto: o guia que apresenta as telas do jogo. */
+export const botaoGuia = (scene: Phaser.Scene, x: number, y: number, aoTocar: () => void) =>
+  botaoDeCanto(scene, x, y, { icone: 'guia', nome: 'Guia', cor: 0xfff1d6, borda: 0x2a9fb6, traco: '#155a6a' }, aoTocar);
+
 /** Rosto da doutora com o nível: abre a carteirinha. */
 export function retratoDaDoutora(scene: Phaser.Scene, x: number, y: number, nivel: number, aoTocar: () => void) {
   const c = scene.add.container(x, y);

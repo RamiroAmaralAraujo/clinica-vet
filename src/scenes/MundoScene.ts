@@ -5,6 +5,7 @@ import * as Phaser from 'phaser';
 import type { Game } from '../core/Game';
 import { gradeDaTela, profundidadeDeQuemAnda, telaDaGrade, type Ponto } from '../core/construcao';
 import { afastarIcones, camadasVisiveis, choveAgora, cidadeDaHistoria, figurantes, luzDaHora, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
+import { etapaAtual, guiaPronto } from '../core/guia';
 import { writeSave } from '../core/save';
 import { COLUNAS } from '../data/construcao';
 import { ARTE_OBJETOS, CHAO } from '../data/construcaoArte';
@@ -15,7 +16,7 @@ import { PECAS_DA_HISTORIA, type PecaDaHistoria } from '../data/historiaCidade';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
-import { alertaVermelho, balaoDoMapa, botaoDiversao, botaoCartas, botaoFesta, botaoPremios, retratoDaDoutora } from '../ui/botoes';
+import { alertaVermelho, balaoDoMapa, botaoDiversao, botaoCartas, botaoFesta, botaoGuia, botaoPremios, retratoDaDoutora } from '../ui/botoes';
 import { COR, TXT } from '../ui/paleta';
 import { diaDe } from '../core/dia';
 import { som } from '../ui/som';
@@ -98,11 +99,12 @@ export class MundoScene extends Phaser.Scene {
   private andando = false;
   private indo = false; // a caminho de um minigame, do toque no ícone até a tela trocar
   private balaoAberto = false;
+  private guia?: Phaser.GameObjects.Container;
   private conversa?: Phaser.GameObjects.Container;
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
   private mascote?: Phaser.GameObjects.Sprite;
-  private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container; diversao?: Phaser.GameObjects.Container; festa?: Phaser.GameObjects.Container; cartas?: Phaser.GameObjects.Container; ajudantes?: Phaser.GameObjects.Container };
+  private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container; diversao?: Phaser.GameObjects.Container; festa?: Phaser.GameObjects.Container; cartas?: Phaser.GameObjects.Container; ajudantes?: Phaser.GameObjects.Container; guia?: Phaser.GameObjects.Container };
 
   constructor() {
     super('mundo');
@@ -250,6 +252,9 @@ export class MundoScene extends Phaser.Scene {
     this.carteira.festa?.setVisible(this.g.festas.temPremio());
     this.carteira.ajudantes?.setVisible(this.g.ajudantes.algumPode());
     this.carteira.cartas?.setVisible(this.g.cartas.fechadas() > 0);
+    this.carteira.guia?.setVisible(guiaPronto(this.g));
+    // o último presente foi pego: a bússola sai do canto
+    if (this.guia?.active && etapaAtual(this.g) < 0) this.guia.setVisible(false);
     this.carteira.diversao?.setVisible(this.g.diversao.pendentes().length > 0);
   }
 
@@ -1053,7 +1058,18 @@ export class MundoScene extends Phaser.Scene {
       fixo(b.botao);
       cartas = b.alerta;
     }
-    this.carteira = { moedas, patinhas, alerta, diversao, festa, cartas, ajudantes };
+    let guia: Phaser.GameObjects.Container | undefined;
+    if (etapaAtual(this.g) >= 0) {
+      const b = botaoGuia(this, 64, 222 + 128 * (Number(!!f) + Number(!!cartas)), () => {
+        if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
+        som('toque');
+        this.arrasto = null;
+        abrirDiversao(this, 'guia');
+      });
+      this.guia = fixo(b.botao) as Phaser.GameObjects.Container;
+      guia = b.alerta;
+    }
+    this.carteira = { moedas, patinhas, alerta, diversao, festa, cartas, ajudantes, guia };
     this.atualizarHud();
     const cap = this.g.chapter();
     const rotulo = this.g.semana()?.def.nome ?? `Capítulo ${cap}: ${CAPITULOS[cap - 1].titulo}`;

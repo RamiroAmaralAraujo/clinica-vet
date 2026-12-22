@@ -7,6 +7,7 @@ import { carteirinha } from '../core/carreira';
 import type { Dica, PainelDiversao } from '../core/Diversao';
 import type { Game } from '../core/Game';
 import type { Plantao } from '../core/plantao';
+import { etapaAberta, etapaAtual, etapaCheia, passoFeito, passoPego, pegarEtapaDoGuia, pegarPasso } from '../core/guia';
 import { guardarProntuario, prontuarios, type Prontuario } from '../core/prontuarios';
 import { writeSave } from '../core/save';
 import type { OrderItem } from '../core/types';
@@ -18,6 +19,7 @@ import {
 import { AJUDANTES, PRECO_AJUDANTE } from '../data/ajudantes';
 import { CARTAS, type CartaDef } from '../data/cartas';
 import { FESTA } from '../data/festas';
+import { GUIA_DA_CLINICA, type PassoDoGuia } from '../data/guia';
 import { CENAS, PERSONAGENS, type CenaDef } from '../data/historia';
 import { PATIENTS } from '../data/patients';
 import type { Premio } from '../data/premios';
@@ -25,7 +27,7 @@ import { NOTAS, PATINHAS_DO_PRONTUARIO } from '../data/prontuarios';
 import { boasVindas } from '../ui/boasVindas';
 import { tocarCena } from '../ui/dialogo';
 import { confettiFx, floatText } from '../ui/fx';
-import { closeButton, FONT, goTo, hudPill, mostrarMoedas, outlinedText, plainText, popupFrame, ribbon, type Popup } from '../ui/kit';
+import { button, closeButton, FONT, goTo, hudPill, mostrarMoedas, outlinedText, plainText, popupFrame, ribbon, type Popup } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
 import { encaixada, fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
 import { barra, botao, caixa, prazo, visto } from '../ui/quadros';
@@ -226,7 +228,7 @@ export class DiversaoScene extends Phaser.Scene {
         return n === 1 ? '1 paciente' : `${n} pacientes`;
       }
       case 'foto': return 'Sorria!';
-      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': return ''; // têm o próprio botão na cidade
+      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': return ''; // têm o próprio botão na cidade
     }
   }
 
@@ -254,6 +256,7 @@ export class DiversaoScene extends Phaser.Scene {
       plantao: () => this.telaPlantao(),
       ajudantes: () => this.telaAjudantes(),
       prontuarios: () => this.telaProntuarios(),
+      guia: () => this.telaGuia(),
     };
     telas[id]();
   }
@@ -1296,6 +1299,65 @@ export class DiversaoScene extends Phaser.Scene {
       if (!meu) b.add(this.add.image(-56, -2, 'hud-moeda').setDisplaySize(40, 40));
       return card.add(b);
     });
+  }
+
+  // --------------------------------------------------------------- guia da clínica
+
+  private telaGuia() {
+    const atual = etapaAtual(this.g);
+    if (atual < 0) return this.sair();
+    const e = GUIA_DA_CLINICA[atual];
+    const aberta = etapaAberta(this.g, atual);
+    const p = this.quadro('Guia da clínica', 980);
+    const { card } = p;
+    card.add([caixa(this, 0, -336, 610, 124, 0xe7fbff, COR.ciano, 28), encaixada(this, -236, -338, `${PERSONAGENS[e.quem].sprite}-rosto`, 112)]);
+    const linha = (y: number, t: string, tam: number, cor: string) => {
+      const o = this.add.text(-164, y, t, { fontFamily: FONT, fontSize: `${tam}px`, color: cor, fontStyle: 'bold' }).setOrigin(0, 0.5);
+      card.add(o.setScale(Math.min(1, 450 / o.width)));
+    };
+    linha(-360, `${atual + 1}. ${e.nome}`, 28, TXT.roxoEscuro);
+    linha(-318, aberta ? e.fala : `Esta parte começa no capítulo ${e.desdeCapitulo}.`, 21, TXT.texto);
+    e.passos.forEach((x, k) => {
+      const y = -196 + k * 130;
+      const pego = passoPego(this.g, x.id);
+      const feito = aberta && passoFeito(this.g, x.id);
+      card.add([caixa(this, 0, y, 610, 116, pego ? 0xe9f9df : feito ? 0xfff1b8 : 0xf3e7fe, pego ? 0x8fce6b : feito ? 0xffb020 : 0xcdb8e6, 24), encaixada(this, -248, y, x.icone, 80)]);
+      card.add(this.add.text(-192, y - 24, x.texto, { fontFamily: FONT, fontSize: '23px', color: TXT.roxoEscuro, fontStyle: 'bold', wordWrap: { width: 320 } }).setOrigin(0, 0.5));
+      if (pego) return card.add(visto(this, 226, y, 26));
+      const [tex, txt] = partesDoPremio(x.premio)[0];
+      card.add([encaixada(this, -174, y + 31, tex, 38), outlinedText(this, -148, y + 31, txt, 23, '#7a4a12', '#ffffff').setOrigin(0, 0.5)]);
+      if (feito) {
+        return card.add(botao(this, 220, y, 144, 70, 'Pegar', true, () => {
+          const r = pegarPasso(this.g, x.id);
+          if (r) this.ganhou(r, p, () => this.telaGuia());
+        }, 27));
+      }
+      if (aberta) card.add(button(this, 220, y, 144, 70, 'Ir', COR.roxo, COR.roxoBorda, () => this.irDoGuia(x.id), 27));
+      return card;
+    });
+    if (etapaCheia(this.g, atual)) {
+      card.add(botao(this, 0, 386, 460, 92, 'Pegar o presente da etapa', true, () => {
+        const r = pegarEtapaDoGuia(this.g, atual);
+        if (!r) return;
+        writeSave(this.g.state);
+        this.atualizar();
+        mostrarGanho(this, r, 'Etapa completa!', () => {
+          p.layer.destroy();
+          this.telaGuia();
+        });
+      }, 30));
+      return;
+    }
+    card.add([plainText(this, -190, 386, 'Os quatro juntos rendem:', 22, TXT.roxoEscuro, 200), fileiraDePremio(this, 90, 382, e.premio, 62, 112)]);
+  }
+
+  /** Leva direto à tela que o passo apresenta. */
+  private irDoGuia(id: PassoDoGuia) {
+    const aqui: Partial<Record<PassoDoGuia, PainelDiversao>> = { carta: 'cartas', memoria: 'memoria', canteiro: 'cavar', receita: 'receita', plantao: 'plantao', ajudante: 'ajudantes', van: 'van', prontuario: 'prontuarios' };
+    const painel = aqui[id];
+    if (painel) this.scene.restart({ de: this.de, painel });
+    else if (id === 'fases') this.irPara('combina');
+    else this.scene.start('premios', { de: this.de, painel: id === 'figurinha' ? 'album' : id });
   }
 
   // --------------------------------------------------------------- prontuários dos pacientes especiais

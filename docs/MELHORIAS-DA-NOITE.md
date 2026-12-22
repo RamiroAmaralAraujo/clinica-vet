@@ -32,3 +32,4 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Conversa na calçada | Tocar em quem passa na rua faz a pessoa falar. O assunto muda com o capítulo da história | No ar |
 | Casos com fisioterapia | Os casos difíceis dos capítulos 5 a 10 agora também pedem itens da Fisioterapia | No ar |
 | Sem energia? Jogue | A tela de energia mostra quantos ingressos você tem e leva direto para a Diversão | No ar |
+| Guia da clínica | Botão de bússola na cidade com 12 convites em três etapas (Dona Lurdes, Téo e Bia). Cada tela nova experimentada rende um presente, e o botão "Ir" leva direto para ela. Some quando termina | No ar |
