@@ -228,6 +228,20 @@ def vaso_alto():
     return juntar('VasoAlto', p)
 
 
+# ======================= HORA DA RAÇÃO =======================
+
+def saco_racao():
+    """Saco de ração aberto, com a pata na frente."""
+    m, c = mat('Saco', '#a673d6', rug=0.45, brilho=0.3), mat('Faixa', '#ffd23f', rug=0.45)
+    b, g = mat('Rotulo', '#fff3e6', rug=0.5), mat('Grao', '#b8743a', rug=0.7)
+    p = [caixa('Corpo', (0, 0, -0.1), (2.0, 0.95, 2.7), m, bevel=0.26, segs=6), caixa('Faixa', (0, 0, -1.0), (2.03, 0.98, 0.34), c, bevel=0.12),
+         caixa('Boca', (0, 0, 1.34), (1.86, 0.74, 0.3), mat('Dentro', '#5b3787', rug=0.8), bevel=0.1), caixa('Aba', (0, -0.42, 1.38), (1.98, 0.12, 0.5), m, rot=(R(16), 0, 0), bevel=0.05),
+         cilindro('Rotulo', (0, -0.49, 0.05), 0.68, 0.06, b, rot=(R(90), 0, 0), bevel=0.02), esfera('Almofada', (0, -0.54, -0.12), 0.3, (1.1, 0.25, 0.9), mat('Pata', '#8743cf', rug=0.4))]
+    p += [esfera('Dedo', (x, -0.54, z), 0.125, (1, 0.35, 1.2), mat('Pata', '#8743cf', rug=0.4)) for x, z in [(-0.35, 0.2), (-0.12, 0.38), (0.12, 0.38), (0.35, 0.2)]]
+    p += [esfera('Grao', (-0.7 + k * 0.28, 0.05 * (-1) ** k, 1.5), 0.19, material=g) for k in range(6)]
+    return juntar('SacoRacao', p)
+
+
 _FRENTE = {'giro': 0, 'elevacao': 8}
 MINIGAMES = {
     'banho': [
@@ -247,6 +261,7 @@ MINIGAMES = {
         ('engoliu-anel', anel, _FRENTE), ('engoliu-dado', dado, {'giro': -28, 'elevacao': 24}), ('engoliu-sino', sino, _FRENTE),
         ('engoliu-botao', botao, {**_FRENTE, 'elevacao': 0}), ('engoliu-carrinho', carrinho, _FRENTE),
     ],
+    'racao': [('saco-racao', saco_racao, {'giro': 0, 'elevacao': 6})],
     'sala': [('poltrona', poltrona, {'giro': 0, 'elevacao': 22}), ('vaso-alto', vaso_alto, {'giro': 0, 'elevacao': 14})],
 }
 

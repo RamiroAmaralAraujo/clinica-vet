@@ -14,7 +14,7 @@ from otimizar_contorno import contornar
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 ORIGEM = os.path.join(RAIZ, 'arte', 'renders', 'minigames')
 DESTINO = os.path.join(RAIZ, 'public', 'assets', 'minigames')
-GRANDES = {'banheira': 1000, 'bola-fisio': 640}
+GRANDES = {'banheira': 1000, 'bola-fisio': 640, 'saco-racao': 420}
 SEM_CONTORNO = {'banheira', 'bola-fisio'}
 PREVIAS = os.path.join(RAIZ, 'arte', 'meshy', 'previas', 'corrida')  # de arte/meshy/corrida.py
 PACIENTES = ['cachorro', 'coelho', 'gato', 'hamster', 'salsicha', 'yorkshire']
@@ -105,6 +105,16 @@ def icone_do_ache():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'ache.webp'), quality=90, method=6)
 
 
+def icone_da_racao():
+    q = Image.new('RGBA', (560, 560))
+    a = Image.open(os.path.join(ORIGEM, 'saco-racao.png')).convert('RGBA')
+    a = a.crop(a.getbbox()).resize((330, 520), Image.LANCZOS)
+    q.alpha_composite(a, (200, 10))
+    h = Image.open(os.path.join(DESTINO, 'paciente-hamster.webp')).convert('RGBA').resize((240, 350), Image.LANCZOS)
+    q.alpha_composite(h, (20, 190))
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'racao.webp'), quality=90, method=6)
+
+
 def main():
     so = set(sys.argv[1:])
     os.makedirs(DESTINO, exist_ok=True)
@@ -145,6 +155,8 @@ def main():
         icone_da_sala()
     if not so or 'ache' in so:
         icone_do_ache()
+    if not so or 'racao' in so:
+        icone_da_racao()
     print('ok')
 
 
