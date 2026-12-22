@@ -163,11 +163,15 @@ def praca_centro():
     return 0.0, (py0 + py1) / 2
 
 
-def chao_lote(verde):
-    """Grama do terreno da clínica, por cima do chão da cidade (seca antes da reforma do jardim)."""
+def chao_lote(verde, vazio=False):
+    """Grama do terreno da clínica, por cima do chão da cidade (seca antes da reforma do jardim).
+
+    `vazio`: só a grama, sem as lajes e sem a terra batida (o terreno do modo construção)."""
     grama = mat('Grama' if verde else 'GramaSeca', '#52c24c' if verde else '#a9b06a', rug=0.85, brilho=0.0)
     _ruido(grama, '#7ed359' if verde else '#c2b77a', 0.3, 0.55)
     p = [caixa('Lote', ((LX0 + LX1) / 2, (LY0 + LY1) / 2, 0.02), (LX1 - LX0, LY1 - LY0, 0.08), grama, bevel=0.04)]
+    if vazio:
+        return p
     for k in range(8):
         for s in (-1, 1):
             p.append(cilindro(f'Laje{k}{s}', (s * 8.9, -0.8 + k * 1.2, 0.09), 0.42, 0.06, mat('Laje', '#f6ecdf', rug=0.8), bevel=0.02, verts=20))

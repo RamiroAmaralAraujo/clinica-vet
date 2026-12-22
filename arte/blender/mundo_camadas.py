@@ -1,5 +1,7 @@
 """Camadas do mini mundo para o jogo: cada objeto renderizado sozinho, no mesmo enquadramento do mapa.
 
+A clínica, o terreno vazio e tudo que o jogador compra ficam em construcao_sprites.py.
+
 O chão sai inteiro (seco e verde). Cada objeto sai recortado, com a própria sombra (o chão vira
 "apanhador de sombra" invisível), e o jogo empilha tudo pela profundidade. Também projeta os pontos
 do caminho da Fabrine e dos ícones para coordenadas de tela.
@@ -23,7 +25,6 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
-import mundo  # noqa: E402
 import mundo_meshy as mm  # noqa: E402
 import cidade  # noqa: E402
 from lib import esfera, mat  # noqa: E402
@@ -43,12 +44,6 @@ AMOSTRAS = int(os.environ.get('CAMADAS_AMOSTRAS', '48'))
 
 def chao_cidade():
     cidade.chao()
-
-
-def chao_lote(verde):
-    def f():
-        cidade.chao_lote(verde)
-    return f
 
 
 def apanhador():
@@ -92,38 +87,13 @@ def fonte():
     cidade.fonte()
 
 
-def cerca(nova):
-    def f():
-        mundo.cerca('CercaFundo', mundo.X0 + 0.6, mundo.Y1 - 0.5, mundo.X1 - 0.6, mundo.Y1 - 0.5,
-                    cor='#ffffff' if nova else '#a89784', torta=not nova)
-    return f
-
-
 def camadas():
     """(nome, construtor, ponto no chão para a profundidade, é chão?)"""
     c = [('cidade-chao', chao_cidade, None, True),
-         ('chao-seco', chao_lote(False), None, True), ('chao-verde', chao_lote(True), None, True),
          ('entulho', entulho, (0, 9.0), False),
-         ('clinica-velha', objeto('clinica-abandonada', 0, 2.6, 9.6), (0, 1.2), False),
-         ('clinica-nova', objeto('clinica-reformada', 0, 1.8, 10.4, extra=mm.letreiro), (0, 1.2), False),
-         ('cerca-velha', cerca(False), (0, mundo.Y1 - 0.5), False), ('cerca-nova', cerca(True), (0, mundo.Y1 - 0.5), False),
-         ('casinha-velha', objeto('casinha-cachorro', -9.4, 13.6, 3.6, giro=-20, seco=True), (-9.4, 13.6), False),
-         ('casinha-nova', objeto('casinha-cachorro', -9.4, 13.6, 3.6, giro=-20), (-9.4, 13.6), False),
-         ('parquinho', objeto('parquinho-pet', -5.4, 12.8, 7.4), (-5.4, 11.0), False),
-         ('piscina', objeto('piscina-hidroterapia', 5.8, 13.0, 7.2), (5.8, 11.4), False),
-         ('banco', objeto('banco-praca', -7.6, -0.9, 2.6), (-7.6, -0.9), False),
          ('van', objeto('van-clinica', 7.4, cidade.VAGA_Y, 4.8), (7.4, cidade.VAGA_Y), False)]
     for i, x in enumerate((-10.6, -6.4, 6.4, 10.6)):
         c.append((f'poste-{i}', objeto('poste-luz', x, -2.95, 4.2, eixo='altura'), (x, -2.95), False))
-    rnd = random.Random(4)
-    for i, (x, y, h, m) in enumerate(mm.ARVORES):
-        g = rnd.uniform(0, 360)
-        c.append((f'arv-{i}-seca', objeto(m, x, y, h, eixo='altura', giro=g, seco=True), (x, y), False))
-        c.append((f'arv-{i}-verde', objeto(m, x, y, h, eixo='altura', giro=g), (x, y), False))
-    for i, (x, y) in enumerate(mm.ARBUSTOS):
-        g = rnd.uniform(0, 360)
-        c.append((f'arb-{i}-seco', objeto('arbusto-flores', x, y, 1.3, giro=g, seco=True), (x, y), False))
-        c.append((f'arb-{i}-flor', objeto('arbusto-flores', x, y, 1.7, giro=g), (x, y), False))
     # a cidade em volta
     for nome, modelo, x, y, giro, esp in cidade.PERTO:
         c.append((f'cidade-{nome}', predio(modelo, x, y, giro, esp), (x, y), False))

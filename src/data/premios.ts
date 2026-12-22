@@ -126,12 +126,12 @@ export const ALBUM: ColecaoDef[] = [
     nome: 'A clínica',
     premio: { moedas: 200, bau: 1 },
     figurinhas: [
-      f('banco', 'Banco da praça', 'mundo-banco'),
-      f('casinha', 'Casinha', 'mundo-casinha-nova'),
+      f('banco', 'Banco da praça', 'mundo-obj-banco-0'),
+      f('casinha', 'Casinha', 'mundo-obj-casinha-0'),
       f('van', 'Van da clínica', 'mundo-van'),
-      f('parquinho', 'Parquinho', 'mundo-parquinho', 2),
-      f('piscina', 'Piscina', 'mundo-piscina', 2),
-      f('fachada', 'Clínica nova', 'mundo-clinica-nova', 3),
+      f('parquinho', 'Parquinho', 'mundo-obj-parquinho-0', 2),
+      f('piscina', 'Piscina', 'mundo-obj-piscina-0', 2),
+      f('fachada', 'Clínica nova', 'mundo-obj-clinica-nova-0', 3),
     ],
   },
   {

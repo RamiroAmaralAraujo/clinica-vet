@@ -1,5 +1,6 @@
 import type { BauId } from '../data/baus';
 import type { ChainId } from '../data/chains';
+import type { Giro } from '../data/construcao';
 
 export type Cell =
   | null
@@ -55,7 +56,23 @@ export interface SaveData {
   turbo: boolean; // geradores no modo turbo (2 de energia, item um nível acima)
   proximoRelampago: number; // epoch ms a partir de quando pode surgir outro presente-relâmpago
   pedidosNaAbertura: number; // pedidos atendidos quando a clínica foi inaugurada (as cenas do capítulo 4 contam daí)
+  construcao: SaveConstrucao; // terreno da clínica: objetos na grade e guardados (src/core/construcao.ts)
   premios: SavePremios; // ciclo de recompensas (src/core/Premios.ts)
+}
+
+/** Objeto colocado no terreno: (x, y) é a casa da frente à esquerda da pegada. */
+export interface ObjetoPosto {
+  id: number;
+  tipo: string; // id em src/data/construcao.ts
+  x: number;
+  y: number;
+  giro: Giro;
+}
+
+export interface SaveConstrucao {
+  itens: ObjetoPosto[];
+  guardados: Record<string, number>; // comprados ou ganhos, fora do terreno
+  proximoId: number;
 }
 
 export interface ProgressoDiarias {

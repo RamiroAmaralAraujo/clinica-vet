@@ -281,13 +281,13 @@ export class BoardScene extends Phaser.Scene {
 
   /** A clínica do mini mundo: a velha até a última tarefa da reforma, depois a nova. */
   private clinicTexture() {
-    return this.g.state.reforma.length >= TAREFAS_REFORMA.length ? 'mundo-clinica-nova' : 'mundo-clinica-velha';
+    return this.g.state.reforma.length >= TAREFAS_REFORMA.length ? 'mundo-obj-clinica-nova-0' : 'mundo-obj-clinica-velha-0';
   }
 
   /** Imagem do painel da reforma: a próxima peça em silhueta (ou a clínica pronta, no fim). */
   private imagemDaReforma() {
     const t = this.g.nextRenovation();
-    return `mundo-${t ? IMAGEM_DA_TAREFA[t.id] : 'clinica-nova'}`;
+    return `mundo-${t ? IMAGEM_DA_TAREFA[t.id] : 'obj-clinica-nova-0'}`;
   }
 
   /** Ajusta a imagem para caber num quadrado de `lado` px sem distorcer. */
