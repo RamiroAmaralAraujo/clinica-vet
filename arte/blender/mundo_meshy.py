@@ -25,11 +25,16 @@ R = math.radians
 MAPA = os.path.join(lib.RAIZ, 'arte', 'meshy', 'mapa')
 
 
-def importar(nome, x, y, tamanho, eixo='largura', giro=0.0, z=0.0, rotulo=None):
-    """Importa um GLB da Meshy, gira em Z e escala para `tamanho` (maior lado no chão ou altura)."""
+def importar(nome, x, y, tamanho, eixo='largura', giro=0.0, z=0.0, rotulo=None, pasta=MAPA, espelhar=False):
+    """Importa um GLB da Meshy, gira em Z e escala para `tamanho` (maior lado no chão ou altura).
+
+    `espelhar` vira o modelo no eixo X (a mesma casa ao contrário, para a cidade não parecer repetida)."""
     antes = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(MAPA, nome + '.glb'))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(pasta, nome + '.glb'))
     novos = [o for o in bpy.data.objects if o not in antes]
+    for o in [o for o in novos if o.type == 'MESH' and o.name.startswith('Icosphere')]:
+        novos.remove(o)
+        bpy.data.objects.remove(o, do_unlink=True)
     raiz = bpy.data.objects.new(rotulo or nome, None)
     bpy.context.collection.objects.link(raiz)
     for o in novos:
@@ -44,9 +49,18 @@ def importar(nome, x, y, tamanho, eixo='largura', giro=0.0, z=0.0, rotulo=None):
     dim = mx - mn
     ref = dim.z if eixo == 'altura' else max(dim.x, dim.y)
     s = tamanho / ref
-    raiz.scale = (s, s, s)
+    if espelhar:  # espelha antes de girar: a casa fica ao contrário mas de frente para a câmera
+        raiz.rotation_euler = (0, 0, 0)
+        raiz.scale = (-s, s, s)
+        raiz.rotation_euler = (0, 0, R(giro))
+    else:
+        raiz.scale = (s, s, s)
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in malhas for c in o.bound_box]
+    mn = Vector([min(p[i] for p in pts) for i in range(3)])
+    mx = Vector([max(p[i] for p in pts) for i in range(3)])
     centro = (mn + mx) / 2
-    raiz.location = (x - centro.x * s, y - centro.y * s, z - mn.z * s)
+    raiz.location = (x - centro.x, y - centro.y, z - mn.z)
     for o in malhas:
         o['meshy'] = nome
     return raiz

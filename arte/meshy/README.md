@@ -88,3 +88,33 @@ Prévias: `previas/mapa/<nome>.png` (mesmo `render_iso.py`, elevação 30°, gir
 ### Fabrine sorridente (tentativa)
 
 Mandei o `fabrine-modelo.glb` para a Meshy e pedi uma nova textura (`texture_model`, `meshy-7`, 10 créditos) com o prompt: "Cute chibi cartoon veterinarian girl with a big happy smile: mouth smiling with corners turned up, cheerful friendly face, relaxed eyebrows...". Ela continuou séria, porque a boca está esculpida na forma do modelo e não só pintada, e o pijama saiu rosa em vez de vinho. Por isso não usei: a Fabrine continua a da rodada 1. Não salvei o resultado.
+
+## Rodada 3: a cidadezinha (400 créditos)
+
+Tudo pelo caminho que funcionou melhor: uma imagem com `text_to_image` (nano-banana-3, 4 créditos) e depois `image_to_3d`.
+Os GLB estão em `cidade/`, as imagens de referência em `cidade/imagens/` e os quadros em `previas/cidade/`.
+
+| Arquivo | O que é | Caminho | Créditos |
+| --- | --- | --- | --- |
+| `padaria.glb` | Padaria térrea creme, toldo listrado vermelho e branco, vitrine de pães, mesinha na calçada | imagem + smart topology + meshy-n1 | 4 + 20 |
+| `lojinha.glb` | Quitanda e floricultura verde-menta, toldo verde e branco, caixotes de frutas e baldes de flores | idem | 4 + 20 |
+| `predio.glb` | Prédio de 3 andares coral, varandas com plantas e roupa no varal, porta azul | idem | 4 + 20 |
+| `casa-azul.glb` | Sobrado azul-claro, telhado vermelho, porta amarela, cerquinha branca e jardim | idem | 4 + 20 |
+| `casa-amarela.glb` | Casinha amarela, telhado turquesa, janela redonda, jardim florido | idem | 4 + 20 |
+| `carro-vermelho.glb` | Hatch vermelho de teto branco | idem | 4 + 20 |
+| `carro-amarelo.glb` | Perua amarela e branca com caixas no bagageiro | idem | 4 + 20 |
+| `carro-turquesa.glb` | Sedã turquesa com faixa creme | idem | 4 + 20 |
+| `pessoa-1-andando.glb` | Vovó de coque e óculos, casaco lilás, saia verde-água | imagem em T + meshy-t2.5 (t-pose) + meshy-n1, checagem, rig, caminhada | 4 + 15 + 1 + 5 |
+| `pessoa-2-andando.glb` | Rapaz de cabelo cacheado, moletom amarelo, tênis vermelho | idem | 25 |
+| `pessoa-3-andando.glb` | Menina de maria-chiquinha, camiseta laranja, jardineira, mochilinha | idem | 25 |
+| `pessoa-4-andando.glb` | Moço ruivo de sardas, camisa polo verde, bermuda bege | idem | 25 |
+| `tutor-1-andando.glb` | Moça de rabo de cavalo loiro, top rosa, legging roxa (passeio 1) | idem | 25 |
+| `tutor-2-andando.glb` | Senhor de barba branca e boné azul (passeio 2) | idem | 25 |
+| `cao-andando.glb` | Poodle branco de coleira vermelha, com a animação Dog-Walk (1107) | imagem + smart topology + meshy-n1, checagem, rig quadrúpede, animação | 4 + 20 + 1 + 5 + 3 |
+| (descartado) | Filhote de golden retriever: a checagem do rig recusou (pernas grudadas no corpo) | imagem + smart topology | 4 + 20 + 1 |
+
+O segundo cão do passeio é o mesmo poodle tingido de caramelo no Blender (`cidade_sprites.py ... '#e0a460'`).
+A caminhada das pessoas é a "walking" que a Meshy entrega junto com o rig (sem custo).
+
+Montagem: `arte/blender/cidade.py` (ruas, calçadas, praça e onde fica cada casa), `arte/blender/mundo_camadas.py`
+(camadas do mapa em 2x) e `arte/blender/cidade_sprites.py` (pedestres, cães e carros nos dois sentidos da rua).
