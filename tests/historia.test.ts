@@ -5,6 +5,7 @@ import { BALANCE } from '../src/data/balance';
 import { CASOS, caso, ULTIMO_CAPITULO, casosDoCapitulo, metaDeAtendimentos } from '../src/data/casos';
 import { MAX_LEVEL } from '../src/data/chains';
 import { PATIENTS } from '../src/data/patients';
+import { metaDaSemana, SEMANAS } from '../src/data/semanas';
 import { PREMIO_DO_CAPITULO } from '../src/data/premios';
 import { pularParaCapitulo } from '../src/core/teste';
 import { CAPITULOS, CENAS, PERSONAGENS } from '../src/data/historia';
@@ -499,5 +500,52 @@ describe('prêmio de fim de capítulo', () => {
     terminar();
     expect(avisos.filter((a) => a === 'fim')).toHaveLength(1);
     expect(PREMIO_DO_CAPITULO).toHaveLength(10);
+  });
+});
+
+describe('semanas do bairro', () => {
+  const noFim = () => {
+    const g = new Game();
+    pularParaCapitulo(g, 10);
+    g.state.historia.casos = CASOS.map((c) => c.id);
+    g.state.orders = [];
+    g.fillOrders();
+    return g;
+  };
+  const entregar = (g: Game, chain: 'curativos' | 'remedios') => {
+    const o = g.state.orders[0];
+    g.state.board[0] = { kind: 'item', chain, level: 1 };
+    o.items = [{ chain, level: 1 }];
+    expect(g.completeOrder(o.id)).toBe(true);
+  };
+  it('só começam depois do final e o destaque vale 2', () => {
+    const cedo = new Game();
+    expect(cedo.semana()).toBeNull();
+    const g = noFim();
+    expect(g.semana()).toMatchObject({ numero: 1, done: 0, goal: metaDaSemana(0) });
+    entregar(g, 'curativos');
+    expect(g.semana()!.done).toBe(2);
+    entregar(g, 'remedios');
+    expect(g.semana()!.done).toBe(3);
+  });
+  it('cumprir a meta entrega o prêmio e troca o tema', () => {
+    const g = noFim();
+    g.state.historia.naSemana = metaDaSemana(0) - 1;
+    const avisos: string[] = [];
+    g.on((e) => e.type === 'weekFinished' && avisos.push(e.semana.nome));
+    const antes = g.state.coins;
+    entregar(g, 'curativos');
+    expect(avisos).toEqual([SEMANAS[0].nome]);
+    expect(g.state.coins).toBeGreaterThanOrEqual(antes + SEMANAS[0].premio.moedas!);
+    expect(g.semana()).toMatchObject({ numero: 2, done: 0, def: SEMANAS[1] });
+    g.state.historia.semanas = SEMANAS.length;
+    expect(g.semana()!.def).toBe(SEMANAS[0]);
+    expect(metaDaSemana(50)).toBe(metaDaSemana(10));
+  });
+  it('save da versão 13 ganha a contagem zerada', () => {
+    const antigo: any = JSON.parse(JSON.stringify({ ...noFim().state, version: 13 }));
+    delete antigo.historia.semanas;
+    delete antigo.historia.naSemana;
+    expect(migrate(antigo)!.historia).toMatchObject({ semanas: 0, naSemana: 0, capitulo: 10 });
   });
 });

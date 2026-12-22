@@ -311,7 +311,7 @@ describe('Save v8 e cenas novas', () => {
   it('cena sem cenário pronto espera, e cena extra de capítulo passado não volta', () => {
     const g = new Game(Game.newState(T0), zero, T0);
     g.markSceneSeen('cena_intro');
-    g.state.historia = { capitulo: 1, atendidos: 5, casos: ['c1_pingo'] };
+    g.state.historia = { capitulo: 1, atendidos: 5, casos: ['c1_pingo'], semanas: 0, naSemana: 0 };
     expect(g.pendingScene()?.id).toBe('cena_chuva');
     expect(g.pendingScene((c) => c.id !== 'cena_chuva')).toBeNull();
     g.state.historia.capitulo = 2;

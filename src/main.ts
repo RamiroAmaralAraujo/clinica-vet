@@ -68,6 +68,12 @@ ligarMusica(() => {
 // acesso para os testes automáticos de tela (não muda nada no jogo)
 (window as unknown as { clinicaVet: Phaser.Game }).clinicaVet = phaserGame;
 
+// economia de bateria: 30 quadros por segundo em vez de 60 ou mais
+function limitarQuadros() {
+  phaserGame.loop.setFPSLimit(ajustes.economia ? 30 : 0);
+}
+phaserGame.events.once('ready', limitarQuadros);
+
 // ---------- Menu (HTML por cima do jogo) ----------
 const menu = document.getElementById('menu')!;
 const saveBox = document.getElementById('save-code') as HTMLTextAreaElement;
@@ -81,7 +87,7 @@ window.addEventListener('open-menu', () => {
 });
 document.getElementById('menu-close')!.onclick = () => (menu.hidden = true);
 // som e vibração: valem na hora e ficam guardados neste aparelho
-for (const [id, chave, nome] of [['btn-som', 'som', 'Som'], ['btn-musica', 'musica', 'Música'], ['btn-vibrar', 'vibrar', 'Vibração']] as const) {
+for (const [id, chave, nome] of [['btn-som', 'som', 'Som'], ['btn-musica', 'musica', 'Música'], ['btn-vibrar', 'vibrar', 'Vibração'], ['btn-economia', 'economia', 'Economia de bateria']] as const) {
   const b = document.getElementById(id)!;
   const pintar = () => {
     const fim = chave === 'som' ? 'o' : 'a';
@@ -90,6 +96,7 @@ for (const [id, chave, nome] of [['btn-som', 'som', 'Som'], ['btn-musica', 'musi
   };
   b.onclick = () => {
     mudarAjuste(chave, !ajustes[chave]);
+    if (chave === 'economia') limitarQuadros();
     pintar();
     som('moeda');
   };

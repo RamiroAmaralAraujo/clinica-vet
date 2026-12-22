@@ -83,6 +83,8 @@ export interface ProgressoHistoria {
   capitulo: number; // até onde a história já chegou (a compra e a reforma também contam: ver Game.chapter)
   atendidos: number; // pacientes atendidos neste capítulo
   casos: string[]; // casos especiais resolvidos
+  semanas: number; // semanas do bairro cumpridas depois do final
+  naSemana: number; // pontos da semana atual
 }
 
 export interface ProgressoDiarias {

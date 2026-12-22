@@ -9,6 +9,7 @@ import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
 import type { EstadoMundo } from './mundo';
 import { CENAS, type CenaDef } from '../data/historia';
+import { metaDaSemana, SEMANAS, type SemanaDef } from '../data/semanas';
 import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../data/diarias';
 import { CESTA, CHANCE_MOEDA, ELOGIO, PREMIO_DO_CAPITULO, RELAMPAGO, TURBO, VALOR_MOEDA, type Premio } from '../data/premios';
 import { Construcao, construcaoNova, type MomentoDaHistoria } from './construcao';
@@ -20,7 +21,7 @@ import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -44,7 +45,8 @@ export type GameEvent =
   | { type: 'renovated'; task: TarefaReforma }
   | { type: 'clinicBought' }
   | { type: 'chapterChanged'; chapter: number; premio: Premio } // premio: o que rendeu o capítulo que acabou
-  | { type: 'storyFinished'; premio: Premio };
+  | { type: 'storyFinished'; premio: Premio }
+  | { type: 'weekFinished'; semana: SemanaDef; premio: Premio };
 
 export type TapResult =
   | { ok: true; index: number; turbo: boolean }
@@ -120,7 +122,7 @@ export class Game {
       mundoVisto: 0,
       turbo: false,
       proximoRelampago: 0,
-      historia: { capitulo: 1, atendidos: 0, casos: [] },
+      historia: { capitulo: 1, atendidos: 0, casos: [], semanas: 0, naSemana: 0 },
       pedidosNaAbertura: 0,
       construcao: construcaoNova(),
       diversao: diversaoNova(),
@@ -801,6 +803,7 @@ export class Game {
     this.state.coins += reward.coins;
     this.state.patinhas += reward.patinhas;
     this.state.ordersCompleted++;
+    const semana = this.contarNaSemana(order); // antes da história: o pedido do final ainda não conta
     const especial = this.contarNaHistoria(order);
     this.countDaily('pedidos', now);
     this.state.orders = this.state.orders.filter((o) => o.id !== orderId);
@@ -817,6 +820,10 @@ export class Game {
         this.emit({ type: 'storyFinished', premio });
       }
     }
+    if (semana) {
+      this.darPremio(semana.premio);
+      this.emit({ type: 'weekFinished', semana, premio: semana.premio });
+    }
     if (order.elogio) this.emit({ type: 'praised', order, muralCheio: this.premios.aoReceberElogio() });
     if (order.relampagoAte !== undefined && order.relampagoAte > now) {
       this.darPremio(RELAMPAGO.premio);
@@ -832,6 +839,25 @@ export class Game {
     this.fillOrders(now);
     if (this.state.level >= PULGAS.desdeNivel && this.rng() > 1 - PULGAS.chance) this.soltarPulga();
     return true;
+  }
+
+  /** A semana do bairro que está valendo, ou null enquanto a história não termina. */
+  semana(): { def: SemanaDef; done: number; goal: number; numero: number } | null {
+    if (!this.historiaCompleta()) return null;
+    const h = this.state.historia;
+    return { def: SEMANAS[h.semanas % SEMANAS.length], done: h.naSemana, goal: metaDaSemana(h.semanas), numero: h.semanas + 1 };
+  }
+
+  /** Cada paciente vale 1 ponto na semana, ou 2 se pedir algo da família em destaque. Devolve a semana que acabou de ser cumprida. */
+  private contarNaSemana(order: Order): SemanaDef | null {
+    const s = this.semana();
+    if (!s) return null;
+    const h = this.state.historia;
+    h.naSemana += order.items.some((it) => it.chain === s.def.chain) ? 2 : 1;
+    if (h.naSemana < s.goal) return null;
+    h.semanas++;
+    h.naSemana = 0;
+    return s.def;
   }
 
   /** Anota o atendimento no capítulo. Com um caso especial à espera, só ele faz a história andar. */
