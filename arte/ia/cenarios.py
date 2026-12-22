@@ -43,7 +43,7 @@ CENARIOS = {
                          'strings of warm glowing light bulbs, (a small low round stone fountain far away in the background:1.1), '
                          '(little wooden market stalls with striped awnings on both sides:1.2), low colorful brazilian colonial houses with clay roofs, trees, '
                          'starry purple night sky, the lower third calm empty stone plaza floor, empty scene',
-    # a mesa de exame entra depois, feita no Blender (arte/ia/consultorio.py): o modelo só sabe desenhar cadeira de gente
+    # a mesa de exame entra depois, feita no Blender (arte/blender/objetos_cena.py): o modelo só sabe desenhar cadeira de gente
     'fundo-consultorio': 'bright cheerful veterinary clinic room, (wide empty open floor in the center:1.4), white and cyan cabinets along the walls, '
                          'shelves with medicine bottles, rolled bandages and cotton jars, small counter with a sink, potted plant, '
                          '(lavender walls:1.3), big window with daylight, light clean tile floor, the lower third calm empty floor',
