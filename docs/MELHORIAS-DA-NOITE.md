@@ -46,3 +46,5 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Falas sempre inteiras | Nas conversas, uma fala comprida diminui a letra até caber na caixa: a confissão do Seu Antônio, no capítulo 7, passava da borda | No ar |
 | Espuma com o número certo | O painel de início da fase mostrava um número de espumas e o placar, outro. Agora os dois mostram quantas faltam | No ar |
 | Estúdio da rádio | As cenas da Nina ganharam o cenário próprio. Com ele, todos os lugares da história têm pintura | No ar |
+| Novidades | Quem já jogava vê, uma vez, uma lista do que chegou e onde achar cada coisa. Ela também fica no menu, no botão "Ver as novidades" | No ar |
+| Cidade sem botão por cima | Ao entrar na cidade, o balão do Combina Pet não fica mais escondido atrás do botão do Guia | No ar |

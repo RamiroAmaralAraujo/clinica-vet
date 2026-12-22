@@ -7,7 +7,7 @@ import { BoardScene } from './scenes/BoardScene';
 import { usarImagensLeves } from './ui/arquivos';
 import { ALTURA, NITIDEZ, W, textosNitidos } from './ui/tela';
 import { CombinaScene } from './scenes/CombinaScene';
-import { DiversaoScene } from './scenes/DiversaoScene';
+import { abrirDiversao, DiversaoScene } from './scenes/DiversaoScene';
 import { DomicilioScene } from './scenes/DomicilioScene';
 import { MundoScene } from './scenes/MundoScene';
 import { luzDaHora, telaInicial } from './core/mundo';
@@ -87,6 +87,12 @@ window.addEventListener('open-menu', () => {
   opcoesDeCapitulo();
   menu.hidden = false;
 });
+document.getElementById('btn-novidades')!.onclick = () => {
+  const tela = phaserGame.scene.getScenes(true).find((s) => ['mundo', 'domicilio', 'board'].includes(s.scene.key));
+  if (!tela) return;
+  menu.hidden = true;
+  abrirDiversao(tela, 'novidades');
+};
 document.getElementById('menu-close')!.onclick = () => (menu.hidden = true);
 // som e vibração: valem na hora e ficam guardados neste aparelho
 for (const [id, chave, nome] of [['btn-som', 'som', 'Som'], ['btn-musica', 'musica', 'Música'], ['btn-vibrar', 'vibrar', 'Vibração'], ['btn-economia', 'economia', 'Economia de bateria']] as const) {

@@ -23,6 +23,7 @@ import { alertaVermelho, balaoDoMapa, botaoDiversao, botaoCartas, botaoFesta, bo
 import { COR, TXT } from '../ui/paleta';
 import { encaixada } from '../ui/premio';
 import { diaDe } from '../core/dia';
+import { temNovidades } from '../core/novidades';
 import { som } from '../ui/som';
 import { Terreno } from '../ui/terreno';
 import { EdicaoTerreno } from './EdicaoTerreno';
@@ -192,8 +193,8 @@ export class MundoScene extends Phaser.Scene {
     const xs = alvos.map((a) => a.x);
     const ys = alvos.map((a) => a.y);
     if (this.inicioCamera) this.rolar(this.inicioCamera.x, this.inicioCamera.y);
-    // um pouco para a esquerda: a coluna de botões da direita não cobre os ícones
-    else this.rolar((Math.min(...xs) + Math.max(...xs)) / 2 - W / 2 + 20, (Math.min(...ys) + Math.max(...ys)) / 2 - H * 0.55);
+    // no meio e um pouco para baixo: as colunas de botões dos dois lados não cobrem os ícones
+    else this.rolar((Math.min(...xs) + Math.max(...xs)) / 2 - W / 2 - 8, (Math.min(...ys) + Math.max(...ys)) / 2 - H * 0.6);
     this.arrastar();
     this.ambiente();
     this.transito();
@@ -253,6 +254,7 @@ export class MundoScene extends Phaser.Scene {
     if (this.revelando || this.indo || this.andando || this.arrasto || this.g.revelacaoPendente() || this.registry.get('trocandoTela')) return;
     const pr = this.g.premios;
     if (this.g.state.premios.ausencia.moedas > 0) return abrirPremios(this, 'fora');
+    if (temNovidades(this.g)) return abrirDiversao(this, 'novidades');
     const hoje = diaDe(Date.now());
     if (!pr.podePegarDiario() || this.g.state.ordersCompleted < 1 || this.registry.get('diarioMostrado') === hoje) return;
     this.registry.set('diarioMostrado', hoje);

@@ -10,6 +10,7 @@ import type { Plantao } from '../core/plantao';
 import { etapaAberta, etapaAtual, etapaCheia, passoFeito, passoPego, pegarEtapaDoGuia, pegarPasso } from '../core/guia';
 import { ENXOVAL, familiaCerta } from '../core/adocao';
 import { decisaoNaRua, escolher, ouvirVolta, podePagar } from '../core/decisoes';
+import { listaDeNovidades, verNovidades } from '../core/novidades';
 import { medalhasAchadas, medalhasDoBairro } from '../core/medalhas';
 import { guardarProntuario, prontuarios, type Prontuario } from '../core/prontuarios';
 import { writeSave } from '../core/save';
@@ -243,7 +244,7 @@ export class DiversaoScene extends Phaser.Scene {
         return n === 1 ? '1 paciente' : `${n} pacientes`;
       }
       case 'foto': return 'Sorria!';
-      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': case 'medalhas': case 'decisao': return ''; // têm o próprio botão na cidade
+      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': case 'medalhas': case 'decisao': case 'novidades': return ''; // têm o próprio botão na cidade
     }
   }
 
@@ -275,6 +276,7 @@ export class DiversaoScene extends Phaser.Scene {
       adocao: () => this.telaAdocao(),
       medalhas: () => this.telaMedalhas(),
       decisao: () => this.telaDecisao(),
+      novidades: () => this.telaNovidades(),
     };
     telas[id]();
   }
@@ -1517,6 +1519,32 @@ export class DiversaoScene extends Phaser.Scene {
         this.refazer(p, () => this.telaMedalhas());
       });
     }
+  }
+
+  // --------------------------------------------------------------- novidades
+
+  private telaNovidades() {
+    verNovidades(this.g);
+    writeSave(this.g.state);
+    const p = this.quadro('Novidades', 1000);
+    const { card } = p;
+    const lista = listaDeNovidades(this.g);
+    const porPagina = 6;
+    const paginas = Math.ceil(lista.length / porPagina);
+    this.pagina = Phaser.Math.Clamp(this.pagina, 0, paginas - 1);
+    card.add(plainText(this, 0, -396, 'O bairro cresceu! Veja o que chegou e onde achar.', 24, TXT.roxoEscuro, 600));
+    lista.slice(this.pagina * porPagina, (this.pagina + 1) * porPagina).forEach((n, k) => {
+      const y = -306 + k * 122;
+      const aberta = this.g.chapter() >= n.desdeCapitulo;
+      card.add([caixa(this, 0, y, 610, 110, aberta ? 0xf3e7fe : 0xece8ef, aberta ? 0xcdb8e6 : 0xcfc8d6, 24), encaixada(this, -248, y, n.icone, 80).setAlpha(aberta ? 1 : 0.5)]);
+      const nome = this.add.text(-190, y - 24, n.nome, { fontFamily: FONT, fontSize: '27px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0, 0.5);
+      const texto = this.add.text(-190, y + 20, aberta ? n.texto : `Chega no capítulo ${n.desdeCapitulo} da história.`, { fontFamily: FONT, fontSize: '20px', color: TXT.texto, wordWrap: { width: 480 } }).setOrigin(0, 0.5);
+      card.add([nome.setScale(Math.min(1, 480 / nome.width)), texto]);
+    });
+    this.paginador(card, 432, paginas, (d) => {
+      this.pagina += d;
+      this.refazer(p, () => this.telaNovidades());
+    });
   }
 
   // --------------------------------------------------------------- decisões do bairro

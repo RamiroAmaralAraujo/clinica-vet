@@ -13,8 +13,10 @@ import { balaoDoMapa, botaoPremios } from '../ui/botoes';
 import { FONT, goTo, hudPill, iconButton, mostrarMoedas, outlinedText, preloadAssets, ribbon } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
 import { animarPersonagens, carregarPersonagens, ESCALA_FABRINE, tocar } from '../ui/personagens';
+import { temNovidades } from '../core/novidades';
 import { som } from '../ui/som';
 import { FOLGA, H, W, prepararCamera } from '../ui/tela';
+import { abrirDiversao } from './DiversaoScene';
 import { abrirPremios } from './PremiosScene';
 
 type Parada = keyof typeof PARADAS;
@@ -266,6 +268,7 @@ export class DomicilioScene extends Phaser.Scene {
     this.atualizarHud();
     if (this.indo || this.registry.get('trocandoTela')) return;
     if (this.g.state.premios.ausencia.moedas > 0) return abrirPremios(this, 'fora');
+    if (temNovidades(this.g)) return abrirDiversao(this, 'novidades');
     const hoje = diaDe(Date.now());
     if (!this.g.premios.podePegarDiario() || this.g.state.ordersCompleted < 1 || this.registry.get('diarioMostrado') === hoje) return;
     this.registry.set('diarioMostrado', hoje);
