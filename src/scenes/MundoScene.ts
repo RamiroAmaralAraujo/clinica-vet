@@ -144,7 +144,7 @@ export class MundoScene extends Phaser.Scene {
     for (const [n, f] of Object.entries(FOLHAS)) if (!this.textures.exists(`mundo-${n}`)) this.load.spritesheet(`mundo-${n}`, `${base}${n}.webp`, { frameWidth: f.w, frameHeight: f.h });
     for (const n of Object.keys(PECAS_DA_HISTORIA)) this.load.image(`mundo-historia-${n}`, `${base}historia-${n}.webp`);
     for (const n of Object.keys(CHAO)) if (!sumiu.has(n)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
-    for (const n of Object.keys(ARTE_OBJETOS)) this.load.image(`mundo-obj-${n}`, `${base}obj-${n}.webp`);
+    for (const n of Object.keys(ARTE_OBJETOS)) if (!this.textures.exists(`mundo-obj-${n}`)) this.load.image(`mundo-obj-${n}`, `${base}obj-${n}.webp`);
     this.load.image('mundo-icone-maca', `${base}icone-maca.webp`);
     if (!this.textures.exists('carro-prata-x-menos')) this.load.image('carro-prata-x-menos', `${base}carro-prata-x-menos.webp`);
   }

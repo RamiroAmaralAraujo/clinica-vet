@@ -5,6 +5,8 @@ import { BALANCE } from '../src/data/balance';
 import { CASOS, caso, ULTIMO_CAPITULO, casosDoCapitulo, metaDeAtendimentos } from '../src/data/casos';
 import { MAX_LEVEL } from '../src/data/chains';
 import { PATIENTS } from '../src/data/patients';
+import { PREMIO_DO_CAPITULO } from '../src/data/premios';
+import { pularParaCapitulo } from '../src/core/teste';
 import { CAPITULOS, CENAS, PERSONAGENS } from '../src/data/historia';
 import { TAREFAS_REFORMA } from '../src/data/reforma';
 
@@ -465,5 +467,37 @@ describe('Geradores melhorados e sequência de dias', () => {
     expect(g.dailyStreak(dia(3))).toBe(2); // ainda vale no dia seguinte
     expect(g.dailyStreak(dia(4))).toBe(0); // pulou o dia 3
     expect(completar(dia(4))).toBe(60 + 10);
+  });
+});
+
+describe('prêmio de fim de capítulo', () => {
+  const resolver = (g: Game) => {
+    const c = g.casoPendente()!;
+    const o = g.state.orders.find((x) => x.caso === c.id)!;
+    o.items = [];
+    expect(g.completeOrder(o.id)).toBe(true);
+  };
+  it('cada capítulo rende uma vez, na virada, e o último rende no final da história', () => {
+    const g = new Game();
+    pularParaCapitulo(g, 5);
+    const avisos: string[] = [];
+    g.on((e) => {
+      if (e.type === 'chapterChanged') avisos.push(`cap${e.chapter}:${e.premio.moedas}`);
+      if (e.type === 'storyFinished') avisos.push('fim');
+    });
+    const terminar = () => {
+      for (const c of casosDoCapitulo(g.chapter())) {
+        g.state.historia.atendidos = (c.quando as { atendidos: number }).atendidos - 1;
+        g.fillOrders();
+        resolver(g);
+      }
+    };
+    terminar();
+    expect(g.chapter()).toBe(6);
+    expect(avisos).toEqual([`cap6:${PREMIO_DO_CAPITULO[4].moedas}`]);
+    while (g.chapter() < 10) terminar();
+    terminar();
+    expect(avisos.filter((a) => a === 'fim')).toHaveLength(1);
+    expect(PREMIO_DO_CAPITULO).toHaveLength(10);
   });
 });
