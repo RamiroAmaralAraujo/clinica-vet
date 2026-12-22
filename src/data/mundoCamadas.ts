@@ -67,7 +67,7 @@ export const CAMADAS: Record<string, Camada> = {
   'cidade-casa-5': { x: 1347, y: 193, w: 493, h: 532, base: 481.7 },
   'cidade-casa-6': { x: 1574, y: 134, w: 266, h: 509, base: 404.2 },
   'cidade-chao': { x: 0, y: 0, w: 1840, h: 1540 },
-  'cidade-fonte': { x: 1070, y: 928, w: 501, h: 260, base: 1056.3 },
+  'cidade-fonte': { x: 993, y: 849, w: 655, h: 390, base: 1056.3 },
   'cidade-frente': { x: 0, y: 305, w: 1840, h: 1235, base: 2032.6 },
   'cidade-fundo': { x: 0, y: 0, w: 1840, h: 1540, base: 1.0 },
   'cidade-lado-dir': { x: 737, y: 0, w: 1103, h: 796, base: 74.7 },

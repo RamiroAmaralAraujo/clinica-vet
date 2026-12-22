@@ -153,15 +153,9 @@ def chao():
 
 
 def fonte(cy=None):
-    """Chafariz redondo no meio da praça (objeto à parte, faz sombra)."""
-    c = _cores()
+    """Chafariz da praça: modelo da Meshy (bacia de pedra e terracota, água turquesa, dois andares e pombinhos)."""
     cy = cy if cy is not None else praca_centro()[1]
-    p = [cilindro('FonteBorda', (0, cy, 0.45), 2.3, 0.7, c['pedra'], bevel=0.12, verts=64),
-         cilindro('FonteAgua', (0, cy, 0.74), 2.0, 0.1, c['agua'], bevel=0.02, verts=64),
-         cilindro('FontePe', (0, cy, 1.3), 0.35, 1.4, c['pedra'], bevel=0.06, verts=32),
-         cilindro('FontePrato', (0, cy, 2.0), 1.0, 0.22, c['pedra'], bevel=0.08, verts=48),
-         esfera('FonteJato', (0, cy, 2.45), 0.45, (1, 1, 1.3), c['agua'])]
-    return p
+    return mm.importar('fonte', 0, cy, 5.2, pasta=CIDADE, rotulo='Fonte')
 
 
 def praca_centro():

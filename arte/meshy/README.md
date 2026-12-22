@@ -111,6 +111,7 @@ Os GLB estão em `cidade/`, as imagens de referência em `cidade/imagens/` e os 
 | `tutor-1-andando.glb` | Moça de rabo de cavalo loiro, top rosa, legging roxa (passeio 1) | idem | 25 |
 | `tutor-2-andando.glb` | Senhor de barba branca e boné azul (passeio 2) | idem | 25 |
 | `cao-andando.glb` | Poodle branco de coleira vermelha, com a animação Dog-Walk (1107) | imagem + smart topology + meshy-n1, checagem, rig quadrúpede, animação | 4 + 20 + 1 + 5 + 3 |
+| `fonte.glb` | Chafariz redondo de pedra e terracota, água turquesa, dois andares, dois pombinhos na borda (substituiu o chafariz feito no Blender) | imagem + smart topology + meshy-n1 | 4 + 20 |
 | (descartado) | Filhote de golden retriever: a checagem do rig recusou (pernas grudadas no corpo) | imagem + smart topology | 4 + 20 + 1 |
 
 O segundo cão do passeio é o mesmo poodle tingido de caramelo no Blender (`cidade_sprites.py ... '#e0a460'`).
