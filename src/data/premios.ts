@@ -17,6 +17,22 @@ export interface Premio {
   ingressos?: number; // jogadas dos jogos rápidos
 }
 
+// ---------- Fim de capítulo ----------
+
+/** O que cada capítulo concluído rende (índice 0 = capítulo 1). O do 10 vem com o final da história. */
+export const PREMIO_DO_CAPITULO: Premio[] = [
+  { moedas: 150, energia: 40 },
+  { energia: 60, figurinhas: 1 },
+  { moedas: 400, energia: 60, tesoura: 1 },
+  { moedas: 600, energia: 80, figurinhas: 1 },
+  { moedas: 800, energia: 80, coringa: 1 },
+  { moedas: 1000, energia: 100, fichas: 2 },
+  { moedas: 1200, energia: 100, figurinhas: 2 },
+  { moedas: 1500, energia: 120, coringa: 1 },
+  { moedas: 1800, energia: 120, fichas: 3 },
+  { moedas: 5000, energia: 200, figurinhas: 3, coringa: 2 },
+];
+
 // ---------- Presente diário ----------
 
 /** Sete presentes em sequência. Pular um dia não faz perder o lugar: só avança quando joga. */

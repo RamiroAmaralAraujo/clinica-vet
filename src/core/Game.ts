@@ -10,7 +10,7 @@ import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
 import type { EstadoMundo } from './mundo';
 import { CENAS, type CenaDef } from '../data/historia';
 import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../data/diarias';
-import { CESTA, CHANCE_MOEDA, ELOGIO, RELAMPAGO, TURBO, VALOR_MOEDA, type Premio } from '../data/premios';
+import { CESTA, CHANCE_MOEDA, ELOGIO, PREMIO_DO_CAPITULO, RELAMPAGO, TURBO, VALOR_MOEDA, type Premio } from '../data/premios';
 import { Construcao, construcaoNova, type MomentoDaHistoria } from './construcao';
 import { diaDe } from './dia';
 import { Diversao, diversaoNova } from './Diversao';
@@ -43,7 +43,8 @@ export type GameEvent =
   | { type: 'fleasGone'; cells: number[] }
   | { type: 'renovated'; task: TarefaReforma }
   | { type: 'clinicBought' }
-  | { type: 'chapterChanged'; chapter: number };
+  | { type: 'chapterChanged'; chapter: number; premio: Premio } // premio: o que rendeu o capítulo que acabou
+  | { type: 'storyFinished'; premio: Premio };
 
 export type TapResult =
   | { ok: true; index: number; turbo: boolean }
@@ -810,6 +811,11 @@ export class Game {
     if (especial) {
       this.darPremio(especial.premio);
       this.emit({ type: 'caseSolved', caso: especial });
+      if (this.historiaCompleta()) {
+        const premio = PREMIO_DO_CAPITULO[ULTIMO_CAPITULO - 1];
+        this.darPremio(premio);
+        this.emit({ type: 'storyFinished', premio });
+      }
     }
     if (order.elogio) this.emit({ type: 'praised', order, muralCheio: this.premios.aoReceberElogio() });
     if (order.relampagoAte !== undefined && order.relampagoAte > now) {
@@ -982,7 +988,7 @@ export class Game {
     this.checkChapter(2, false);
     this.fillOrders();
     this.emit({ type: 'clinicBought' });
-    this.emit({ type: 'chapterChanged', chapter: this.chapter() });
+    this.fecharCapitulo(2);
     return true;
   }
 
@@ -992,7 +998,14 @@ export class Game {
     this.state.historia.capitulo = agora;
     this.state.historia.atendidos = 0;
     if (agora === 4) this.state.pedidosNaAbertura = this.state.ordersCompleted;
-    if (avisar) this.emit({ type: 'chapterChanged', chapter: agora });
+    if (avisar) this.fecharCapitulo(antes);
+  }
+
+  /** Entrega o prêmio do capítulo que acabou e avisa a tela. */
+  private fecharCapitulo(antes: number) {
+    const premio = PREMIO_DO_CAPITULO[antes - 1];
+    this.darPremio(premio);
+    this.emit({ type: 'chapterChanged', chapter: this.chapter(), premio });
   }
 
   /**

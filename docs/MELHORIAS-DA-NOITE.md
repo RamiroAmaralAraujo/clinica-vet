@@ -18,3 +18,6 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | A cidade segue a história | No capítulo 5 a Rede Focinho Nobre abre na esquina, no 6 ela fecha e surge a tenda de triagem, no 7 vem o apagão, no 8 aparece o reboque, no 9 as medalhas azuis e, depois do final, a Rede vira a Clínica do Duque | No ar |
 | Família Fisioterapia | Quarta família de itens, com oito itens desenhados para ela e o Armário da fisioterapia, que chega no nível 12 | No ar |
 | Sete objetos no modo construção | Gangorra e pipoqueira (capítulo 5), horta e som da rádio (6), barco do Zeca (8), medalhão (9) e coreto (10) | No ar |
+| Prêmio de fim de capítulo | Terminar um capítulo rende moedas, energia e um extra. O capítulo 10 tem o prêmio maior, no fim da história | No ar |
+| Menos memória no celular | O que a reforma já tirou da cidade não é mais carregado, e o mapa do capítulo 1 sai da memória | No ar |
+| Fundo da obra | Quem comprava a clínica sem passar pela cidade via um quadrado quebrado atrás dos pedidos; corrigido | No ar |

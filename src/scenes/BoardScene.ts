@@ -149,6 +149,14 @@ export class BoardScene extends Phaser.Scene {
     this.cestaBadge = null;
   }
 
+  /** Do capítulo 1 até a reforma dá para jogar sem passar pela cidade: garante aqui as peças dela que esta tela mostra. */
+  preload() {
+    if (this.g.chapter() > 3) return;
+    for (const n of new Set([...Object.values(IMAGEM_DA_TAREFA), 'obj-clinica-nova-0'])) {
+      if (!this.textures.exists(`mundo-${n}`)) this.load.image(`mundo-${n}`, `assets/mundo/${n}.webp`);
+    }
+  }
+
   create() {
     prepararCamera(this);
     this.cameras.main.fadeIn(220, 243, 231, 254);
@@ -2290,7 +2298,12 @@ export class BoardScene extends Phaser.Scene {
     } else if (e.type === 'chapterChanged') {
       // primeiro a faixa do capítulo, depois a cena de conversa (nextPopup cuida disso)
       this.bannerPending = true;
-      this.time.delayedCall(1300, () => this.queuePopup(() => this.showChapterBanner(e.chapter)));
+      this.time.delayedCall(1300, () => {
+        this.queuePopup(() => mostrarGanho(this, e.premio, `Capítulo ${e.chapter - 1} concluído!`, () => this.nextPopup()));
+        this.queuePopup(() => this.showChapterBanner(e.chapter));
+      });
+    } else if (e.type === 'storyFinished') {
+      this.time.delayedCall(1300, () => this.queuePopup(() => mostrarGanho(this, e.premio, 'Fim da história!', () => this.nextPopup())));
     } else if (e.type === 'bubbleSpawned') {
       // aparece depois do redesenho do merge
       this.time.delayedCall(60, () => {
