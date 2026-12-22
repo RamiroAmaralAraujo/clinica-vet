@@ -77,6 +77,10 @@ python ../scripts/personagens_folhas.py
 
 `fisio.py` modela os oito itens e o gerador (`python fisio.py 1 previas/fisio/1.png`). Os recortes vão para `arte/renders/itens` e `arte/renders/geradores`, e `arte/scripts/otimizar.py` põe o contorno. As formas e cores em comum com `rede.py` ficam em `formas.py`.
 
+### Objetos do modo construção dos capítulos 5 a 10
+
+`construcao.py` modela e renderiza (`python construcao.py coreto 0 previas/construcao/coreto-0.png`), e `arte/scripts/construcao_historia.py` prepara para o jogo.
+
 ## Objetos do mapa (`mapa/`) — rodada 2
 
 Créditos: 1019 antes, 721 depois (298 gastos, teto era 450).
