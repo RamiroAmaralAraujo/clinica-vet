@@ -1010,9 +1010,9 @@ export class MundoScene extends Phaser.Scene {
     this.carteira = { moedas, patinhas, alerta, diversao, festa, cartas };
     this.atualizarHud();
     const cap = this.g.chapter();
-    const rotulo = `Capítulo ${cap}: ${CAPITULOS[cap - 1].titulo}`;
+    const rotulo = this.g.semana()?.def.nome ?? `Capítulo ${cap}: ${CAPITULOS[cap - 1].titulo}`;
     const faixa = this.add.container(W / 2, 132);
-    faixa.add([ribbon(this, Math.max(360, rotulo.length * 16 + 80), 50, COR.ciano, COR.cianoEscuro), outlinedText(this, 0, -2, rotulo, 25, '#ffffff', TXT.cianoEscuro)]);
+    faixa.add([ribbon(this, Phaser.Math.Clamp(rotulo.length * 16 + 80, 360, 600), 50, COR.ciano, COR.cianoEscuro), outlinedText(this, 0, -2, rotulo, Math.min(25, 900 / rotulo.length), '#ffffff', TXT.cianoEscuro)]);
     fixo(faixa);
     faixa.setScale(0);
     this.tweens.add({ targets: faixa, scale: 1, duration: 380, delay: 200, ease: 'Back.Out' });

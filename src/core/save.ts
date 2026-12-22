@@ -124,6 +124,7 @@ export function migrate(data: any): SaveData | undefined {
   // v10 -> v11: entra a segunda leva de novidades (jogos rápidos, bingo, van...)
   // v11 -> v12: as festas do bairro (entra com o começo de diversaoNova)
   // v12 -> v13: as cartas do bairro já lidas (também de diversaoNova)
+  // v14 -> v15: o recorde do plantão relâmpago (de diversaoNova)
   // v13 -> v14: as semanas do bairro, depois do final da história
   out.historia = { ...fresh.historia, ...out.historia };
   out.diversao = { ...diversaoNova(), ...out.diversao };

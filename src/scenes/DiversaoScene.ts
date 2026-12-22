@@ -6,12 +6,13 @@ import { faltaDaSemana } from '../core/dia';
 import { carteirinha } from '../core/carreira';
 import type { Dica, PainelDiversao } from '../core/Diversao';
 import type { Game } from '../core/Game';
+import type { Plantao } from '../core/plantao';
 import { writeSave } from '../core/save';
 import type { OrderItem } from '../core/types';
 import { itemDef, itemSprite } from '../data/chains';
 import { FASES } from '../data/combina';
 import {
-  BINGO, CHARME, INGREDIENTES, LADEIRA, MEMORIA, MUTIRAO, PASSEIOS, PESCA, PREMIO_FASE_DO_DIA, PREMIO_PESCA_COMPLETA, TEMAS, VAN,
+  BINGO, CHARME, INGREDIENTES, LADEIRA, MEMORIA, MUTIRAO, PASSEIOS, PESCA, PLANTAO, PREMIO_FASE_DO_DIA, PREMIO_PESCA_COMPLETA, TEMAS, VAN,
 } from '../data/diversao';
 import { CARTAS, type CartaDef } from '../data/cartas';
 import { FESTA } from '../data/festas';
@@ -30,6 +31,7 @@ import { ALTURA, cobrir, FOLGA, H, prepararCamera, W } from '../ui/tela';
 const QUADROS: { id: PainelDiversao; nome: string; icone: string }[] = [
   { id: 'cavar', nome: 'Escavação', icone: 'pa' },
   { id: 'receita', nome: 'Receita secreta', icone: 'remedios-5' },
+  { id: 'plantao', nome: 'Plantão', icone: 'plantao' },
   { id: 'pesca', nome: 'Pescaria', icone: 'combina-peixe' },
   { id: 'memoria', nome: 'Memória do dia', icone: 'memoria' },
   { id: 'pergunta', nome: 'Pergunta do dia', icone: 'pergunta' },
@@ -102,11 +104,11 @@ export class DiversaoScene extends Phaser.Scene {
       const f = this.add.container(W / 2, 138);
       f.add([ribbon(this, 420, 74, COR.roxo, COR.roxoBorda), outlinedText(this, 0, -2, 'Diversão', 44, TXT.dourado, TXT.roxoEscuro)]);
       this.montarGrade();
-      const b = botao(this, W / 2 + 110, 1188, 420, 80, '    Ir para os Prêmios', true, () => {
+      const b = botao(this, W / 2 + 220, 1188, 206, 100, '      Prêmios', true, () => {
         writeSave(this.g.state);
         this.scene.start('premios', { de: this.de });
-      }, 28);
-      b.add(this.add.image(-160, -2, 'tile-presente').setDisplaySize(58, 58));
+      }, 25);
+      b.add(this.add.image(-70, -4, 'tile-presente').setDisplaySize(46, 46));
       boasVindas(this, this.g, 'diversao');
     }
     this.atualizar();
@@ -197,6 +199,7 @@ export class DiversaoScene extends Phaser.Scene {
     switch (id) {
       case 'cavar': return `Canteiro ${s.cavar.nivel + 1}`;
       case 'receita': return s.receita.tentativas.length ? `${s.receita.tentativas.length} tentativas` : 'Receita nova';
+      case 'plantao': return s.plantao.recorde ? `Recorde: ${s.plantao.recorde}` : 'Jogo novo';
       case 'pesca': return `${Object.keys(s.pesca).length} de ${PESCA.length} achados`;
       case 'memoria': return d.podeMemoria() ? 'Esperando você' : 'Volta amanhã';
       case 'pergunta': return d.podeResponder() ? 'Esperando você' : 'Volta amanhã';
@@ -239,6 +242,7 @@ export class DiversaoScene extends Phaser.Scene {
       festa: () => this.telaFesta(),
       carteirinha: () => this.telaCarteirinha(),
       cartas: () => this.telaCartas(),
+      plantao: () => this.telaPlantao(),
     };
     telas[id]();
   }
@@ -610,6 +614,123 @@ export class DiversaoScene extends Phaser.Scene {
     }));
     else card.add(plainText(this, 0, 322, s.pescaPega ? 'Coleção completa! Continue pescando pelos prêmios.' : `Ache os oito para ganhar ${PREMIO_PESCA_COMPLETA.moedas} moedas, um baú e um coringa.`, 20, TXT.suave, 580));
     this.rodapeDeIngressos(p, 400);
+  }
+
+  // --------------------------------------------------------------- plantão relâmpago
+
+  private telaPlantao() {
+    const p = this.quadro('Plantão', 960);
+    const { card } = p;
+    const d = this.g.diversao;
+    const s = this.g.state.diversao;
+    card.add(encaixada(this, 0, -350, 'plantao', 116));
+    card.add(plainText(this, 0, -190, 'A sala de espera encheu! Cada paciente mostra o que precisa. Toque no item certo o mais rápido que puder.', 25, TXT.roxoEscuro, 560));
+    card.add(plainText(this, 0, -92, `São ${PLANTAO.segundos} segundos. Acertos seguidos valem mais, e errar tira ${PLANTAO.erro} segundos.`, 21, TXT.texto, 560));
+    PLANTAO.premios.forEach((x, i) => {
+      const y = -6 + i * 74;
+      const feito = s.plantao.recorde >= x.pontos;
+      card.add(caixa(this, 0, y, 540, 64, feito ? 0xfff1b8 : 0xf3e7fe, feito ? 0xffb020 : 0xcdb8e6, 20));
+      card.add(this.add.text(-246, y, x.pontos === 1 ? 'Participar' : `${x.pontos} pontos`, { fontFamily: FONT, fontSize: '23px', color: TXT.texto, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      card.add(fileiraDePremio(this, 130, y - 9, x.premio, 36, 84));
+    });
+    if (s.plantao.recorde) card.add(outlinedText(this, 0, -268, `Seu recorde: ${s.plantao.recorde}`, 27, TXT.dourado, TXT.roxoEscuro));
+    card.add(botao(this, 0, 326, 320, 88, 'Começar', s.ingressos > 0, () => {
+      const jogo = d.comecarPlantao();
+      if (!jogo) return this.semIngresso(W / 2, 960);
+      writeSave(this.g.state);
+      this.atualizar();
+      p.layer.destroy();
+      this.jogarPlantao(jogo);
+    }, 34));
+    this.rodapeDeIngressos(p, 412);
+  }
+
+  private jogarPlantao(jogo: Plantao) {
+    const p = popupFrame(this, 'Plantão', 680, 960, () => {}, { cy: 670, closable: false });
+    const { card } = p;
+    const tempo = this.add.container(0, -392);
+    const pontos = outlinedText(this, -210, -330, '0', 46, TXT.dourado, TXT.roxoEscuro);
+    const vale = outlinedText(this, 210, -330, '', 34, '#ffffff', TXT.roxo);
+    card.add([tempo, pontos, vale]);
+    const chao = this.add.graphics();
+    chao.fillStyle(0xe3d0f7, 1).fillEllipse(-110, 24, 260, 56);
+    card.add(chao);
+    const balao = this.add.graphics();
+    balao.fillStyle(0xcdb8e6, 1).fillRoundedRect(50, -262, 220, 206, 40).fillStyle(0xffffff, 1).fillRoundedRect(56, -256, 208, 194, 36);
+    balao.fillStyle(0xffffff, 1).fillTriangle(62, -150, 62, -100, 20, -108);
+    card.add(balao);
+    const cena = this.add.container(0, 0);
+    card.add(cena);
+    let travado = false;
+    let barraDoTempo = -1;
+    const pintarTempo = () => {
+      const parte = Math.ceil((jogo.tempo / PLANTAO.segundos) * 100);
+      if (parte === barraDoTempo) return;
+      barraDoTempo = parte;
+      tempo.removeAll(true);
+      tempo.add([barra(this, 0, 0, 560, 34, parte / 100, parte > 25 ? COR.verde : 0xff5a6e), outlinedText(this, 0, 0, `${Math.ceil(jogo.tempo)} s`, 24, '#ffffff', TXT.contorno)]);
+    };
+    const pintar = () => {
+      cena.removeAll(true);
+      pontos.setText(String(jogo.pontos));
+      vale.setText(jogo.valor > 1 ? `vale ${jogo.valor}` : '');
+      const pet = this.add.image(-110, 30, jogo.paciente).setOrigin(0.5, 1);
+      pet.setScale(270 / pet.height);
+      const altura = pet.scaleY;
+      pet.setScale(pet.scaleX, altura * 0.85);
+      this.tweens.add({ targets: pet, scaleY: altura, duration: 180, ease: 'Back.Out' });
+      const item = encaixada(this, 160, -159, itemSprite(jogo.pedido.chain, jogo.pedido.level), 156);
+      cena.add([pet, item]);
+      if (jogo.balaoSome !== null) {
+        const duvida = outlinedText(this, 160, -159, '?', 110, '#ffffff', TXT.roxo).setAlpha(0);
+        cena.add(duvida);
+        this.tweens.add({ targets: item, alpha: 0, delay: jogo.balaoSome * 1000, duration: 120 });
+        this.tweens.add({ targets: duvida, alpha: 1, delay: jogo.balaoSome * 1000, duration: 120 });
+      }
+      jogo.opcoes.forEach((o, i) => {
+        const b = this.add.container(i % 2 ? 145 : -145, 148 + Math.floor(i / 2) * 186);
+        const fundo = this.add.graphics();
+        fundo.fillStyle(COR.ciano, 1).fillRoundedRect(-132, -80, 264, 168, 32).fillStyle(0xeafaff, 1).fillRoundedRect(-132, -84, 264, 166, 32);
+        b.add([fundo, encaixada(this, 0, -2, itemSprite(o.chain, o.level), 136)]);
+        b.setSize(264, 168).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
+          if (travado || jogo.acabou) return;
+          const valia = jogo.valor;
+          if (jogo.entregar(i)) {
+            som('moeda');
+            vibrar(10);
+            floatText(this, W / 2 - 110, 520, `+${valia}`, '#ffe14d', 262);
+            return pintar();
+          }
+          // errado: o balão volta a aparecer para o mesmo paciente
+          travado = true;
+          som('erro');
+          floatText(this, W / 2, 330, `-${PLANTAO.erro} s`, '#ffb3c0', 262);
+          this.tweens.add({ targets: b, x: b.x + 10, duration: 50, yoyo: true, repeat: 3, onComplete: () => { travado = false; if (!jogo.acabou) pintar(); } });
+        });
+        cena.add(b);
+      });
+    };
+    const passar = (_t: number, ms: number) => {
+      jogo.passar(ms / 1000);
+      pintarTempo();
+      if (!jogo.acabou) return;
+      this.events.off(Phaser.Scenes.Events.UPDATE, passar);
+      travado = true;
+      const { premio, recorde } = this.g.diversao.terminarPlantao(jogo);
+      const titulo = recorde ? `Recorde: ${jogo.pontos} pontos!` : `${jogo.pontos} ${jogo.pontos === 1 ? 'ponto' : 'pontos'}!`;
+      som('festa');
+      this.time.delayedCall(500, () => {
+        if (premio) this.ganhou(premio, p, () => this.telaPlantao(), titulo);
+        else {
+          writeSave(this.g.state);
+          this.refazer(p, () => this.telaPlantao());
+        }
+      });
+    };
+    pintar();
+    pintarTempo();
+    this.events.on(Phaser.Scenes.Events.UPDATE, passar);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.UPDATE, passar));
   }
 
   // --------------------------------------------------------------- pergunta da doutora

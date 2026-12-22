@@ -227,3 +227,24 @@ export const PASSEIOS = [
   { id: 'parque', nome: 'Tarde no parque', min: 120, premio: { moedas: 110, energia: 20, ingressos: 2 } as Premio },
   { id: 'praia', nome: 'Aventura na beira do rio', min: 480, premio: { moedas: 260, energia: 40, figurinhas: 1, ingressos: 3 } as Premio },
 ];
+
+// ---------- Plantão relâmpago ----------
+
+export const PLANTAO = {
+  segundos: 40,
+  opcoes: 4,
+  erro: 3, // segundos perdidos ao entregar o item errado
+  sobeACada: 5, // acertos seguidos para cada acerto valer mais 1
+  maxPorAcerto: 4,
+  parecidasDepois: 6,
+  balaoSomeDepois: 12,
+  balaoComeca: 1.2,
+  balaoMinimo: 0.6,
+  /** Pontos necessários para cada prêmio (só o melhor alcançado é entregue). */
+  premios: [
+    { pontos: 1, premio: { moedas: 30 } as Premio },
+    { pontos: 15, premio: { moedas: 80 } as Premio },
+    { pontos: 35, premio: { moedas: 130, energia: 10 } as Premio },
+    { pontos: 60, premio: { moedas: 180, energia: 15, figurinhas: 1 } as Premio },
+  ],
+};

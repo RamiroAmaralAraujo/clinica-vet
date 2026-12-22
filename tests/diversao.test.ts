@@ -5,7 +5,7 @@ import { Game } from '../src/core/Game';
 import { seeded } from '../src/core/rng';
 import { migrate } from '../src/core/save';
 import { pularParaCapitulo } from '../src/core/teste';
-import { BINGO, CANTEIROS, LADEIRA, MASCOTE_AJUDA, MUTIRAO, OFERTAS_POR_DIA, PERGUNTAS, PESCA, VAN } from '../src/data/diversao';
+import { BINGO, CANTEIROS, LADEIRA, MASCOTE_AJUDA, MUTIRAO, OFERTAS_POR_DIA, PERGUNTAS, PESCA, PLANTAO, VAN } from '../src/data/diversao';
 import { CHAINS } from '../src/data/chains';
 
 const DIA = 86400_000;
@@ -255,5 +255,52 @@ describe('Cidade e compras', () => {
     expect(novo.diversao.ingressos).toBeGreaterThan(0);
     expect(novo.historia).toEqual(g.state.historia);
     for (const it of g.diversao.bingo(QUARTA).itens) expect(CHAINS[it.chain]).toBeTruthy();
+  });
+});
+
+describe('Plantão relâmpago', () => {
+  const certa = (p: { opcoes: { chain: string; level: number }[]; pedido: { chain: string; level: number } }) =>
+    p.opcoes.findIndex((o) => o.chain === p.pedido.chain && o.level === p.pedido.level);
+
+  it('sempre há uma opção certa entre quatro diferentes, e a sequência faz valer mais', () => {
+    const g = jogo(5);
+    const p = g.diversao.comecarPlantao()!;
+    expect(g.state.diversao.ingressos).toBe(59);
+    let soma = 0;
+    for (let k = 0; k < 60; k++) {
+      expect(new Set(p.opcoes.map((o) => `${o.chain}${o.level}`)).size).toBe(PLANTAO.opcoes);
+      if (p.atendidos >= PLANTAO.parecidasDepois) expect(new Set(p.opcoes.map((o) => o.chain)).size).toBe(1);
+      soma += p.valor;
+      expect(p.entregar(certa(p))).toBe(true);
+    }
+    expect(p.pontos).toBe(soma);
+    expect(p.valor).toBe(PLANTAO.maxPorAcerto);
+    expect(p.balaoSome).toBe(PLANTAO.balaoMinimo);
+  });
+
+  it('errar tira tempo e zera a sequência, e no fim vale o melhor prêmio alcançado', () => {
+    const g = jogo(5);
+    const p = g.diversao.comecarPlantao()!;
+    while (p.pontos < PLANTAO.premios[1].pontos) p.entregar(certa(p));
+    const paciente = p.paciente;
+    expect(p.entregar((certa(p) + 1) % 4)).toBe(false);
+    expect(p.paciente).toBe(paciente);
+    expect(p.sequencia).toBe(0);
+    expect(p.tempo).toBe(PLANTAO.segundos - PLANTAO.erro);
+    p.passar(100);
+    expect(p.entregar(certa(p))).toBe(false); // acabou o tempo
+    const antes = g.state.coins;
+    expect(g.diversao.terminarPlantao(p)).toEqual({ premio: PLANTAO.premios[1].premio, recorde: true });
+    expect(g.state.coins).toBe(antes + PLANTAO.premios[1].premio.moedas!);
+    expect(g.state.diversao.plantao).toEqual({ recorde: p.pontos, partidas: 1 });
+  });
+
+  it('sem ingresso não começa, e save antigo ganha o recorde zerado', () => {
+    const g = jogo(5);
+    g.state.diversao.ingressos = 0;
+    expect(g.diversao.comecarPlantao()).toBeNull();
+    const antigo: any = JSON.parse(JSON.stringify({ ...g.state, version: 14 }));
+    delete antigo.diversao.plantao;
+    expect(migrate(antigo)!.diversao.plantao).toEqual({ recorde: 0, partidas: 0 });
   });
 });
