@@ -212,8 +212,8 @@ export const CENAS: CenaDef[] = [
     lugar: 'fundo-fisio',
     quando: { capitulo: 4, pedidos: 18 },
     falas: [
-      { quem: 'fabrine', texto: 'Sala de fisioterapia aberta! Bolas, rampas, cones e muito petisco para quem se esforçar.' },
-      { quem: 'teo', texto: 'Tia, a Pipoca pulou o cone azul! O AZUL! É o mais alto!' },
+      { quem: 'fabrine', texto: 'Sala de fisioterapia aberta! Bolas, colchonetes, espelho e muito petisco para quem se esforçar.' },
+      { quem: 'teo', texto: 'Tia, a Pipoca subiu na bola azul! A AZUL! É a maior de todas!' },
       { quem: 'fabrine', texto: 'Anota no caderno, Téo. Com data e tudo.' },
     ],
   },
