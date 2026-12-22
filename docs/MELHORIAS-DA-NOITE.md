@@ -25,3 +25,4 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Economia de bateria | Opção no menu que deixa o jogo em 30 quadros por segundo, para esquentar e gastar menos | No ar |
 | Primeiros passos com texto | A barra de baixo explica cada passo que a mãozinha mostra no primeiro atendimento | No ar |
 | Apresentação das telas | Na primeira visita, o Téo explica a Diversão e a Dona Lurdes explica os Prêmios | No ar |
+| Hora do banho | Mais 15 fases no Combina Pet (agora são 75) com uma mecânica nova: combinar em cima da espuma faz ela se espalhar pelo tabuleiro | No ar |

@@ -47,7 +47,7 @@ const COR_GELATINA = 0xff6fae;
 /** Número de fase que não vale para a ladeira (a fase do dia não é do mapa). */
 const FORA_DO_MAPA = -Infinity;
 
-const LUGARES = ['fundo-fisio', 'fundo-parque', 'fundo-hidro', 'fundo-petshop', 'fundo-sitio', 'fundo-praca-festa']; // um lugar a cada 10 fases
+const LUGARES = ['fundo-fisio', 'fundo-parque', 'fundo-hidro', 'fundo-petshop', 'fundo-sitio', 'fundo-praca-festa', 'fundo-hidro', 'fundo-parque']; // um lugar a cada 10 fases
 
 type Vista = Phaser.GameObjects.Container;
 const espera = (cena: Phaser.Scene, ms: number) => new Promise<void>((ok) => cena.time.delayedCall(ms, () => ok()));
@@ -396,6 +396,25 @@ export class CombinaScene extends Phaser.Scene {
       ctx.fill();
       t.refresh();
     }
+    if (!tex.exists('combina-espuma')) {
+      // ícone do objetivo "espuma": um montinho de bolhas
+      const t = tex.createCanvas('combina-espuma', 88, 88)!;
+      const ctx = t.getContext();
+      for (const [x, y, raio] of [[28, 54, 22], [60, 56, 20], [44, 32, 24], [66, 28, 10], [18, 26, 8]]) {
+        const luz = ctx.createRadialGradient(x - raio * 0.3, y - raio * 0.4, 1, x, y, raio);
+        luz.addColorStop(0, '#ffffff');
+        luz.addColorStop(0.7, '#d5f4ff');
+        luz.addColorStop(1, '#8edcf5');
+        ctx.fillStyle = luz;
+        ctx.beginPath();
+        ctx.arc(x, y, raio, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#4bb8dc';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      t.refresh();
+    }
     if (!tex.exists('combina-seta-baixo')) {
       const t = tex.createCanvas('combina-seta-baixo', 40, 40)!;
       const ctx = t.getContext();
@@ -720,9 +739,19 @@ export class CombinaScene extends Phaser.Scene {
     for (let r = 0; r < LINHAS; r++) {
       for (let c = 0; c < COLUNAS; c++) {
         const n = this.motor.gelatina[r][c];
-        if (n <= 0) continue;
         const x = BX + c * STEP;
         const y = BY + r * STEP;
+        if (this.motor.espuma[r][c]) {
+          // espuma do banho: a casa fica azul clarinha, com bolhas nos cantos
+          g.fillStyle(0xdff7ff, 0.95).fillRoundedRect(x + 1, y + 1, CELL - 2, CELL - 2, 14);
+          g.lineStyle(3, 0x8edcf5, 1).strokeRoundedRect(x + 2, y + 2, CELL - 4, CELL - 4, 13);
+          const lado = (r + c) % 2 ? 1 : -1;
+          for (const [bx, by, raio] of [[0.36, -0.36, 9], [0.22, -0.42, 5], [-0.38, 0.36, 7], [-0.25, 0.42, 4]]) {
+            g.fillStyle(0xffffff, 1).fillCircle(x + CELL / 2 + bx * lado * CELL, y + CELL / 2 + by * CELL, raio);
+            g.lineStyle(2, 0x8edcf5, 1).strokeCircle(x + CELL / 2 + bx * lado * CELL, y + CELL / 2 + by * CELL, raio);
+          }
+        }
+        if (n <= 0) continue;
         g.fillStyle(COR_GELATINA, n >= 2 ? 0.95 : 0.6).fillRoundedRect(x + 2, y + 2, CELL - 4, CELL - 4, 12);
         g.lineStyle(3, n >= 2 ? 0xffd0e6 : 0xff9fcb, 1).strokeRoundedRect(x + 3, y + 3, CELL - 6, CELL - 6, 11);
         g.fillStyle(0xffffff, 0.35).fillRoundedRect(x + 10, y + 8, 26, 6, 3);
@@ -845,6 +874,8 @@ export class CombinaScene extends Phaser.Scene {
         return PECAS[o.cor].sprite;
       case 'gelatina':
         return 'combina-gelatina';
+      case 'espuma':
+        return 'combina-espuma';
       case 'caixas':
         return 'tile-caixa';
       case 'remedios':
@@ -1111,6 +1142,7 @@ export class CombinaScene extends Phaser.Scene {
       travas: f.travas,
       lama: f.lama,
       pulgas: f.pulgas,
+      espuma: f.espuma,
       jogadas: f.jogadas,
     });
   }
@@ -1558,6 +1590,16 @@ export class CombinaScene extends Phaser.Scene {
         const gota = this.add.image(x, y, 'combina-gelatina').setDisplaySize(CELL, CELL).setDepth(7).setAlpha(0.9);
         this.tweens.add({ targets: gota, scale: gota.scale * 1.35, alpha: 0, duration: 320, ease: 'Quad.Out', onComplete: () => gota.destroy() });
         if (gl.restam <= 0) this.voarIcone('combina-gelatina', x, y, 'gelatina', 60);
+      }
+      this.desenharGelatina();
+      fim = Math.max(fim, 320);
+    }
+    if (passo.espumas.length) {
+      for (const p of passo.espumas) {
+        const { x, y } = this.xy(p);
+        const bolha = this.add.image(x, y, 'combina-espuma').setDepth(7).setScale(0.2);
+        this.tweens.add({ targets: bolha, scale: 1.05, alpha: 0, y: y - 26, angle: Phaser.Math.Between(-25, 25), duration: 460, ease: 'Quad.Out', onComplete: () => bolha.destroy() });
+        this.voarIcone('combina-espuma', x, y, 'espuma', 60);
       }
       this.desenharGelatina();
       fim = Math.max(fim, 320);
@@ -2210,13 +2252,15 @@ export class CombinaScene extends Phaser.Scene {
       this.dizer(`Contra o relógio! Você tem ${def.tempo} segundos. Jogue rápido e faça cascatas!`);
       return;
     }
-    if (tipos.includes('pulgas')) this.dizer('Pulguinhas! Combine a peça em que elas estão antes que pulem para outra.');
+    if (tipos.includes('espuma') && this.numero === 61) this.dizer('Hora do banho! Combine em cima da espuma e ela se espalha por toda a combinação.');
+    else if (tipos.includes('pulgas')) this.dizer('Pulguinhas! Combine a peça em que elas estão antes que pulem para outra.');
     else if (tipos.includes('lama')) this.dizer('Limpe toda a lama! Ela cresce quando uma jogada não limpa nenhuma.');
     else if (def.relogio) this.dizer('Bombas-relógio! Combine cada uma antes que o número chegue a zero.');
     else if (def.portais?.length) this.dizer('Portais mágicos levam os petiscos de uma coluna para outra.');
     else if (this.motor.esteira.size) this.dizer('Tem esteira! Depois de cada jogada, os petiscos em cima dela andam uma casa.');
     else if (tipos.includes('gelatina')) this.dizer('Limpe a gelatina rosa: combine petiscos em cima das casas marcadas.');
     else if (tipos.includes('remedios')) this.dizer('Leve o xarope até a última linha para entregar ao paciente!');
+    else if (tipos.includes('espuma')) this.dizer('Espalhe a espuma: comece as combinações em cima das casas azuis!');
     else if (tipos.includes('caixas')) this.dizer('Combine ao lado das caixinhas para quebrar. As de fita roxa aguentam dois golpes.');
     else if (tipos.includes('travas')) this.dizer('Petiscos no gelo ou na grade não saem do lugar. Combine com eles para soltar!');
   }
