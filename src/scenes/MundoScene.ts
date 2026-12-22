@@ -8,7 +8,7 @@ import { afastarIcones, camadasVisiveis, choveAgora, cidadeDaHistoria, figurante
 import { writeSave } from '../core/save';
 import { COLUNAS } from '../data/construcao';
 import { ARTE_OBJETOS, CHAO } from '../data/construcaoArte';
-import { FOCO_DA_TAREFA, type PontoDeInteresse } from '../data/mundo';
+import { FOCO_DA_TAREFA, REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
 import { AREA_CAMERA, CAMADAS, ESCALA_ARTE, FOLHAS, GUIA, ORIGEM, PONTOS, TAMANHO_MAPA } from '../data/mundoCamadas';
 import { CAPITULOS } from '../data/historia';
 import { PECAS_DA_HISTORIA, type PecaDaHistoria } from '../data/historiaCidade';
@@ -136,11 +136,14 @@ export class MundoScene extends Phaser.Scene {
     });
     if (!this.textures.exists('hud-moeda')) preloadAssets(this);
     const base = 'assets/mundo/';
-    for (const n of Object.keys(CAMADAS)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
+    // o que a reforma já tirou da cidade não volta: fica fora da memória do celular
+    const feitas = Math.min(this.g.state.mundoVisto, this.g.state.reforma.length);
+    const sumiu = new Set(REGRAS_CAMADAS.filter((r) => r.ate !== undefined && feitas >= r.ate).map((r) => r.camada));
+    for (const n of Object.keys(CAMADAS)) if (!sumiu.has(n)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
     carregarPersonagens(this);
     for (const [n, f] of Object.entries(FOLHAS)) if (!this.textures.exists(`mundo-${n}`)) this.load.spritesheet(`mundo-${n}`, `${base}${n}.webp`, { frameWidth: f.w, frameHeight: f.h });
     for (const n of Object.keys(PECAS_DA_HISTORIA)) this.load.image(`mundo-historia-${n}`, `${base}historia-${n}.webp`);
-    for (const n of Object.keys(CHAO)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
+    for (const n of Object.keys(CHAO)) if (!sumiu.has(n)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
     for (const n of Object.keys(ARTE_OBJETOS)) this.load.image(`mundo-obj-${n}`, `${base}obj-${n}.webp`);
     this.load.image('mundo-icone-maca', `${base}icone-maca.webp`);
     if (!this.textures.exists('carro-prata-x-menos')) this.load.image('carro-prata-x-menos', `${base}carro-prata-x-menos.webp`);
@@ -149,6 +152,8 @@ export class MundoScene extends Phaser.Scene {
   create() {
     prepararCamera(this);
     this.cameras.main.fadeIn(260, 243, 231, 254);
+    // o mapa do capítulo 1 não aparece mais: libera a memória dele
+    if (this.textures.exists('domicilio')) this.textures.remove('domicilio');
     this.criarAnimacoes();
     this.ceu();
     const visto = Math.min(this.g.state.mundoVisto, this.g.state.reforma.length);
