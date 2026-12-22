@@ -4,7 +4,7 @@ import type { Giro } from '../data/construcao';
 
 export type Cell =
   | null
-  | { kind: 'item'; chain: ChainId; level: number; wrapped?: boolean; bubbleUntil?: number } // bubbleUntil: item numa bolha até essa hora (epoch ms)
+  | { kind: 'item'; chain: ChainId; level: number; wrapped?: boolean; bubbleUntil?: number; pulga?: boolean } // bubbleUntil: item numa bolha até essa hora (epoch ms); pulga: preso até alguém juntar itens do lado
   | { kind: 'generator'; id: string; nivel?: number } // nivel: melhoria do gerador (sem = 1)
   | { kind: 'chest'; chest: BauId; contents: OrderItem[]; openAt?: number } // openAt: hora em que o baú destranca
   | { kind: 'coin'; level: number } // moedas do tabuleiro: juntam entre si e são recolhidas com um toque
@@ -27,6 +27,7 @@ export interface Order {
   vip?: boolean; // paciente VIP: paga em dobro, dá presente e tem tempo
   expiresAt?: number; // epoch ms em que o paciente VIP vai embora
   elogio?: boolean; // o tutor vai deixar um elogio no mural da clínica
+  caso?: string; // caso especial da história (id em src/data/casos.ts)
   relampagoAte?: number; // presente-relâmpago: entregue até essa hora e ganhe o extra
 }
 
@@ -55,7 +56,8 @@ export interface SaveData {
   mundoVisto: number; // quantas tarefas de reforma o mini mundo já mostrou acontecendo
   turbo: boolean; // geradores no modo turbo (2 de energia, item um nível acima)
   proximoRelampago: number; // epoch ms a partir de quando pode surgir outro presente-relâmpago
-  pedidosNaAbertura: number; // pedidos atendidos quando a clínica foi inaugurada (as cenas do capítulo 4 contam daí)
+  historia: ProgressoHistoria; // capítulo, atendimentos nele e casos especiais
+  pedidosNaAbertura: number; // pedidos atendidos quando a clínica foi inaugurada (a loja do modo construção conta daí)
   teste?: { moedas: number; patinhas: number }; // saldo de antes do dinheiro de teste (src/core/teste.ts)
   construcao: SaveConstrucao; // terreno da clínica: objetos na grade e guardados (src/core/construcao.ts)
   premios: SavePremios; // ciclo de recompensas (src/core/Premios.ts)
@@ -74,6 +76,12 @@ export interface SaveConstrucao {
   itens: ObjetoPosto[];
   guardados: Record<string, number>; // comprados ou ganhos, fora do terreno
   proximoId: number;
+}
+
+export interface ProgressoHistoria {
+  capitulo: number; // até onde a história já chegou (a compra e a reforma também contam: ver Game.chapter)
+  atendidos: number; // pacientes atendidos neste capítulo
+  casos: string[]; // casos especiais resolvidos
 }
 
 export interface ProgressoDiarias {

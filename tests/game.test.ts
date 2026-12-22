@@ -58,7 +58,7 @@ describe('Game', () => {
     const order = g.state.orders[0];
     order.items = [{ chain: 'curativos', level: 3 }];
     g.state.board[28] = { kind: 'item', chain: 'curativos', level: 3 };
-    g.state.xp = 9; // falta 1 para o nível 2
+    g.state.xp = g.xpToNext() - 1; // falta 1 para o nível 2
     const events: string[] = [];
     g.on((e) => events.push(e.type));
     expect(g.completeOrder(order.id)).toBe(true);
@@ -80,15 +80,15 @@ describe('Game', () => {
   it('casas bloqueadas não recebem itens e abrem no nível certo', () => {
     const g = new Game(undefined, fixedRng());
     expect(g.isLocked(0)).toBe(true);
-    expect(g.lockLevel(7)).toBe(4);
+    expect(g.lockLevel(7)).toBe(5);
     expect(g.emptyCells()).not.toContain(0);
     g.state.board[14] = { kind: 'item', chain: 'curativos', level: 1 };
     expect(g.move(14, 7)).toBe('invalid');
     const opened: number[] = [];
     g.on((e) => e.type === 'cellsUnlocked' && opened.push(...e.cells));
-    g.state.level = 3;
+    g.state.level = 4;
     g.addXp(g.xpToNext());
-    expect(g.state.level).toBe(4);
+    expect(g.state.level).toBe(5);
     expect(opened).toEqual([7, 13]);
     expect(g.isLocked(7)).toBe(false);
   });

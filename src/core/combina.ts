@@ -9,6 +9,7 @@
 // Lama ocupa a casa como a caixinha, mas se espalha para uma vizinha quando a jogada não limpa nenhuma.
 // Quadrado 2x2 cria o peixinho, que nada até um obstáculo (ou uma peça qualquer) e acerta ali.
 // Bomba-relógio é uma peça comum com contagem: se chegar a zero, a fase acaba.
+// Pulguinha fica em cima de uma peça comum e pula para uma vizinha depois de cada jogada; combinar a peça pega ela.
 // O tabuleiro pode ter buracos (casas que não existem), portais (o que cai numa casa sai em outra)
 // e esteiras (depois de cada jogada as peças andam uma casa).
 import type { Rng } from './rng';
@@ -24,6 +25,7 @@ export interface Peca {
   trava?: Trava; // presa no gelo ou na grade
   camadas?: number; // camadas da trava ou da caixinha
   relogio?: number; // bomba-relógio: jogadas até estourar
+  pulga?: boolean; // tem uma pulguinha em cima: some junto com a peça, senão pula para a vizinha
 }
 
 export const COR_NOVELO = -1;
@@ -59,6 +61,7 @@ export interface ResultadoTroca {
   embaralho?: { de: Pos; para: Pos; peca: Peca }[]; // quando acabam as jogadas
   relogios?: { pos: Pos; peca: Peca; restam: number }[]; // bombas-relógio depois da jogada
   estourou?: boolean; // alguma bomba-relógio chegou a zero
+  pulos?: { de: Pos; para: Pos; sai: Peca; entra: Peca }[]; // pulguinhas que trocaram de peça depois da jogada
 }
 
 export const PONTOS_POR_PECA = 60;
@@ -87,6 +90,7 @@ export function multiplicadorDaCascata(cascata: number) {
  *  i / I  peça no gelo (1 / 2 camadas)     #  peça na grade
  *  c / C  caixinha (1 / 2 camadas)         r  remédio (começa ali)
  *  l  lama              t  bomba-relógio       x  buraco (casa que não existe)
+ *  p  peça com pulguinha
  *  > < ^ v  esteira (a peça anda uma casa nessa direção depois de cada jogada)
  */
 export type Mapa = string[];
@@ -324,6 +328,7 @@ export class Combina {
             (em(r - 1, c) === cor && em(r, c - 1) === cor && em(r - 1, c - 1) === cor)
           );
           const p = this.nova(cor);
+          if (l === 'p') p.pulga = true;
           if (l === 't') p.relogio = this.relogio?.jogadas ?? 10;
           if (l === 'i' || l === 'I') Object.assign(p, { trava: 'gelo', camadas: l === 'I' ? 2 : 1 });
           if (l === '#') Object.assign(p, { trava: 'grade', camadas: 1 });
@@ -475,7 +480,7 @@ export class Combina {
         if ((r === origem.r && c === origem.c) || evitar.has(k)) continue;
         const p = this.grade[r][c];
         if (!p || p.cor === COR_REMEDIO) continue;
-        if (this.gelatina[r][c] > 0 || this.bloco(p) || p.trava || p.relogio !== undefined) prioridade.push({ r, c });
+        if (this.gelatina[r][c] > 0 || this.bloco(p) || p.trava || p.pulga || p.relogio !== undefined) prioridade.push({ r, c });
         else if (p.cor >= 0) comuns.push({ r, c });
       }
     }
@@ -684,7 +689,7 @@ export class Combina {
         for (const [dr, dc] of VIZ) {
           const v = { r: r + dr, c: c + dc };
           const p = this.peca(v);
-          if (p && p.cor >= 0 && !p.especial && !p.trava && p.relogio === undefined && !alvos.some((a) => a.r === v.r && a.c === v.c)) alvos.push(v);
+          if (p && p.cor >= 0 && !p.especial && !p.trava && !p.pulga && p.relogio === undefined && !alvos.some((a) => a.r === v.r && a.c === v.c)) alvos.push(v);
         }
       }
     }
@@ -695,6 +700,27 @@ export class Combina {
     this.grade[pos.r][pos.c] = peca;
     passo.lamas.push({ pos, peca, antiga });
     return true;
+  }
+
+  /** Cada pulguinha que sobrou pula para uma peça comum vizinha (se não houver nenhuma, fica onde está). */
+  private pularPulgas() {
+    const pulos: NonNullable<ResultadoTroca['pulos']> = [];
+    const onde: Pos[] = [];
+    for (let r = 0; r < this.linhas; r++) for (let c = 0; c < this.colunas; c++) if (this.grade[r][c]?.pulga) onde.push({ r, c });
+    for (const de of onde) {
+      const alvos = VIZ.map(([dr, dc]) => ({ r: de.r + dr, c: de.c + dc })).filter((v) => {
+        const p = this.peca(v);
+        return !!p && p.cor >= 0 && !p.especial && !p.trava && !p.pulga && p.relogio === undefined;
+      });
+      if (!alvos.length) continue;
+      const para = alvos[Math.floor(this.rng() * alvos.length)];
+      const sai = this.peca(de)!;
+      const entra = this.peca(para)!;
+      delete sai.pulga;
+      entra.pulga = true;
+      pulos.push({ de, para, sai, entra });
+    }
+    return pulos;
   }
 
   private passoVazio(cascata: number): Passo {
@@ -774,6 +800,8 @@ export class Combina {
         const pl = this.passoVazio(cascata);
         if (this.espalharLama(pl)) passos.push(pl);
       }
+      const pulos = this.pularPulgas();
+      if (pulos.length) res.pulos = pulos;
       // bombas-relógio que sobraram contam uma jogada (as que acabaram de nascer não)
       const recem = new Set(passos.flatMap((p) => p.novas.map((n) => n.peca.id)));
       const relogios: NonNullable<ResultadoTroca['relogios']> = [];
@@ -958,7 +986,7 @@ export class Combina {
     for (let r = 0; r < this.linhas; r++) {
       for (let c = 0; c < this.colunas; c++) {
         const p = this.grade[r][c];
-        if (p && p.cor >= 0 && !p.especial && !p.trava && p.relogio === undefined) livres.push({ r, c });
+        if (p && p.cor >= 0 && !p.especial && !p.trava && !p.pulga && p.relogio === undefined) livres.push({ r, c });
       }
     }
     for (let i = livres.length - 1; i > 0; i--) {
@@ -1093,7 +1121,9 @@ export class Combina {
     for (let tentativa = 0; tentativa < 300; tentativa++) {
       for (const p of posicoes) {
         const antiga = this.grade[p.r][p.c]!;
-        this.grade[p.r][p.c] = antiga.especial ? antiga : this.nova();
+        const nova = antiga.especial ? antiga : this.nova();
+        if (antiga.pulga) nova.pulga = true;
+        this.grade[p.r][p.c] = nova;
       }
       if (!this.encontrarGrupos().length && this.temJogada()) break;
     }
@@ -1110,10 +1140,12 @@ export type Objetivo =
   | { tipo: 'caixas'; qtd: number } // quebrar caixinhas
   | { tipo: 'remedios'; qtd: number } // levar remédios até embaixo
   | { tipo: 'travas'; qtd: number } // soltar peças do gelo ou da grade
+  | { tipo: 'pulgas'; qtd: number } // pegar pulguinhas (combinando a peça em que elas estão)
   | { tipo: 'lama'; qtd: number }; // limpar toda a lama (qtd = quanto tinha no começo)
 
 export interface FaseDef {
   numero: number;
+  dificil?: boolean; // fase de desafio: aperta mais e paga em dobro
   jogadas: number;
   cores: number;
   objetivos: Objetivo[];
@@ -1135,6 +1167,7 @@ export class Fase {
   caixas = 0;
   remedios = 0;
   travas = 0;
+  pulgas = 0;
   maiorCascata = 0;
   /** Lama no tabuleiro agora (começa com a do mapa, cresce quando se espalha). */
   lama: number;
@@ -1169,6 +1202,7 @@ export class Fase {
       this.pontos += p.pontos;
       this.maiorCascata = Math.max(this.maiorCascata, p.cascata);
       for (const r of p.removidas) if (r.peca.cor >= 0 && r.peca.cor < this.coletadas.length) this.coletadas[r.peca.cor]++;
+      this.pulgas += p.removidas.filter((r) => r.peca.pulga).length;
       this.gelatinas += p.gelatinas.filter((g) => g.restam === 0).length;
       this.caixas += p.caixas.filter((c) => c.restam <= 0 && c.peca.cor === COR_CAIXA).length;
       this.lama -= p.caixas.filter((c) => c.restam <= 0 && c.peca.cor === COR_LAMA).length;
@@ -1209,6 +1243,8 @@ export class Fase {
         return Math.max(0, o.qtd - this.remedios);
       case 'travas':
         return Math.max(0, o.qtd - this.travas);
+      case 'pulgas':
+        return Math.max(0, o.qtd - this.pulgas);
       case 'lama':
         return Math.max(0, this.lama);
     }
@@ -1237,7 +1273,7 @@ export class Fase {
 /** Contagens de obstáculos de um mapa (para montar os objetivos das fases). */
 export function contarMapa(mapa: Mapa) {
   const n = (letras: string) => mapa.join('').split('').filter((l) => letras.includes(l)).length;
-  return { gelatina: n('gG'), caixas: n('cC'), travas: n('iI#'), remedios: n('r'), lama: n('l'), relogios: n('t'), buracos: n('x') };
+  return { gelatina: n('gG'), caixas: n('cC'), travas: n('iI#'), remedios: n('r'), lama: n('l'), relogios: n('t'), pulgas: n('p'), buracos: n('x') };
 }
 
 /** Progresso salvo depois de vencer uma fase: libera a próxima e guarda o melhor número de estrelas. */

@@ -66,8 +66,10 @@ describe('Mini mundo', () => {
     const g = new Game(undefined, fixo, 0);
     g.state.clinicaComprada = true;
     g.state.patinhas = 100;
+    g.state.coins = 9999;
     expect(g.revelacaoPendente()).toBeNull();
     g.renovate();
+    g.state.historia.casos.push('c3_prego'); // sem caso difícil esperando
     g.renovate();
     expect(g.revelacaoPendente()).toBe(1);
     g.marcarRevelado();

@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
+    "calibrar": "vite-node scripts/calibrar-combina.ts",
     "arte:exportar": "node scripts/exportar-arte.mjs http://localhost:5173/prototipo/ 512"
   },
   "dependencies": {

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
+import { CASOS, ULTIMO_CAPITULO, casosDoCapitulo, metaDeAtendimentos } from '../src/data/casos';
+import { MAX_LEVEL } from '../src/data/chains';
+import { PATIENTS } from '../src/data/patients';
 import { CAPITULOS, CENAS, PERSONAGENS } from '../src/data/historia';
 import { TAREFAS_REFORMA } from '../src/data/reforma';
 
@@ -15,6 +18,12 @@ function atender(g: Game) {
   expect(g.completeOrder(o.id)).toBe(true);
 }
 
+/** Atende até o capítulo mudar. */
+function terminarCapitulo(g: Game) {
+  const cap = g.chapter();
+  for (let k = 0; k < 200 && g.chapter() === cap; k++) atender(g);
+}
+
 describe('História: domicílio, compra da clínica e reforma', () => {
   it('começa no capítulo 1, sem clínica e sem poder reformar', () => {
     const g = new Game(undefined, fixo, 0);
@@ -23,23 +32,29 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     g.state.patinhas = 999;
     expect(g.canRenovate()).toBe(false);
     expect(g.renovate()).toBeNull();
-    expect(g.chapterProgress()).toEqual({ done: 0, goal: BALANCE.chapter1Orders });
+    expect(g.chapterProgress()).toEqual({ done: 0, goal: metaDeAtendimentos(1) });
   });
 
   it('atender os pacientes a domicílio leva ao capítulo 2 e avisa a tela', () => {
     const g = new Game(undefined, fixo, 0);
     const caps: number[] = [];
     g.on((e) => e.type === 'chapterChanged' && caps.push(e.chapter));
-    for (let k = 0; k < BALANCE.chapter1Orders; k++) atender(g);
+    for (let k = 0; k < metaDeAtendimentos(1) - 1; k++) atender(g);
+    expect(g.chapter()).toBe(1);
+    atender(g);
     expect(g.chapter()).toBe(2);
+    expect(g.chapterProgress().goal).toBe(BALANCE.clinicPrice);
     expect(caps).toEqual([2]);
   });
 
-  it('a clínica só é comprada no capítulo 2 e com o dinheiro todo', () => {
+  it('a clínica só é comprada no capítulo 2, com os casos resolvidos e com o dinheiro todo', () => {
     const g = new Game(undefined, fixo, 0);
     g.state.coins = BALANCE.clinicPrice;
     expect(g.buyClinic()).toBe(false); // ainda no capítulo 1
-    g.state.ordersCompleted = BALANCE.chapter1Orders;
+    terminarCapitulo(g);
+    g.state.coins = BALANCE.clinicPrice;
+    expect(g.canBuyClinic()).toBe(false); // faltam os casos difíceis
+    g.state.historia.casos.push(...casosDoCapitulo(2).map((c) => c.id));
     g.state.coins = BALANCE.clinicPrice - 1;
     expect(g.canBuyClinic()).toBe(false);
     g.state.coins = BALANCE.clinicPrice + 7;
@@ -53,16 +68,37 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     expect(g.buyClinic()).toBe(false);
   });
 
-  it('terminar a reforma inaugura a clínica (capítulo 4)', () => {
+  it('a obra para quando chega um caso difícil e cobra moedas e patinhas', () => {
     const g = new Game(undefined, fixo, 0);
     g.state.clinicaComprada = true;
     g.state.patinhas = 999;
+    expect(g.canRenovate()).toBe(false); // sem moedas
+    g.state.coins = TAREFAS_REFORMA[0].custo;
+    g.state.xp = -9999; // sem prêmio de nível no meio da conta
+    expect(g.renovate()?.id).toBe('terreno');
+    expect(g.state.coins).toBe(0);
+    g.state.coins = 99999;
+    expect(g.casoPendente()?.id).toBe('c3_prego');
+    expect(g.state.orders[0].caso).toBe('c3_prego');
+    expect(g.renovate()).toBeNull();
+    atender(g);
+    expect(g.renovate()?.id).toBe('banco');
+  });
+
+  it('terminar a reforma inaugura a clínica (capítulo 4)', () => {
+    const g = new Game(undefined, fixo, 0);
+    g.state.clinicaComprada = true;
+    g.state.coins = 99999;
+    g.state.patinhas = 999;
     const caps: number[] = [];
     g.on((e) => e.type === 'chapterChanged' && caps.push(e.chapter));
-    for (let k = 0; k < TAREFAS_REFORMA.length; k++) expect(g.renovate()).not.toBeNull();
+    for (let k = 0; k < TAREFAS_REFORMA.length; k++) {
+      while (g.casoPendente()) atender(g);
+      expect(g.renovate()).not.toBeNull();
+    }
     expect(g.chapter()).toBe(4);
     expect(caps).toEqual([4]);
-    expect(g.chapterProgress()).toEqual({ done: 1, goal: 1 });
+    expect(g.chapterProgress()).toEqual({ done: 0, goal: metaDeAtendimentos(4) });
   });
 
   it('as cenas aparecem na ordem da história, uma vez só', () => {
@@ -70,10 +106,10 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     expect(g.pendingScene()?.id).toBe('cena_intro');
     g.markSceneSeen('cena_intro');
     expect(g.pendingScene()).toBeNull();
-    g.state.ordersCompleted = 3;
+    for (let k = 0; k < 5; k++) atender(g);
     expect(g.pendingScene()?.id).toBe('cena_chuva');
     g.markSceneSeen('cena_chuva');
-    g.state.ordersCompleted = BALANCE.chapter1Orders;
+    terminarCapitulo(g);
     expect(g.pendingScene()?.id).toBe('cena_vende_se');
     g.markSceneSeen('cena_vende_se');
     g.state.clinicaComprada = true;
@@ -91,7 +127,8 @@ describe('História: domicílio, compra da clínica e reforma', () => {
   });
 
   it('toda cena tem capítulo válido e personagens que existem', () => {
-    expect(CAPITULOS.map((c) => c.numero)).toEqual([1, 2, 3, 4]);
+    expect(CAPITULOS.map((c) => c.numero)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(CAPITULOS).toHaveLength(ULTIMO_CAPITULO);
     for (const c of CENAS) {
       expect(c.quando.capitulo).toBeGreaterThanOrEqual(1);
       expect(c.quando.capitulo).toBeLessThanOrEqual(CAPITULOS.length);
@@ -99,6 +136,88 @@ describe('História: domicílio, compra da clínica e reforma', () => {
       for (const f of c.falas) if (f.quem !== 'narrador') expect(PERSONAGENS[f.quem]).toBeDefined();
     }
     expect(new Set(CENAS.map((c) => c.id)).size).toBe(CENAS.length);
+    // cada capítulo tem uma cena de abertura, e as outras cabem dentro dele
+    for (const { numero } of CAPITULOS) {
+      const cenas = CENAS.filter((c) => c.quando.capitulo === numero);
+      expect(cenas.filter((c) => !c.nova)).toHaveLength(1);
+      for (const c of cenas) {
+        if (metaDeAtendimentos(numero)) expect(c.quando.pedidos ?? 0, c.id).toBeLessThanOrEqual(metaDeAtendimentos(numero));
+        expect(c.quando.casos ?? 0, c.id).toBeLessThanOrEqual(casosDoCapitulo(numero).length);
+      }
+    }
+  });
+
+  it('os casos especiais existem, crescem dentro do capítulo e pedem itens possíveis', () => {
+    expect(new Set(CASOS.map((c) => c.id)).size).toBe(CASOS.length);
+    for (const c of CASOS) {
+      expect(PERSONAGENS[c.quem], c.id).toBeDefined();
+      expect(PATIENTS.some((x) => x.id === c.patientId), c.id).toBe(true);
+      expect(c.itens.length).toBeLessThanOrEqual(3);
+      for (const it of c.itens) expect(it.level).toBeLessThanOrEqual(MAX_LEVEL);
+    }
+    for (const { numero } of CAPITULOS) {
+      const n = casosDoCapitulo(numero).map((c) => ('atendidos' in c.quando ? c.quando.atendidos : c.quando.reforma));
+      expect(n.length).toBeGreaterThanOrEqual(3);
+      expect(n).toEqual([...new Set(n)].sort((a, b) => a - b));
+    }
+  });
+
+  it('com um caso especial na fila, só ele faz o capítulo andar', () => {
+    const g = new Game(undefined, fixo, 0);
+    for (let k = 0; k < 4; k++) atender(g);
+    expect(g.state.orders[0].caso).toBe('c1_pingo');
+    expect(g.state.orders).toHaveLength(BALANCE.ordersVisible);
+    const comum = g.state.orders[1];
+    comum.items = [{ chain: 'curativos', level: 1 }];
+    g.state.board[g.emptyCells()[0]] = { kind: 'item', chain: 'curativos', level: 1 };
+    expect(g.completeOrder(comum.id)).toBe(true);
+    expect(g.chapterProgress().done).toBe(4);
+    const energia = g.state.energy;
+    g.state.xp = -9999; // sem prêmio de nível no meio da conta
+    atender(g);
+    expect(g.chapterProgress().done).toBe(5);
+    expect(g.state.historia.casos).toEqual(['c1_pingo']);
+    expect(g.state.energy).toBe(energia + 20);
+  });
+
+  it('a história inteira dá para terminar, do capítulo 1 ao 10, com todas as cenas', () => {
+    const g = new Game(undefined, Math.random, 0);
+    const vistas: string[] = [];
+    for (let k = 0; k < 2000 && !(g.historiaCompleta() && !g.pendingScene()); k++) {
+      const c = g.pendingScene();
+      if (c) {
+        g.markSceneSeen(c.id);
+        vistas.push(c.id);
+        continue;
+      }
+      g.state.coins += 500;
+      g.state.patinhas += 5;
+      // tabuleiro livre: o teste é sobre a ordem da história
+      g.state.board = g.state.board.map((x) => (x?.kind === 'generator' ? x : null));
+      if (g.canBuyClinic()) g.buyClinic();
+      else if (g.canRenovate()) g.renovate();
+      else atender(g);
+    }
+    expect(g.historiaCompleta()).toBe(true);
+    expect(vistas).toEqual(CENAS.map((c) => c.id));
+  });
+
+  it('save da versão 9 não volta de capítulo e mantém o que já estava liberado', () => {
+    const v9 = (extra: object) => {
+      const v: any = { ...Game.newState(0), version: 9, ...extra };
+      delete v.historia;
+      return new Game(migrate(v)!, fixo, 0);
+    };
+    expect(v9({ ordersCompleted: 3, level: 1 }).chapter()).toBe(1);
+    expect(v9({ ordersCompleted: 9, level: 3 }).chapter()).toBe(2);
+    const obra = v9({ ordersCompleted: 20, level: 4, clinicaComprada: true, reforma: ['terreno', 'banco'] });
+    expect(obra.chapter()).toBe(3);
+    expect(obra.isLocked(2)).toBe(obra.state.level < obra.lockLevel(2)!);
+    const pronta = v9({ ordersCompleted: 60, pedidosNaAbertura: 40, level: 7, clinicaComprada: true, reforma: TAREFAS_REFORMA.map((t) => t.id) });
+    expect(pronta.chapter()).toBe(4);
+    expect(pronta.chapterProgress().done).toBe(20);
+    expect(pronta.isLocked(61)).toBe(false);
+    expect(CENAS.filter((c) => c.quando.capitulo < 4).every((c) => pronta.state.seenChapters.includes(c.id))).toBe(true);
   });
 
   it('save da versão 5 com reforma feita vira dono da clínica e pula as cenas do começo', () => {

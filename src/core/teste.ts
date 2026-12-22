@@ -1,7 +1,7 @@
-// TEMPORÁRIO: dinheiro para validar as compras. Antes de abrir o jogo para outras pessoas, mude `ligado` para false.
+// Dinheiro para validar as compras. Desligado: quem recebeu devolve o que sobrou na próxima vez que abrir o jogo.
 import type { SaveData } from './types';
 
-export const DINHEIRO_DE_TESTE = { ligado: true, moedas: 100_000_000, patinhas: 100 };
+export const DINHEIRO_DE_TESTE = { ligado: false, moedas: 100_000_000, patinhas: 100 };
 
 /** Dá o dinheiro uma vez por save; desligado, tira o que sobrou dele sem deixar menos do que havia antes. */
 export function dinheiroDeTeste(s: SaveData, cfg = DINHEIRO_DE_TESTE) {

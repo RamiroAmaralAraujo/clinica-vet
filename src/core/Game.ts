@@ -1,6 +1,7 @@
 // Toda a regra do jogo, sem nada de desenho. A cena só chama estes métodos e redesenha.
-import { BALANCE, LOCKED_CELLS, START_WRAPPED } from '../data/balance';
+import { BALANCE, LOCKED_CELLS, PULGAS, START_WRAPPED } from '../data/balance';
 import { BAUS, type BauId } from '../data/baus';
+import { caso, casosDoCapitulo, ULTIMO_CAPITULO, metaDeAtendimentos, type CasoDef } from '../data/casos';
 import { CHAINS, MAX_LEVEL, type ChainId } from '../data/chains';
 import { GENERATORS, GENERATOR_MAX_LEVEL, GENERATOR_UPGRADES, type GeneratorDef, type GeneratorUpgrade } from '../data/generators';
 import { PATIENTS, PET_NAMES } from '../data/patients';
@@ -16,7 +17,7 @@ import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -34,6 +35,9 @@ export type GameEvent =
   | { type: 'flashWon'; order: Order; premio: Premio }
   | { type: 'praised'; order: Order; muralCheio: boolean }
   | { type: 'raceFinished'; lugar: number }
+  | { type: 'caseSolved'; caso: CasoDef }
+  | { type: 'fleaJumped'; index: number }
+  | { type: 'fleasGone'; cells: number[] }
   | { type: 'renovated'; task: TarefaReforma }
   | { type: 'clinicBought' }
   | { type: 'chapterChanged'; chapter: number };
@@ -50,6 +54,11 @@ export type ChestTap =
   | { kind: 'dropped'; index: number; emptied: boolean } // soltou um item na casa `index`
   | { kind: 'boardFull' }
   | { kind: 'notChest' };
+
+/** Item que dá para arrastar, vender, guardar e entregar. */
+export function itemSolto(c: Cell): c is Extract<Cell, { kind: 'item' }> {
+  return c?.kind === 'item' && !c.wrapped && !c.bubbleUntil && !c.pulga;
+}
 
 export class Game {
   state: SaveData;
@@ -101,6 +110,7 @@ export class Game {
       mundoVisto: 0,
       turbo: false,
       proximoRelampago: 0,
+      historia: { capitulo: 1, atendidos: 0, casos: [] },
       pedidosNaAbertura: 0,
       construcao: construcaoNova(),
       premios: premiosNovos(now),
@@ -329,7 +339,7 @@ export class Game {
   /** Junta os itens soltos por cadeia e nível, do maior para o menor. Geradores e afins ficam onde estão. */
   organizar(): boolean {
     const b = this.state.board;
-    const solto = (c: Cell) => (c?.kind === 'item' && !c.wrapped && !c.bubbleUntil) || c?.kind === 'coin';
+    const solto = (c: Cell) => itemSolto(c) || c?.kind === 'coin';
     const casas = b.map((c, i) => ((c === null || solto(c)) && !this.isLocked(i) ? i : -1)).filter((i) => i >= 0);
     const ordem = Object.keys(CHAINS);
     const chave = (c: Cell) => (c?.kind === 'item' ? ordem.indexOf(c.chain) * 100 - c.level : c?.kind === 'coin' ? 9000 - c.level : 0);
@@ -401,7 +411,7 @@ export class Game {
     const c = b[to];
     if (!a) return 'invalid';
     this.vendaDesfazivel = null;
-    if (a.kind === 'item' && (a.wrapped || a.bubbleUntil)) return 'invalid'; // embalado ou na bolha não sai do lugar
+    if (a.kind === 'item' && !itemSolto(a)) return 'invalid'; // embalado, na bolha ou com pulga não sai do lugar
     if (c?.kind === 'item' && c.bubbleUntil) return 'invalid';
     if (c === null) {
       b[to] = a;
@@ -430,9 +440,10 @@ export class Game {
       this.placePending();
       this.countDaily('juncoes', now);
       this.premios.aoJuntar();
+      this.espantarPulgas(to);
       return unwrapped ? 'unwrapped' : 'merged';
     }
-    if (c.kind === 'item' && c.wrapped) return 'invalid'; // não dá para trocar de lugar com item embalado
+    if (c.kind === 'item' && !itemSolto(c)) return 'invalid'; // não dá para trocar de lugar com item embalado ou com pulga
     b[to] = a;
     b[from] = c;
     return 'swapped';
@@ -453,6 +464,7 @@ export class Game {
       this.discover(it.chain, it.level + 1);
       this.countDaily('juncoes', now);
       this.premios.aoJuntar();
+      this.espantarPulgas(to);
       return 'wild';
     }
     // tesoura: o item vira dois do nível de baixo (o segundo vai para onde estava a tesoura)
@@ -471,7 +483,7 @@ export class Game {
   /** Vende um item por moedas. Geradores não podem ser vendidos. */
   sell(index: number): number {
     const cell = this.state.board[index];
-    if (cell?.kind !== 'item' || cell.wrapped || cell.bubbleUntil) return 0;
+    if (!itemSolto(cell)) return 0;
     const value = CHAINS[cell.chain].items[cell.level - 1].sellValue;
     this.state.board[index] = null;
     this.state.coins += value;
@@ -618,9 +630,40 @@ export class Game {
   // ---------- Pedidos ----------
 
   fillOrders(now = Date.now()) {
+    this.chamarCaso();
     while (this.state.orders.length < BALANCE.ordersVisible) {
       this.state.orders.push(this.makeOrder(now));
     }
+  }
+
+  /** Caso especial que já chegou e ainda não foi resolvido: ele segura a história até ser atendido. */
+  casoPendente(): CasoDef | null {
+    const h = this.state.historia;
+    const c = casosDoCapitulo(this.chapter()).find((x) => !h.casos.includes(x.id));
+    if (!c) return null;
+    const chegou = 'atendidos' in c.quando ? h.atendidos >= c.quando.atendidos - 1 : this.state.reforma.length >= c.quando.reforma;
+    return chegou ? c : null;
+  }
+
+  /** O caso especial entra no primeiro cartão. Se os cartões estiverem cheios, toma o lugar do último pedido comum. */
+  private chamarCaso() {
+    const c = this.casoPendente();
+    const s = this.state;
+    s.orders = s.orders.filter((o) => !o.caso || o.caso === c?.id);
+    if (!c || s.orders.some((o) => o.caso)) return;
+    if (s.orders.length >= BALANCE.ordersVisible) {
+      const comum = s.orders.map((o) => !o.vip).lastIndexOf(true);
+      s.orders.splice(comum, 1);
+    }
+    const abertas = unlockedChains(s.level);
+    s.orders.unshift({
+      id: s.nextOrderId++,
+      patientId: c.patientId,
+      petName: c.pet,
+      caso: c.id,
+      // quem ainda não abriu uma cadeia recebe o mesmo desafio na última que abriu
+      items: c.itens.map((it) => ({ chain: abertas.includes(it.chain) ? it.chain : abertas[abertas.length - 1], level: it.level })),
+    });
   }
 
   private makeOrder(now: number): Order {
@@ -629,8 +672,7 @@ export class Game {
     const count = randInt(1, def.maxItemsPerOrder, this.rng);
     const items: OrderItem[] = [];
     for (let i = 0; i < count; i++) {
-      // Pedidos variam entre nível 2 e o máximo do nível atual do jogador.
-      items.push({ chain: pick(chains, this.rng), level: randInt(2, def.maxOrderLevel, this.rng) });
+      items.push({ chain: pick(chains, this.rng), level: randInt(def.minOrderLevel, def.maxOrderLevel, this.rng) });
     }
     const order: Order = {
       id: this.state.nextOrderId++,
@@ -658,7 +700,7 @@ export class Game {
     }
     if (s.level < RELAMPAGO.desdeNivel || now < s.proximoRelampago) return;
     if (s.orders.some((o) => o.relampagoAte !== undefined)) return;
-    const livres = s.orders.filter((o) => !o.vip);
+    const livres = s.orders.filter((o) => !o.vip && !o.caso);
     if (!livres.length) return;
     const o = pick(livres, this.rng);
     o.relampagoAte = now + RELAMPAGO.duraMs;
@@ -692,7 +734,7 @@ export class Game {
     const used = new Set<number>();
     return order.items.map((it) => {
       const idx = this.state.board.findIndex(
-        (c, i) => !used.has(i) && c?.kind === 'item' && !c.wrapped && !c.bubbleUntil && c.chain === it.chain && c.level === it.level,
+        (c, i) => !used.has(i) && itemSolto(c) && c.chain === it.chain && c.level === it.level,
       );
       if (idx === -1) return null;
       used.add(idx);
@@ -704,7 +746,7 @@ export class Game {
   pecasPara(chain: ChainId, level: number): number {
     let n = 0;
     for (const c of this.state.board) {
-      if (c?.kind === 'item' && !c.wrapped && !c.bubbleUntil && c.chain === chain && c.level <= level) n += 2 ** (c.level - 1);
+      if (itemSolto(c) && c.chain === chain && c.level <= level) n += 2 ** (c.level - 1);
     }
     return Math.min(n, 2 ** (level - 1));
   }
@@ -715,11 +757,11 @@ export class Game {
 
   orderReward(order: Order) {
     const base = order.items.reduce((sum, it) => sum + 2 ** (it.level - 1), 0);
-    const vip = order.vip ? 2 : 1;
+    const vezes = order.caso ? BALANCE.caseMultiplier : order.vip ? 2 : 1;
     return {
-      coins: base * BALANCE.orderCoinMultiplier * vip,
+      coins: Math.round(base * BALANCE.orderCoinMultiplier * vezes),
       xp: Math.max(1, Math.round(base * BALANCE.orderXpMultiplier)),
-      patinhas: order.items.length + (order.vip ? 2 : 0),
+      patinhas: order.items.length + (order.caso ? BALANCE.casePaws : order.vip ? 2 : 0),
       gift: !!order.vip,
     };
   }
@@ -735,11 +777,16 @@ export class Game {
     this.state.coins += reward.coins;
     this.state.patinhas += reward.patinhas;
     this.state.ordersCompleted++;
+    const especial = this.contarNaHistoria(order);
     this.countDaily('pedidos', now);
     this.state.orders = this.state.orders.filter((o) => o.id !== orderId);
     this.emit({ type: 'orderCompleted', order, coins: reward.coins, xp: reward.xp });
     this.vendaDesfazivel = null;
     this.premios.aoAtender(order, reward.coins, now);
+    if (especial) {
+      this.darPremio(especial.premio);
+      this.emit({ type: 'caseSolved', caso: especial });
+    }
     if (order.elogio) this.emit({ type: 'praised', order, muralCheio: this.premios.aoReceberElogio() });
     if (order.relampagoAte !== undefined && order.relampagoAte > now) {
       this.darPremio(RELAMPAGO.premio);
@@ -751,9 +798,55 @@ export class Game {
     if (reward.gift) this.giveChest('presente');
     if (this.state.ordersCompleted % BALANCE.giftEveryOrders === 0) this.giveChest('presente');
     this.addXp(reward.xp);
-    this.fillOrders(now);
     this.checkChapter(antes);
+    this.fillOrders(now);
+    if (this.state.level >= PULGAS.desdeNivel && this.rng() > 1 - PULGAS.chance) this.soltarPulga();
     return true;
+  }
+
+  /** Anota o atendimento no capítulo. Com um caso especial à espera, só ele faz a história andar. */
+  private contarNaHistoria(order: Order): CasoDef | null {
+    const h = this.state.historia;
+    const pendente = this.casoPendente();
+    const c = caso(order.caso);
+    if (!c || c.id !== pendente?.id) {
+      if (!pendente) h.atendidos++;
+      return null;
+    }
+    h.casos.push(c.id);
+    h.atendidos++;
+    const cap = this.chapter();
+    const acabou = casosDoCapitulo(cap).every((x) => h.casos.includes(x.id));
+    // os capítulos 2 e 3 terminam com a compra e com a reforma
+    if (acabou && (cap === 1 || (cap > 3 && cap < ULTIMO_CAPITULO))) h.capitulo = cap + 1;
+    return c;
+  }
+
+  // ---------- Pulguinhas ----------
+
+  /** Uma pulguinha pula num item solto e prende ele no lugar. */
+  private soltarPulga() {
+    const b = this.state.board;
+    if (b.filter((c) => c?.kind === 'item' && c.pulga).length >= PULGAS.max) return;
+    const alvos = b.map((c, i) => (itemSolto(c) ? i : -1)).filter((i) => i >= 0);
+    if (!alvos.length) return;
+    const i = pick(alvos, this.rng);
+    (b[i] as { pulga?: boolean }).pulga = true;
+    this.vendaDesfazivel = null;
+    this.emit({ type: 'fleaJumped', index: i });
+  }
+
+  /** Juntar itens espanta as pulguinhas das oito casas em volta. */
+  private espantarPulgas(perto: number) {
+    const cols = BALANCE.boardCols;
+    const cells: number[] = [];
+    this.state.board.forEach((c, i) => {
+      if (c?.kind !== 'item' || !c.pulga) return;
+      if (Math.abs((i % cols) - (perto % cols)) > 1 || Math.abs(Math.floor(i / cols) - Math.floor(perto / cols)) > 1) return;
+      delete c.pulga;
+      cells.push(i);
+    });
+    if (cells.length) this.emit({ type: 'fleasGone', cells });
   }
 
   // ---------- Reforma ----------
@@ -763,23 +856,25 @@ export class Game {
     return TAREFAS_REFORMA[this.state.reforma.length] ?? null;
   }
 
-  /** Só dá para reformar depois de comprar a clínica. */
+  /** Só dá para reformar depois de comprar a clínica, sem caso especial esperando e com as patinhas e moedas da tarefa. */
   canRenovate(): boolean {
     const t = this.nextRenovation();
-    return this.state.clinicaComprada && !!t && this.state.patinhas >= t.patinhas;
+    return this.state.clinicaComprada && !!t && !this.casoPendente() && this.state.patinhas >= t.patinhas && this.state.coins >= t.custo;
   }
 
-  /** Faz a próxima tarefa: gasta patinhas, muda um pedaço do mini mundo e dá moedas e XP. */
+  /** Faz a próxima tarefa: gasta patinhas e moedas, muda um pedaço do mini mundo e dá energia e XP. */
   renovate(): TarefaReforma | null {
     const t = this.nextRenovation();
     if (!t || !this.canRenovate()) return null;
     const antes = this.chapter();
     this.state.patinhas -= t.patinhas;
     this.state.reforma.push(t.id);
-    this.state.coins += t.moedas;
+    this.state.coins -= t.custo;
+    this.state.energy += t.energia; // pode passar do máximo
     this.emit({ type: 'renovated', task: t });
     this.addXp(t.xp);
     this.checkChapter(antes);
+    this.fillOrders();
     return t;
   }
 
@@ -815,30 +910,44 @@ export class Game {
 
   // ---------- História ----------
 
-  /** Capítulo atual: 1 a domicílio, 2 juntando para a clínica, 3 reformando, 4 inaugurada. */
+  /** Capítulo atual: 1 a domicílio, 2 juntando para a clínica, 3 reformando; do 4 em diante, a clínica aberta. */
   chapter(): number {
     const s = this.state;
-    if (!s.clinicaComprada) return s.ordersCompleted < BALANCE.chapter1Orders ? 1 : 2;
-    return s.reforma.length < TAREFAS_REFORMA.length ? 3 : 4;
+    if (!s.clinicaComprada) return s.historia.capitulo < 2 ? 1 : 2;
+    if (s.reforma.length < TAREFAS_REFORMA.length) return 3;
+    return Math.min(ULTIMO_CAPITULO, Math.max(4, s.historia.capitulo));
+  }
+
+  /** A história terminou: todos os casos do último capítulo resolvidos (dá para continuar atendendo). */
+  historiaCompleta(): boolean {
+    return this.chapter() === ULTIMO_CAPITULO && casosDoCapitulo(ULTIMO_CAPITULO).every((c) => this.state.historia.casos.includes(c.id));
+  }
+
+  /** Casos especiais resolvidos no capítulo atual e quantos ele tem. */
+  casosFeitos(): { done: number; goal: number } {
+    const lista = casosDoCapitulo(this.chapter());
+    return { done: lista.filter((c) => this.state.historia.casos.includes(c.id)).length, goal: lista.length };
   }
 
   /** Quanto falta da meta do capítulo (para a barrinha da tela). */
   chapterProgress(): { done: number; goal: number } {
     const s = this.state;
     switch (this.chapter()) {
-      case 1:
-        return { done: s.ordersCompleted, goal: BALANCE.chapter1Orders };
       case 2:
         return { done: Math.min(s.coins, BALANCE.clinicPrice), goal: BALANCE.clinicPrice };
       case 3:
         return { done: s.reforma.length, goal: TAREFAS_REFORMA.length };
-      default:
-        return { done: 1, goal: 1 };
+      default: {
+        const goal = metaDeAtendimentos(this.chapter());
+        return { done: Math.min(s.historia.atendidos, goal), goal };
+      }
     }
   }
 
+  /** A compra pede o preço inteiro e as assinaturas (os casos do capítulo 2). */
   canBuyClinic(): boolean {
-    return this.chapter() === 2 && this.state.coins >= BALANCE.clinicPrice;
+    const assinaturas = this.casosFeitos();
+    return this.chapter() === 2 && assinaturas.done >= assinaturas.goal && this.state.coins >= BALANCE.clinicPrice;
   }
 
   /** Compra a clínica antiga do Seu Antônio: começa o capítulo da reforma. */
@@ -846,15 +955,20 @@ export class Game {
     if (!this.canBuyClinic()) return false;
     this.state.coins -= BALANCE.clinicPrice;
     this.state.clinicaComprada = true;
+    this.checkChapter(2, false);
+    this.fillOrders();
     this.emit({ type: 'clinicBought' });
     this.emit({ type: 'chapterChanged', chapter: this.chapter() });
     return true;
   }
 
-  private checkChapter(antes: number) {
+  private checkChapter(antes: number, avisar = true) {
     const agora = this.chapter();
-    if (agora === 4 && antes !== 4) this.state.pedidosNaAbertura = this.state.ordersCompleted;
-    if (agora !== antes) this.emit({ type: 'chapterChanged', chapter: agora });
+    if (agora === antes) return;
+    this.state.historia.capitulo = agora;
+    this.state.historia.atendidos = 0;
+    if (agora === 4) this.state.pedidosNaAbertura = this.state.ordersCompleted;
+    if (avisar) this.emit({ type: 'chapterChanged', chapter: agora });
   }
 
   /**
@@ -864,16 +978,15 @@ export class Game {
   pendingScene(pronta: (c: CenaDef) => boolean = () => true): CenaDef | null {
     const cap = this.chapter();
     const feitas = this.state.reforma.length;
-    const desdeAbertura = this.state.ordersCompleted - this.state.pedidosNaAbertura;
+    const { atendidos } = this.state.historia;
+    const casos = this.casosFeitos().done;
     return (
       CENAS.find((c) => {
         const q = c.quando;
         if (this.state.seenChapters.includes(c.id) || cap < q.capitulo || !pronta(c)) return false;
         // cena extra que ficou para trás não interrompe o capítulo seguinte
         if (cap > q.capitulo) return !c.nova;
-        // no capítulo 4 os pedidos contam desde a inauguração; antes, desde o começo
-        const pedidos = q.capitulo === 4 ? desdeAbertura : this.state.ordersCompleted;
-        return feitas >= (q.reforma ?? 0) && pedidos >= (q.pedidos ?? 0);
+        return feitas >= (q.reforma ?? 0) && atendidos >= (q.pedidos ?? 0) && casos >= (q.casos ?? 0);
       }) ?? null
     );
   }
@@ -887,7 +1000,7 @@ export class Game {
   /** Guarda um item do tabuleiro na maleta. Só itens soltos (sem embalagem nem bolha). */
   storeItem(index: number): boolean {
     const c = this.state.board[index];
-    if (c?.kind !== 'item' || c.wrapped || c.bubbleUntil) return false;
+    if (!itemSolto(c)) return false;
     if (this.state.inventario.length >= this.state.inventarioVagas) return false;
     this.vendaDesfazivel = null;
     this.state.inventario.push({ chain: c.chain, level: c.level });
@@ -1050,7 +1163,7 @@ export class Game {
     const b = this.state.board;
     for (let i = 0; i < b.length; i++) {
       const a = b[i];
-      if (a?.kind !== 'item' || a.wrapped || a.bubbleUntil || a.level >= MAX_LEVEL || this.isLocked(i)) continue;
+      if (!itemSolto(a) || a.level >= MAX_LEVEL || this.isLocked(i)) continue;
       for (let j = 0; j < b.length; j++) {
         const c = b[j];
         if (j === i || c?.kind !== 'item' || c.bubbleUntil || this.isLocked(j)) continue;

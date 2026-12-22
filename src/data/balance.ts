@@ -17,21 +17,23 @@ export const BALANCE = {
   // Pacientes VIP: pedido com tempo, paga em dobro e dá presente.
   vipChance: 0.2,
   vipFromLevel: 2,
-  vipMinutes: 8,
+  vipMinutes: 7,
+  // Casos especiais da história: pagam mais que um pedido comum do mesmo tamanho.
+  caseMultiplier: 2.5,
+  casePaws: 5,
   // A cada tantos pedidos atendidos, um presente aparece no tabuleiro.
-  giftEveryOrders: 4,
+  giftEveryOrders: 5,
   // Abrir baú na hora: moedas por minuto que falta.
   chestSkipCoinsPerMinute: 5,
-  // História: atendimentos a domicílio até aparecer a clínica à venda, e o preço dela.
-  chapter1Orders: 5,
-  clinicPrice: 150,
+  // História: preço da clínica antiga (os atendimentos de cada capítulo saem de src/data/casos.ts).
+  clinicPrice: 7500,
   // Maleta (inventário): vagas para guardar itens fora do tabuleiro.
   inventorySlotsStart: 4,
   inventorySlotsMax: 12,
-  inventorySlotPrice: 40, // a 1ª vaga extra custa isto, a 2ª o dobro, e assim por diante
+  inventorySlotPrice: 120, // a 1ª vaga extra custa isto, a 2ª o dobro, e assim por diante
   // Lanche da Fabrine: troca moedas por energia quando ela acaba.
   energyPack: 30,
-  energyPackPrice: 40,
+  energyPackPrice: 240,
   // Livro de coleção: moedas por item descoberto = 2 ^ (nível - 1) * isto.
   collectionCoinsPerValue: 2,
   // Sequência de dias com as três tarefas: moedas extras por dia seguido (até 7).
@@ -40,10 +42,13 @@ export const BALANCE = {
 
 /** Casas bloqueadas por caixas de papelão: índice da casa -> nível do jogador que libera. */
 export const LOCKED_CELLS: Record<number, number> = {
-  0: 6, 1: 6, 2: 5, 3: 5, 4: 5, 5: 6, 6: 6,
-  7: 4, 13: 4,
-  61: 7, 62: 7,
+  0: 11, 1: 9, 2: 7, 3: 7, 4: 7, 5: 9, 6: 11,
+  7: 5, 13: 5,
+  61: 13, 62: 13,
 };
+
+/** Pulguinhas: pulam num item solto depois de um atendimento e prendem ele até alguém juntar itens do lado. */
+export const PULGAS = { desdeNivel: 5, chance: 0.3, max: 3 };
 
 /** Itens embalados no começo do jogo: só saem juntando um item igual em cima. */
 export const START_WRAPPED: { index: number; chain: 'curativos' | 'remedios' | 'petshop'; level: number }[] = [
