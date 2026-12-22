@@ -23,6 +23,7 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | Desfaz-nó | Arrastar os pontos do músculo até nenhum fio cruzar com outro; ponto com parafuso não anda. Fases por semente, sempre com solução. | movimentos perto do número de pontos; a dica custa 3 | capítulo 4 |
 | Onda certa | Ultrassom: arrastar altura, largura e (fase 6 em diante) posição até a onda encaixar na do paciente e segurar um instante. Nas fases altas a onda respira. | tempo por área: `ONDA.tempo` | capítulo 4 |
 | Quente e frio | Virar gel de um pote no outro até separar as cores; só junta com a mesma cor. Em algumas fases as camadas de baixo começam escondidas. Fases por semente, sempre com solução. | viradas perto da solução achada; a dica custa 3 | capítulo 5 |
+| Cadeirinha sob medida | Soltar os parafusos à vista e encher as caixas da mesma cor; sem caixa, vão para os furos. Chapa solta cai e descobre outras. A cadeirinha do mascote ganha peças. | menos furos ocupados ao mesmo tempo: `CADEIRINHA.metas` | capítulo 5 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
 

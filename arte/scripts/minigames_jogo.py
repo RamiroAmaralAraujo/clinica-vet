@@ -306,6 +306,31 @@ def icone_do_gel():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'gel.webp'), quality=90, method=6)
 
 
+def icone_da_cadeirinha():
+    """Roda grande, haste rosa e um parafuso amarelo."""
+    from math import cos, pi, sin
+    q = Image.new('RGBA', (600, 600))
+    d = ImageDraw.Draw(q)
+    esc = '#4a2a6a'
+    haste = [(210, 390), (210, 130), (540, 130), (540, 300)]
+    for w, c in ((76, esc), (46, '#ff5a8a')):
+        d.line(haste, fill=c, width=w, joint='curve')
+        for x, y in haste:
+            d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=c)
+    d.ellipse((20, 200, 400, 580), fill=esc)
+    d.ellipse((74, 254, 346, 526), fill='#ffffff')
+    for k in range(4):
+        a = k * pi / 4
+        d.line([(210 - cos(a) * 130, 390 - sin(a) * 130), (210 + cos(a) * 130, 390 + sin(a) * 130)], fill='#b9a8cf', width=18)
+    d.ellipse((156, 336, 264, 444), fill=esc)
+    d.ellipse((176, 356, 244, 424), fill='#42c9e0')
+    d.ellipse((390, 330, 590, 530), fill=esc)
+    d.ellipse((412, 352, 568, 508), fill='#ffc42e')
+    d.rounded_rectangle((440, 412, 540, 448), 12, fill='#ffffff')
+    d.rounded_rectangle((472, 380, 508, 480), 12, fill='#ffffff')
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'cadeirinha.webp'), quality=90, method=6)
+
+
 def icone_da_trilha():
     """Aparelho de eletroterapia com um raio e o fio colorido."""
     q = Image.new('RGBA', (600, 600))
@@ -386,6 +411,8 @@ def main():
         icone_da_onda()
     if not so or 'gel' in so:
         icone_do_gel()
+    if not so or 'cadeirinha' in so:
+        icone_da_cadeirinha()
     print('ok')
 
 

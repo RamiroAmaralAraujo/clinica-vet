@@ -1,7 +1,7 @@
 // Os minigames da cidade: cada um tem um ícone no mapa e uma tela própria (src/scenes/minigames).
 // As regras de prêmio e progresso ficam em src/core/minigames.ts; as de cada jogo, em src/core/<jogo>.ts.
 
-export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura' | 'laser' | 'cavaletes' | 'bandagem' | 'desfazno' | 'onda' | 'gel';
+export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura' | 'laser' | 'cavaletes' | 'bandagem' | 'desfazno' | 'onda' | 'gel' | 'cadeirinha';
 
 export interface MinigameDef {
   id: MinigameId;
@@ -94,6 +94,10 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'gel', nome: 'Quente e frio', icone: 'mg-gel', desdeCapitulo: 5, lugar: { x: 1100, y: 830 }, fundo: 'fundo-consultorio',
     como: 'Toque num pote e depois em outro para virar o gel. Só junta com a mesma cor. Deixe cada pote com uma cor só!',
+  },
+  {
+    id: 'cadeirinha', nome: 'Cadeirinha sob medida', icone: 'mg-cadeirinha', desdeCapitulo: 5, lugar: { x: 420, y: 880 }, fundo: 'fundo-fisio',
+    como: 'Solte os parafusos à vista e encha as caixas da mesma cor. Sem caixa, eles vão para os furos: não deixe encher!',
   },
 ];
 
