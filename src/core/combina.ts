@@ -50,6 +50,7 @@ export interface Passo {
   entregues: { pos: Pos; peca: Peca }[]; // remédios que chegaram embaixo
   peixes: { de: Pos; para: Pos; peca: Peca }[]; // peixinho que nadou até um alvo
   esteira: { de: Pos; para: Pos; peca: Peca }[]; // peças que a esteira andou
+  espumas: Pos[]; // casas que ganharam espuma do banho
   lamas: { pos: Pos; peca: Peca; antiga: Peca }[]; // lama que se espalhou por cima de uma peça
   pontos: number;
   cascata: number;
@@ -128,6 +129,8 @@ export class Combina {
   readonly cores: number;
   grade: (Peca | null)[][];
   gelatina: number[][];
+  /** Casas com a espuma do banho: quem combina em cima dela espalha para as outras casas da combinação. */
+  espuma: boolean[][];
   /** Remédios que ainda vão aparecer no alto do tabuleiro. */
   remediosParaSoltar: number;
   /** Casas que não existem (buracos no formato do tabuleiro). */
@@ -148,6 +151,7 @@ export class Combina {
     this.cores = opts.cores;
     this.rng = opts.rng;
     this.gelatina = Array.from({ length: this.linhas }, () => new Array(this.colunas).fill(0));
+    this.espuma = Array.from({ length: this.linhas }, (_, r) => Array.from({ length: this.colunas }, (_, c) => opts.mapa?.[r]?.[c] === 's'));
     this.buraco = Array.from({ length: this.linhas }, (_, r) => Array.from({ length: this.colunas }, (_, c) => opts.mapa?.[r]?.[c] === 'x'));
     this.remediosParaSoltar = opts.remedios ?? 0;
     this.portais = opts.portais ?? [];
@@ -578,6 +582,7 @@ export class Combina {
       this.grade[p.r][p.c] = null;
       acertarGelatina(p);
     }
+    this.espalharEspuma([...marcadas, ...protegidas], passo);
     // caixinhas ao lado de peças que sumiram
     for (const p of vizinhas) {
       for (const [dr, dc] of VIZ) {
@@ -587,6 +592,28 @@ export class Combina {
       }
     }
     passo.pontos += (marcadas.size * PONTOS_POR_PECA + obstaculos * PONTOS_OBSTACULO) * passo.multiplicador;
+  }
+
+  /** A espuma passa para todas as casas limpas que se encostam numa casa limpa que já tinha espuma. */
+  private espalharEspuma(limpas: number[], passo: Passo) {
+    const faltam = new Set(limpas);
+    const fila = limpas.filter((k) => {
+      const p = dePara(k);
+      return this.espuma[p.r][p.c];
+    });
+    for (const k of fila) faltam.delete(k);
+    while (fila.length) {
+      const p = dePara(fila.shift()!);
+      for (const [dr, dc] of VIZ) {
+        const v = { r: p.r + dr, c: p.c + dc };
+        if (!this.dentro(v) || !faltam.delete(chave(v))) continue;
+        fila.push(chave(v));
+        if (this.espuma[v.r][v.c]) continue;
+        this.espuma[v.r][v.c] = true;
+        passo.espumas.push(v);
+        passo.pontos += PONTOS_OBSTACULO * passo.multiplicador;
+      }
+    }
   }
 
   /**
@@ -736,6 +763,7 @@ export class Combina {
       entregues: [],
       peixes: [],
       esteira: [],
+      espumas: [],
       lamas: [],
       pontos: 0,
       cascata,
@@ -1158,6 +1186,7 @@ export type Objetivo =
   | { tipo: 'remedios'; qtd: number } // levar remédios até embaixo
   | { tipo: 'travas'; qtd: number } // soltar peças do gelo ou da grade
   | { tipo: 'pulgas'; qtd: number } // pegar pulguinhas (combinando a peça em que elas estão)
+  | { tipo: 'espuma'; qtd: number } // deixar tantas casas com espuma (contando as do começo)
   | { tipo: 'lama'; qtd: number }; // limpar toda a lama (qtd = quanto tinha no começo)
 
 export interface FaseDef {
@@ -1185,6 +1214,8 @@ export class Fase {
   remedios = 0;
   travas = 0;
   pulgas = 0;
+  /** Casas com espuma agora. */
+  espuma: number;
   maiorCascata = 0;
   /** Lama no tabuleiro agora (começa com a do mapa, cresce quando se espalha). */
   lama: number;
@@ -1198,6 +1229,7 @@ export class Fase {
     this.jogadas = def.jogadas;
     this.coletadas = new Array(def.cores).fill(0);
     this.lama = def.mapa ? contarMapa(def.mapa).lama : 0;
+    this.espuma = def.mapa ? contarMapa(def.mapa).espuma : 0;
     this.tempo = def.tempo ?? 0;
   }
 
@@ -1224,6 +1256,7 @@ export class Fase {
       this.caixas += p.caixas.filter((c) => c.restam <= 0 && c.peca.cor === COR_CAIXA).length;
       this.lama -= p.caixas.filter((c) => c.restam <= 0 && c.peca.cor === COR_LAMA).length;
       this.lama += p.lamas.length;
+      this.espuma += p.espumas.length;
       this.travas += p.travas.filter((t) => t.restam === 0).length;
       this.remedios += p.entregues.length;
     }
@@ -1262,6 +1295,8 @@ export class Fase {
         return Math.max(0, o.qtd - this.travas);
       case 'pulgas':
         return Math.max(0, o.qtd - this.pulgas);
+      case 'espuma':
+        return Math.max(0, o.qtd - this.espuma);
       case 'lama':
         return Math.max(0, this.lama);
     }
@@ -1290,7 +1325,7 @@ export class Fase {
 /** Contagens de obstáculos de um mapa (para montar os objetivos das fases). */
 export function contarMapa(mapa: Mapa) {
   const n = (letras: string) => mapa.join('').split('').filter((l) => letras.includes(l)).length;
-  return { gelatina: n('gG'), caixas: n('cC'), travas: n('iI#'), remedios: n('r'), lama: n('l'), relogios: n('t'), pulgas: n('p'), buracos: n('x') };
+  return { gelatina: n('gG'), caixas: n('cC'), travas: n('iI#'), remedios: n('r'), lama: n('l'), relogios: n('t'), pulgas: n('p'), espuma: n('s'), buracos: n('x') };
 }
 
 /** Progresso salvo depois de vencer uma fase: libera a próxima e guarda o melhor número de estrelas. */

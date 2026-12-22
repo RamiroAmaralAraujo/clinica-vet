@@ -35,7 +35,9 @@ function valor(m: Combina, fase: Fase, a: Pos, b: Pos): number {
   let v = 0;
   for (const g of m.encontrarGrupos()) {
     v += g.celulas.length + (g.celulas.length >= 5 ? 6 : g.celulas.length === 4 ? 3 : 0);
+    const comEspuma = g.celulas.some((p) => m.espuma[p.r][p.c]);
     for (const p of g.celulas) {
+      if (comEspuma && !m.espuma[p.r][p.c]) v += 3;
       const peca = m.peca(p)!;
       if (m.gelatina[p.r][p.c] > 0) v += 3;
       if (peca.trava) v += 3;

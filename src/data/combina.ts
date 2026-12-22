@@ -48,6 +48,7 @@ export const REFORCOS: { tipo: 'linhaH' | 'bomba' | 'arcoiris'; nome: string; cu
  *   .  normal   g/G gelatina (1/2 camadas)   i/I gelo (1/2 camadas)   #  grade
  *   c/C caixinha (1/2 camadas)                r  remédio (começa ali)
  *   l  lama (cresce se não for limpa)          t  bomba-relógio      x  buraco (sem casa)
+ *   s  espuma do banho (combinar em cima dela espalha para as casas da combinação)
  *   p  pulguinha (pula para uma peça vizinha depois de cada jogada)
  *
  * As jogadas e as estrelas saem de uma simulação (npm run calibrar): sobe e desce, com uma fase difícil a cada 5.
@@ -110,6 +111,22 @@ const M = {
   remedioPonte: ['..rxxr..', '...xx...', '...xx...', 'cc....cc', '........', '..cccc..', '........', '........'],
   mudanca: ['p......p', '.CC..CC.', '........', '..c..c..', '..c..c..', '........', '.CC..CC.', '........'],
   jubileu: ['xg.##.gx', 'gG.cc.Gg', '..i..i..', 'pc.GG.cp', '.c.GG.c.', '..i..i..', 'gG.cc.Gg', 'xg.ll.gx'],
+  // 61 a 75: a hora do banho
+  primeiroBanho: ['........', '........', '........', '...ss...', '...ss...', '........', '........', '........'],
+  bacia: ['xx....xx', 'x......x', '........', '.ss..ss.', '........', '........', 'x......x', 'xx....xx'],
+  banhoCaixas: ['...ss...', '........', '.cc..cc.', '........', '........', '.cc..cc.', '........', '........'],
+  chuveiro: ['ssssssss', '........', '........', 'i.i..i.i', '........', 'i.i..i.i', '........', '........'],
+  banhoPulgas: ['p......p', '........', '........', '...ss...', '...ss...', '........', '........', 'p......p'],
+  canteiroMolhado: ['s......s', '........', '..gggg..', '..gggg..', '..gggg..', '..gggg..', '........', 's......s'],
+  lamaBanho: ['........', '..ssss..', '........', '........', '........', '........', 'l......l', 'll....ll'],
+  toalheiro: ['.ss..ss.', '........', '>>>>>>>v', '^<<<<<<<', '........', '........', '........', '........'],
+  sabonete: ['xxx..xxx', 'x......x', '........', '..s##s..', '..s##s..', '........', 'x......x', 'xxx..xxx'],
+  banhoRemedio: ['..r..r..', '........', '........', '...ss...', '........', '........', '.c.cc.c.', '........'],
+  bolhas: ['.s....s.', '........', '...gg...', '..gGGg..', '..gGGg..', '...gg...', '........', '.s....s.'],
+  banhoRapido: ['........', '.s....s.', '........', '........', '........', '........', '.s....s.', '........'],
+  casinhaMolhada: ['CC.ss.CC', 'c......c', '........', '........', '........', '........', 'c......c', 'CC.ss.CC'],
+  vendaval: ['i..ss..i', '........', '.t....t.', '........', '........', '.i....i.', '........', 'i..ss..i'],
+  grandeBanho: ['p.i##i.p', '........', '.c.ss.c.', '.C....C.', '.C....C.', '.c.ss.c.', '........', 'p.i##i.p'],
 };
 const n = (m: string[]) => contarMapa(m);
 
@@ -119,6 +136,7 @@ const caixas = (m: string[]) => ({ tipo: 'caixas' as const, qtd: n(m).caixas });
 const travas = (m: string[]) => ({ tipo: 'travas' as const, qtd: n(m).travas });
 const lama = (m: string[]) => ({ tipo: 'lama' as const, qtd: n(m).lama });
 const pulgas = (m: string[]) => ({ tipo: 'pulgas' as const, qtd: n(m).pulgas });
+const espuma = (qtd: number) => ({ tipo: 'espuma' as const, qtd });
 const remedios = (qtd: number) => ({ tipo: 'remedios' as const, qtd });
 const pontos = (valor: number) => ({ tipo: 'pontos' as const, valor });
 const coletar = (cor: number, qtd: number) => ({ tipo: 'coletar' as const, cor, qtd });
@@ -187,6 +205,22 @@ const BASES: FaseBase[] = [
   { cores: 5, objetivos: [remedios(2), caixas(M.remedioPonte)], paciente: 'cao', mapa: M.remedioPonte, remedios: 2, portais: PORTAIS_CENTRO },
   { cores: 5, objetivos: [pulgas(M.mudanca), caixas(M.mudanca), coletar(4, 32)], paciente: 'gato', mapa: M.mudanca },
   { cores: 5, objetivos: [gelatina(M.jubileu), caixas(M.jubileu), pulgas(M.jubileu), travas(M.jubileu)], paciente: 'yorkshire', mapa: M.jubileu },
+  // 61 a 75
+  { cores: 5, objetivos: [espuma(40)], paciente: 'cao', mapa: M.primeiroBanho },
+  { cores: 5, objetivos: [espuma(38), coletar(1, 26)], paciente: 'gato', mapa: M.bacia },
+  { cores: 5, objetivos: [espuma(36), caixas(M.banhoCaixas)], paciente: 'hamster', mapa: M.banhoCaixas },
+  { cores: 5, objetivos: [espuma(48), travas(M.chuveiro)], paciente: 'coelho', mapa: M.chuveiro },
+  { cores: 5, objetivos: [espuma(46), pulgas(M.banhoPulgas)], paciente: 'salsicha', mapa: M.banhoPulgas },
+  { cores: 5, objetivos: [espuma(44), gelatina(M.canteiroMolhado)], paciente: 'yorkshire', mapa: M.canteiroMolhado },
+  { cores: 5, objetivos: [lama(M.lamaBanho), espuma(36)], paciente: 'cao', mapa: M.lamaBanho },
+  { cores: 5, objetivos: [espuma(50)], paciente: 'gato', mapa: M.toalheiro },
+  { cores: 5, objetivos: [espuma(34), travas(M.sabonete), coletar(4, 24)], paciente: 'coelho', mapa: M.sabonete },
+  { cores: 5, objetivos: [remedios(3), espuma(46)], paciente: 'hamster', mapa: M.banhoRemedio, remedios: 3 },
+  { cores: 5, objetivos: [gelatina(M.bolhas), espuma(40)], paciente: 'salsicha', mapa: M.bolhas },
+  { cores: 5, objetivos: [espuma(42)], paciente: 'yorkshire', mapa: M.banhoRapido, tempo: true },
+  { cores: 5, objetivos: [caixas(M.casinhaMolhada), espuma(44)], paciente: 'cao', mapa: M.casinhaMolhada },
+  { cores: 5, objetivos: [espuma(44), travas(M.vendaval)], paciente: 'gato', mapa: M.vendaval, relogio: { jogadas: 13, chance: 0.02, max: 3 } },
+  { cores: 5, objetivos: [espuma(48), pulgas(M.grandeBanho), caixas(M.grandeBanho), travas(M.grandeBanho)], paciente: 'yorkshire', mapa: M.grandeBanho },
 ];
 
 export const FASES: FaseDef[] = BASES.map(({ tempo, ...base }, i) => {

@@ -60,4 +60,19 @@ export const RITMO: [limite: number, uma: number, duas: number, tres: number][] 
   [21, 21000, 31000, 46000], // 58: remedios + caixas
   [18, 19500, 32500, 55000], // 59: pulgas + caixas + coletar
   [21, 26000, 42500, 57000], // 60: gelatina + caixas + pulgas + travas (difícil)
+  [13, 20000, 30500, 46000], // 61: espuma
+  [16, 20000, 31000, 46000], // 62: espuma + coletar
+  [14, 20500, 34500, 59000], // 63: espuma + caixas
+  [17, 24500, 39500, 62000], // 64: espuma + travas
+  [12, 23000, 36500, 52500], // 65: espuma + pulgas (difícil)
+  [18, 25000, 43500, 59000], // 66: espuma + gelatina
+  [21, 30000, 42500, 59500], // 67: lama + espuma
+  [12, 37000, 56000, 79500], // 68: espuma
+  [17, 16000, 26500, 38500], // 69: espuma + travas + coletar
+  [31, 39000, 56500, 76500], // 70: remedios + espuma (difícil)
+  [15, 26500, 38000, 54000], // 71: gelatina + espuma
+  [45, 18000, 27500, 48000], // 72: espuma
+  [24, 33500, 48000, 70000], // 73: caixas + espuma
+  [18, 29000, 46000, 61000], // 74: espuma + travas
+  [17, 31500, 42000, 60500], // 75: espuma + pulgas + caixas + travas (difícil)
 ];

@@ -213,6 +213,11 @@ describe('Combina Pet: regras', () => {
           if (o.tipo === 'gelatina') expect(o.qtd).toBe(n.gelatina);
           if (o.tipo === 'caixas') expect(o.qtd).toBeLessThanOrEqual(n.caixas);
           if (o.tipo === 'travas') expect(o.qtd).toBeLessThanOrEqual(n.travas);
+          if (o.tipo === 'espuma') {
+            expect(n.espuma).toBeGreaterThan(0); // sem espuma no começo não há o que espalhar
+            expect(o.qtd).toBeGreaterThan(n.espuma);
+            expect(o.qtd).toBeLessThanOrEqual(64 - n.buracos);
+          }
         }
       }
       for (const o of f.objetivos) if (o.tipo === 'remedios') expect(f.remedios ?? 0).toBeGreaterThanOrEqual(o.qtd);
@@ -312,6 +317,28 @@ describe('Combina Pet: regras', () => {
     expect(j.grade.flat().every((x) => x !== null)).toBe(true);
   });
 
+  it('combinar em cima da espuma espalha para a combinação toda; longe dela, não', () => {
+    const cores = [
+      [1, 2, 3, 4],
+      [0, 0, 2, 0],
+      [2, 3, 0, 1],
+    ];
+    const def = { ...FASES[0], objetivos: [{ tipo: 'espuma' as const, qtd: 3 }], mapa: ['....', 's...', '....'] };
+    const troca = [{ r: 2, c: 2 }, { r: 1, c: 2 }] as const;
+    const com = Combina.deCores(cores.map((l) => [...l]), 5, rng());
+    com.espuma[1][0] = true;
+    const f = new Fase(def);
+    expect(f.falta(def.objetivos[0])).toBe(2);
+    f.registrar(com.trocar(...troca)!);
+    expect([0, 1, 2].every((c) => com.espuma[1][c])).toBe(true);
+    expect(f.espuma).toBe(com.espuma.flat().filter(Boolean).length); // a conta da fase bate com o tabuleiro
+    expect(f.venceu()).toBe(true);
+    const sem = Combina.deCores(cores.map((l) => [...l]), 5, rng());
+    sem.espuma[0][3] = true; // não encosta na combinação
+    const res = sem.trocar(...troca)!;
+    expect(res.passos[0].espumas).toEqual([]);
+  });
+
   it('gelatina embaixo de peça que some perde uma camada', () => {
     const j = Combina.deCores(
       [
@@ -335,7 +362,7 @@ describe('Combina Pet: regras', () => {
   it('mapa monta obstáculos, e remédio desce até embaixo e é entregue', () => {
     const mapa = ['...r....', '........', '..cc....', '.i..#...', 'gggggggg', '........', '........', '........'];
     const j = new Combina({ linhas: 8, colunas: 8, cores: 5, rng: seeded(4), mapa, remedios: 2 });
-    expect(contarMapa(mapa)).toEqual({ gelatina: 8, caixas: 2, travas: 2, remedios: 1, lama: 0, pulgas: 0, relogios: 0, buracos: 0 });
+    expect(contarMapa(mapa)).toEqual({ gelatina: 8, caixas: 2, travas: 2, remedios: 1, lama: 0, pulgas: 0, espuma: 0, relogios: 0, buracos: 0 });
     expect(j.grade[0][3]!.cor).toBe(COR_REMEDIO);
     expect(j.grade[2][2]!.cor).toBe(COR_CAIXA);
     expect(j.grade[3][1]!.trava).toBe('gelo');
@@ -575,10 +602,10 @@ describe('Combina Pet: pulguinhas, fases difíceis e prêmios', () => {
     }
   });
 
-  it('são 60 fases, cada uma com o seu ritmo, e uma em cada cinco é difícil', () => {
-    expect(FASES).toHaveLength(60);
+  it('são 75 fases, cada uma com o seu ritmo, e uma em cada cinco é difícil', () => {
+    expect(FASES).toHaveLength(75);
     expect(RITMO).toHaveLength(FASES.length);
-    expect(FASES.filter((f) => f.dificil).map((f) => f.numero)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]);
+    expect(FASES.filter((f) => f.dificil).map((f) => f.numero)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75]);
     for (const f of FASES) {
       // só pede cor que cai nessa fase
       for (const o of f.objetivos) if (o.tipo === 'coletar') expect(o.cor).toBeLessThan(f.cores);
