@@ -40,3 +40,5 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Caça às medalhas azuis | Nos capítulos 9 e 10, a cidade mostra quantas das 999 medalhas o bairro já juntou. Uma medalha brilha escondida em um canto do mapa a cada três atendimentos, e cada uma conta a história de um paciente antigo do Seu Antônio | No ar |
 | Álbum: Além da esquina | Página nova com seis figurinhas: padaria, quitanda, estrada, Zeca, Dr. Vítor e Otávia. O álbum tem 36 | No ar |
 | Cenários só na hora de usar | As pinturas de fundo entram quando a tela precisa delas e saem depois: cerca de 50 MB a menos de memória e abertura mais leve. Com o jogo parado, elas são guardadas no aparelho para aparecer sem internet | No ar |
+| Decisões do bairro | De tempos em tempos um vizinho espera na calçada com um pedido: 16 situações, dois caminhos em cada uma e nenhum errado. Alguns atendimentos depois ele volta para contar no que deu, com um presente que depende da escolha | No ar |
+| Salão da câmara | A votação do capítulo 10 ganhou o cenário próprio | No ar |

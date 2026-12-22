@@ -9,6 +9,7 @@ import type { Game } from '../core/Game';
 import type { Plantao } from '../core/plantao';
 import { etapaAberta, etapaAtual, etapaCheia, passoFeito, passoPego, pegarEtapaDoGuia, pegarPasso } from '../core/guia';
 import { ENXOVAL, familiaCerta } from '../core/adocao';
+import { decisaoNaRua, escolher, ouvirVolta, podePagar } from '../core/decisoes';
 import { medalhasAchadas, medalhasDoBairro } from '../core/medalhas';
 import { guardarProntuario, prontuarios, type Prontuario } from '../core/prontuarios';
 import { writeSave } from '../core/save';
@@ -23,9 +24,10 @@ import { AJUDANTES, PRECO_AJUDANTE } from '../data/ajudantes';
 import { CARTAS, type CartaDef } from '../data/cartas';
 import { FESTA } from '../data/festas';
 import { GUIA_DA_CLINICA, type PassoDoGuia } from '../data/guia';
-import { CENAS, PERSONAGENS, type CenaDef } from '../data/historia';
+import { type PersonagemId, CENAS, PERSONAGENS, type CenaDef } from '../data/historia';
 import { PATIENTS } from '../data/patients';
 import type { Premio } from '../data/premios';
+import { DECISOES, PREMIO_TODAS_AS_DECISOES, type CaminhoDef } from '../data/decisoes';
 import { MEDALHAS, TOTAL_DE_MEDALHAS } from '../data/medalhas';
 import { NOTAS, PATINHAS_DO_PRONTUARIO } from '../data/prontuarios';
 import { boasVindas } from '../ui/boasVindas';
@@ -241,7 +243,7 @@ export class DiversaoScene extends Phaser.Scene {
         return n === 1 ? '1 paciente' : `${n} pacientes`;
       }
       case 'foto': return 'Sorria!';
-      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': case 'medalhas': return ''; // têm o próprio botão na cidade
+      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': case 'medalhas': case 'decisao': return ''; // têm o próprio botão na cidade
     }
   }
 
@@ -272,6 +274,7 @@ export class DiversaoScene extends Phaser.Scene {
       guia: () => this.telaGuia(),
       adocao: () => this.telaAdocao(),
       medalhas: () => this.telaMedalhas(),
+      decisao: () => this.telaDecisao(),
     };
     telas[id]();
   }
@@ -1514,6 +1517,66 @@ export class DiversaoScene extends Phaser.Scene {
         this.refazer(p, () => this.telaMedalhas());
       });
     }
+  }
+
+  // --------------------------------------------------------------- decisões do bairro
+
+  /** Rosto de quem fala, nome e o balão com o texto. */
+  private falaDoVizinho(p: Popup, quem: PersonagemId, texto: string, y = -196) {
+    const def = PERSONAGENS[quem];
+    p.card.add([caixa(this, 0, y, 610, 330, 0xfff8ec, def.cor, 30), encaixada(this, -216, y - 32, `${def.sprite}-rosto`, 150), outlinedText(this, -216, y + 66, def.nome, 23, '#ffffff', Phaser.Display.Color.IntegerToColor(def.cor).darken(30).rgba)]);
+    p.card.add(this.add.text(-122, y, texto, { fontFamily: FONT, fontSize: '25px', color: TXT.texto, fontStyle: 'bold', wordWrap: { width: 404 }, lineSpacing: 5 }).setOrigin(0, 0.5));
+  }
+
+  private telaDecisao() {
+    const agora = decisaoNaRua(this.g);
+    if (!agora) return this.sair();
+    const { decisao } = agora;
+    const p = this.quadro(decisao.titulo, 860);
+    const { card } = p;
+    if (agora.tipo === 'volta') {
+      this.falaDoVizinho(p, decisao.quem, agora.caminho.volta);
+      card.add([plainText(this, 0, 16, `Você escolheu: ${agora.caminho.texto[0].toLowerCase() + agora.caminho.texto.slice(1)}`, 22, TXT.suave, 590), fileiraDePremio(this, 0, 100, agora.caminho.premio, 84)]);
+      if (decisao === DECISOES[DECISOES.length - 1]) card.add([plainText(this, 0, 186, 'E, por ter ajudado o bairro inteiro:', 22, TXT.roxoEscuro, 590), fileiraDePremio(this, 0, 238, PREMIO_TODAS_AS_DECISOES, 56)]);
+      card.add(botao(this, 0, 336, 420, 92, 'Receber', true, () => {
+        const premio = ouvirVolta(this.g);
+        if (!premio) return;
+        writeSave(this.g.state);
+        this.atualizar();
+        mostrarGanho(this, premio, 'Obrigado, doutora!', () => this.sair());
+      }, 34));
+      return;
+    }
+    this.falaDoVizinho(p, decisao.quem, decisao.pedido);
+    card.add(plainText(this, 0, 6, 'O que você decide?', 27, TXT.roxoEscuro, 590));
+    decisao.caminhos.forEach((c, k) => this.caminho(p, 104 + k * 138, c, k as 0 | 1, decisao.quem));
+    card.add(plainText(this, 0, 352, 'Não existe escolha errada. Alguns atendimentos depois, o vizinho volta para contar no que deu.', 19, TXT.suave, 590));
+  }
+
+  /** Botão de um caminho, com o que ele custa. */
+  private caminho(p: Popup, y: number, c: CaminhoDef, k: 0 | 1, quem: PersonagemId) {
+    const pode = podePagar(this.g, c);
+    const [cor, borda] = k ? [COR.roxo, COR.roxoBorda] : [COR.ciano, COR.cianoEscuro];
+    const b = button(this, 0, y, 600, 118, '', pode ? cor : 0xb9a9c9, pode ? borda : 0x8e7ca3, () => {
+      if (!pode) {
+        som('erro');
+        return floatText(this, W / 2, 670 + y, 'Ainda falta para este caminho', '#ffb3c0', 260);
+      }
+      if (!escolher(this.g, k)) return;
+      writeSave(this.g.state);
+      this.atualizar();
+      this.refazer(p, () => {
+        const q = this.quadro('Combinado!', 700);
+        this.falaDoVizinho(q, quem, c.resposta, -96);
+        q.card.add([plainText(this, 0, 118, 'Continue atendendo: daqui a pouco tem notícia!', 22, TXT.suave, 590), botao(this, 0, 226, 360, 88, 'Voltar', true, () => this.sair(), 32)]);
+      });
+    });
+    const [tex, custo] = c.custo?.moedas ? ['hud-moeda', c.custo.moedas] : c.custo?.energia ? ['hud-energia', c.custo.energia] : c.custo?.patinhas ? ['combina-patinha', c.custo.patinhas] : ['', 0];
+    const titulo = outlinedText(this, 0, -20, c.texto, 31, '#ffffff', '#00000066');
+    const preco = outlinedText(this, tex ? 16 : 0, 28, tex ? `Custa ${custo}` : 'De graça', 23, pode ? '#fff3c4' : '#ffd6de', '#00000066');
+    b.add([titulo, preco]);
+    if (tex) b.add(encaixada(this, -preco.width / 2 - 14, 28, tex, 38));
+    p.card.add(b);
   }
 
   // --------------------------------------------------------------- guia da clínica
