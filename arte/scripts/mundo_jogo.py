@@ -40,6 +40,7 @@ CIDADE_NOMES = [('pedestre-1', False), ('pedestre-2', False), ('pedestre-3', Fal
                 # de chapéu e, na festa de Natal, de gorro (o nome com "-natal" só aparece nela)
                 ('pedestre-1-chapeu', False), ('pedestre-4-chapeu', False), ('pedestre-3-touca', False),
                 ('pedestre-1-natal', False), ('pedestre-2-natal', False), ('pedestre-3-natal', False), ('pedestre-4-natal', False), ('passeio-1-natal-pessoa', False),
+                ('ramiro', False),  # o namorado da Fabrine, na calçada da clínica
                 ('carro-1', True), ('carro-2', True), ('carro-3', True)]
 SENTIDOS = ('desce', 'sobe')
 
@@ -116,7 +117,7 @@ def variantes(nome, carro):
         n, parte = nome.rsplit('-', 1)
         cores = (GENTE if parte == 'pessoa' else CAES)[nome]
         return [(nome, None)] + [(f'{n}-{k}-{parte}', r) for k, r in cores.items()]
-    return [(nome, None)] + [(f'{nome}-{k}', r) for k, r in GENTE[nome].items()]
+    return [(nome, None)] + [(f'{nome}-{k}', r) for k, r in GENTE.get(nome, {}).items()]
 
 
 def _quadros(nome, sentido, carro):

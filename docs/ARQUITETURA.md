@@ -96,7 +96,9 @@ Personagens: Dra. Fabrine (normal, surpresa e pensativa), Dona Lurdes, Seu Antô
 - **Retratos redondos.** Todo rosto dentro de círculo passa por `avatar()` (`src/ui/avatar.ts`), com os recortes de `arte/ia/avatares.py`. Retrato grande fora das conversas, só por `retratoGrande()`, que carrega a imagem antes de mostrar.
 - **Ruas e calçadas.** `src/data/cidadeMapa.json` é o mapa de ladrilhos da cidade e a única fonte: `arte/blender/cidade.py` desenha o chão a partir dele e `src/core/cidade.ts` tira dele as faixas dos carros nas 3 avenidas, os dois sentidos de cada calçada, as voltas de quem passeia pelos quarteirões e as vagas. Mudou o mapa? Rode `chao_cidade.py` de novo. `tests/cidade.test.ts` confere que carro só passa na faixa dele e pedestre só na calçada e na faixa de pedestres.
 - **Trânsito.** Cada figurante anda por um `Percurso` (`src/core/percurso.ts`), tem uma folha para cada sentido (`-desce`, `-sobe`), o ponto do chão em `ORIGEM` e, nos passeios, a mão e a coleira em `GUIA` para desenhar a guia. `ajusteDaFaixa` acerta quem fica na frente. As cores de roupas, cabelos, cães, carros e casas são trocadas por `arte/scripts/variar.py`; `sortearElenco` escolhe quem aparece a cada abertura do jogo, com gorro só no Natal.
-- **Mascote.** Tem rotina própria no terreno: passeia, deita, dorme e brinca com a bola, só por casas livres da grade. As regras ficam em `src/core/mascote.ts` e o desenho em `src/ui/mascoteDaCidade.ts`.
+- **Mascote e Toninho.** Cada um tem rotina própria no terreno: passeia, deita, dorme e brinca com a bola, só por casas livres da grade. O Toninho, o corgi do Ramiro, passa a morar ali depois da `cena_ramiro` (capítulo 3), e de tempos em tempos um chama o outro para pega-pega, bola a dois, carinho ou soneca juntos. As regras ficam em `src/core/mascote.ts` e o desenho em `src/ui/caesDaCidade.ts`.
+- **Fuga surpresa.** De tempos em tempos (2 a 6 horas; a primeira, logo depois de conhecer a cidade) um dos dois escapa do quarteirão e se esconde longe. A plaquinha no topo mostra quem fugiu e o termômetro de quente e frio; tocar nela mostra de que lado vem o latido. Tocado, ele ainda escapa uma ou duas vezes antes de voltar para casa com prêmio. Regras em `src/core/fuga.ts` (salvas em `SaveData.fuga`), esconderijos, falas e tempos em `src/data/fuga.ts`, tela em `src/ui/fujao.ts`.
+- **Ramiro.** Depois da `cena_ramiro`, ele passeia na calçada da clínica e responde ao toque (`FALAS_DO_RAMIRO`).
 - **Nitidez.** O canvas tem a quantidade real de pixels do aparelho (`NITIDEZ` em `src/ui/tela.ts`, até 2,5x) e cada câmera é ampliada nessa proporção; as posições continuam em 720 x 1280. A arte do mundo vem em 2x (`ESCALA_ARTE`). Toques: use `toque(pointer)` para ter a posição lógica.
 - **Animações.** Árvores e arbustos balançam, folhas caem, nuvens passam, a água da piscina brilha, borboletas aparecem com tudo pronto, o mato alto balança com o vento, a Fabrine respira, anda e acena, e o mascote corre até a porta quando a fachada fica pronta. As folhas dos dois saem de `arte/scripts/personagens_folhas.py`; o mato e a árvore de Natal, de `arte/scripts/enfeites_cidade.py`.
 
@@ -125,6 +127,7 @@ O terreno da clínica é uma grade de 18 x 16 casas que começa vazia. O botão 
 
 - `DINHEIRO_DE_TESTE` em `src/core/teste.ts` está desligado: quem recebeu devolve o que sobrou ao abrir o jogo.
 - No menu, "Pular para este capítulo" (`pularParaCapitulo`) avança a história como se os capítulos anteriores tivessem sido jogados. Não volta.
+- No menu, "Fazer um cachorro fugir agora" abre a cidade com a fuga marcada para dali a instantes.
 
 ## Progressão por nível
 

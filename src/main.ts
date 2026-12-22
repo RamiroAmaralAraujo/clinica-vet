@@ -182,6 +182,14 @@ btnCapitulo.onclick = () => {
   writeSave(game.state, true);
   location.reload();
 };
+// fuga do cachorro (teste): a cidade abre com um deles pronto para escapar
+document.getElementById('btn-fuga')!.onclick = () => {
+  if (game.chapter() < 2) return void (status.textContent = 'Os cães moram na cidade: compre a clínica primeiro.');
+  game.state.fuga.proxima = 1;
+  lockSaves();
+  writeSave(game.state, true);
+  location.reload();
+};
 const resetBtn = document.getElementById('btn-reset')!;
 resetBtn.onclick = () => {
   if (resetBtn.dataset.confirm !== '1') {

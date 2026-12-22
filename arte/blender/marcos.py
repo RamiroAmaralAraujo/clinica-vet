@@ -695,8 +695,129 @@ def laser():
         caixa('EspV', (x - 0.02 * s, -2.88, 1.85), (0.8, 0.1, 0.8), m('#d9f6ff', 0.03, 1.0), rot=(0, 0, R(s * 22)), bevel=0.03)
 
 
+# ---------------------------------------------------------------- tecnologia (a turma do Ramiro)
+
+def bugs():
+    """O escritório do Ramiro, com um monitor gigante no telhado e uma joaninha passeando na tela."""
+    lote(cor='#dfe3ee')
+    corpo(0, 0.8, 8.4, 5.2, 3.7, '#f4f1fb', '#4a4278')
+    platibanda(0, 0.8, 8.4, 5.2, 3.88, '#4a4278')
+    porta(-2.6, -1.8, cor='#4a4278', w=1.4)
+    vitrine(1.5, -1.8, 1.8, 4.0, 1.8, '#4a4278')
+    for y in (-0.4, 2.0):
+        janela(-4.2, y, 2.1, lado=True)
+    placa('RAMIRO TECH', 1.2, -1.96, 3.4, 5.2, 0.95, '#4a4278')
+    # o monitor
+    cilindro('Pe', (0.4, 0.2, 4.4), 0.32, 1.0, m('#5a5f78', 0.4))
+    caixa('Monitor', (0.4, 0.0, 6.5), (6.0, 0.5, 3.7), m('#2b2a3f', 0.3), bevel=0.18)
+    caixa('Tela', (0.4, -0.22, 6.5), (5.4, 0.2, 3.1), m('#241f47', 0.2, emissao=0.2), bevel=0.08)
+    for k, (w, dx, c) in enumerate(((2.6, 0, '#7ee0ff'), (3.4, 0.4, '#ffd66b'), (1.7, 0.4, '#9df5a8'), (2.9, 0, '#ffa3c7'))):
+        caixa('Codigo', (-1.9 + dx + w / 2, -0.36, 7.55 - k * 0.68), (w, 0.08, 0.26), m(c, 0.3, emissao=0.7), bevel=0.03)
+    x, z = 2.0, 5.75
+    esfera('Bug', (x, -0.55, z), 0.72, (1, 0.62, 0.9), m(VERM, 0.2, 0.9))
+    esfera('BugC', (x - 0.62, -0.58, z + 0.18), 0.38, material=m('#2b2338', 0.3))
+    caixa('BugR', (x + 0.05, -1.0, z), (1.1, 0.1, 0.06), m('#2b2338'), bevel=0.02)
+    for dx, dz in ((0.25, 0.32), (-0.15, 0.36), (0.3, -0.3), (-0.12, -0.34)):
+        esfera('BugP', (x + dx, -0.93, z + dz), 0.13, (1, 0.5, 1), m('#2b2338'))
+    # caneca de café na calçada
+    cilindro('Caneca', (-4.2, -3.0, 0.75), 0.5, 1.05, m(AMARELO, 0.3, 0.6), bevel=0.06)
+    cilindro('Cafe', (-4.2, -3.0, 1.27), 0.42, 0.06, m('#6b3f22', 0.3))
+    toro('Alca', (-4.75, -3.0, 0.78), 0.28, 0.08, m(AMARELO, 0.3, 0.6), rot=(R(90), 0, 0))
+    vaso(4.4, -2.9, '#4a4278', CIANO)
+
+
+def codigo():
+    """Quintal de treino do Toninho: blocos de comando empilhados, trilha de placas e a casinha dele."""
+    gramado(10.4, 8.4)
+    # trilha de placas até o osso
+    for x, y in ((-3.4, -2.6), (-1.7, -2.6), (0, -2.6), (0, -0.9), (0, 0.8), (1.7, 0.8), (3.4, 0.8)):
+        caixa('Placa', (x, y, 0.24), (1.45, 1.45, 0.16), m('#fff3d6', 0.7), bevel=0.06)
+    osso(3.4, 0.6, 1.05, 0.95, '#fff6e4', 20)
+    # blocos de comando: seta para a frente, virar e estrela
+    for x, y, z, c, s in ((-3.3, 2.0, 1.3, AZUL, 'f'), (-1.0, 2.4, 1.3, VERDE, 'd'), (-2.2, 2.3, 3.45, ROXO, 'e')):
+        caixa('Bloco', (x, y, z), (2.1, 2.0, 2.1), m(c, 0.35, 0.6), bevel=0.24)
+        b = m(BRANCO, 0.3, emissao=0.2)
+        if s == 'f':
+            caixa('Seta', (x, y - 1.03, z - 0.25), (0.34, 0.12, 0.8), b, bevel=0.03)
+            cone('Ponta', (x, y - 1.03, z + 0.42), 0.55, 0.01, 0.6, b, bevel=0, verts=4, rot=(0, 0, R(45))).scale.y = 0.2
+        elif s == 'd':
+            caixa('Seta', (x - 0.1, y - 1.03, z), (0.8, 0.12, 0.34), b, bevel=0.03)
+            cone('Ponta', (x + 0.5, y - 1.03, z), 0.55, 0.01, 0.6, b, bevel=0, rot=(0, R(90), 0)).scale.y = 0.2
+        else:
+            pata(x, y - 1.05, z - 0.05, 1.05)
+    # casinha azul do Toninho
+    corpo(3.2, 2.7, 2.5, 2.0, 1.5, '#8fc4f5', AZUL)
+    duas_aguas(3.2, 2.7, 2.5, 2.0, 1.68, 1.1, AZUL, '#bfe0ff', beira=0.3)
+    cilindro('Entrada', (3.2, 1.68, 0.95), 0.52, 0.1, m('#2b3b5e'), rot=(R(90), 0, 0))
+    placa('TONINHO', 2.6, -3.0, 1.15, 3.2, 0.8, AZUL)
+    for s in (-1, 1):
+        poste(2.6 + s * 1.3, -2.95, 0.9, 0.08, '#e9e4f3')
+    for x, y in ((-4.7, -3.6), (4.6, -3.6), (4.8, -1.4)):
+        arbusto(x, y, 0.5)
+
+
+def blocos():
+    """Prédio feito de blocos coloridos encaixados, com uma pasta em cima."""
+    lote(cor='#e6e0f2')
+    v = ('#f0384f', '#2f8bff', '#ffb41f', '#2fbf5b', '#9a5cf0', '#ff7ab8', '#22c3d6')
+    l = 2.05
+    andares = (((-3, 0), (-1, 1), (0, 1), (1, 2), (2, 2)), ((-3, 0), (-2, 0), (-1, 4), (0, 4), (1, 4), (2, 2)), ((-2, 3), (-1, 3), (0, 6), (1, 5)), ((-1, 3), (0, 6)))
+    for z, fila in enumerate(andares):
+        for x, c in fila:
+            px, pz = (x + 0.5) * l * 0.82, 0.2 + (z + 0.5) * l * 0.82
+            e = l * 0.82
+            caixa('Bloco', (px, 0.9, pz), (e - 0.05, 4.4, e - 0.05), m(v[c], 0.25, 0.7), bevel=0.16)
+            if not (z == 0 and x in (-2,)):
+                caixa('Janela', (px, -1.33, pz), (e * 0.5, 0.1, e * 0.5), VIDRO(), bevel=0.05)
+        for y in (-0.2, 2.0):
+            if z < 2:
+                janela(-3 * l * 0.82, y, 0.2 + (z + 0.5) * l * 0.82, 1.0, 0.8, lado=True)
+    corpo(-1.5 * l * 0.82, 0.9, l * 0.82, 4.3, l * 0.8, '#4a4278')
+    porta(-1.5 * l * 0.82, -1.28, 1.1, 1.45, AMARELO)
+    placa('MEMÓRIA', 1.7, -1.6, 3.6, 4.0, 0.95, '#4a4278')
+    # pasta de arquivo
+    caixa('PastaT', (0.0, 1.0, 8.0), (2.5, 0.5, 1.9), m('#e09a1f', 0.4), bevel=0.12)
+    caixa('PastaAba', (-0.7, 1.0, 9.05), (1.0, 0.5, 0.4), m('#e09a1f', 0.4), bevel=0.1)
+    caixa('PastaF', (0.0, 0.68, 7.9), (2.5, 0.3, 1.65), m(AMARELO, 0.35, 0.5), bevel=0.12)
+    vaso(4.4, -2.9, ROXO)
+
+
+def rota():
+    """Central da internet: a torre com ondas, os servidores na vitrine e os cabos coloridos."""
+    lote(cor='#d9e8ee')
+    corpo(-0.6, 0.9, 7.4, 5.0, 3.6, '#eafaff', CIANO)
+    platibanda(-0.6, 0.9, 7.4, 5.0, 3.78, CIANO)
+    porta(-3.0, -1.6, cor='#2a9fb6', w=1.4)
+    vitrine(0.7, -1.6, 1.75, 3.6, 2.0, '#2a9fb6')
+    for k, c in enumerate((VERM, '#2f8bff', AMARELO, VERDE)):
+        x = -0.62 + k * 0.88
+        caixa('Serv', (x, -1.76, 1.72), (0.7, 0.16, 1.7), m('#2b3350', 0.4), bevel=0.05)
+        for j in range(4):
+            caixa('Luz', (x, -1.86, 2.32 - j * 0.38), (0.5, 0.06, 0.16), m(c, 0.3, emissao=0.8), bevel=0.02)
+    janela(-4.3, 0.9, 2.1, 2.2, 1.2, lado=True)
+    placa('INTERNET', -0.4, -1.76, 3.35, 5.0, 0.95, '#2a9fb6')
+    # torre
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            tubo_curva('Perna', [(1.2 + sx * 1.0, 1.1 + sy * 1.0, 3.9), (1.2 + sx * 0.16, 1.1 + sy * 0.16, 9.0)], 0.1, m('#e8443c', 0.4))
+    for k in range(4):
+        r = 0.86 - k * 0.2
+        z = 4.7 + k * 1.15
+        for a, b in (((-r, -r), (r, -r)), ((r, -r), (r, r)), ((r, r), (-r, r)), ((-r, r), (-r, -r))):
+            tubo_curva('Trava', [(1.2 + a[0], 1.1 + a[1], z), (1.2 + b[0], 1.1 + b[1], z)], 0.07, m(BRANCO, 0.4))
+    esfera('Luz', (1.2, 1.1, 9.3), 0.42, material=m(AMARELO, 0.2, emissao=0.9))
+    for r in (0.95, 1.5, 2.05):
+        for s in (-1, 1):
+            tubo_curva('Sinal', [(1.2 + s * r * math.cos(R(a)), 1.0, 9.3 + r * math.sin(R(a))) for a in range(-34, 35, 6)], 0.11, m(CIANO, 0.3, emissao=0.6))
+    # cabos que saem para a cidade
+    for k, c in enumerate((VERM, AZUL, AMARELO)):
+        tubo_curva('Cabo', [(3.1, -0.6 + k * 0.7, 2.6), (3.8, -0.9 + k * 0.7, 1.4), (4.1, -1.6 + k * 0.6, 0.35), (4.3, -3.9, 0.3)], 0.1, m(c, 0.35))
+    vaso(-4.5, -3.0, CIANO)
+
+
 MARCOS = {
     'raiox': raiox, 'trilha': trilha, 'fisio': fisio, 'acupuntura': acupuntura, 'vacina': vacina, 'cadeirinha': cadeirinha, 'esteira': esteira,
     'sala': sala, 'bandagem': bandagem, 'banho': banho, 'racao': racao, 'corrida': corrida, 'gel': gel, 'ache': ache, 'cavaletes': cavaletes,
     'ambulancia': ambulancia, 'onda': onda_certa, 'desfazno': desfazno, 'coral': coral, 'laser': laser,
+    'bugs': bugs, 'codigo': codigo, 'blocos': blocos, 'rota': rota,
 }

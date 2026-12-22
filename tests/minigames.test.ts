@@ -66,12 +66,12 @@ describe('Minigames da cidade', () => {
       1: [], // a cidade ainda não abriu
       2: ['raiox', 'trilha', 'fisio', 'acupuntura'],
       3: ['vacina', 'cadeirinha', 'esteira'],
-      4: ['sala', 'bandagem'],
-      5: ['banho', 'racao'],
+      4: ['sala', 'bandagem', 'bugs'],
+      5: ['banho', 'racao', 'codigo'],
       6: ['corrida', 'gel'],
-      7: ['ache', 'cavaletes'],
+      7: ['ache', 'cavaletes', 'blocos'],
       8: ['ambulancia', 'onda'],
-      9: ['desfazno'],
+      9: ['desfazno', 'rota'],
       10: ['coral', 'laser'],
     };
     for (const [cap, ids] of Object.entries(ORDEM)) expect(minigamesDoCapitulo(Number(cap)).map((m) => m.id), `capítulo ${cap}`).toEqual(ids);

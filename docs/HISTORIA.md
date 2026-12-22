@@ -47,7 +47,7 @@ Casos especiais:
 - depois da obra 5: Caramelo na piscina (Caramelo, com Ceci)
 - depois da obra 6: A fiscal também tem cachorro (Cláusula, com Helena)
 
-Cenas: `cena_compra`, `cena_sitio`, `cena_bia`, `cena_parque`, `cena_teo`, `cena_hidro`, `cena_vistoria`.
+Cenas: `cena_compra`, `cena_sitio`, `cena_ramiro`, `cena_bia`, `cena_parque`, `cena_teo`, `cena_hidro`, `cena_vistoria`.
 
 ## 4. Portas abertas
 
@@ -62,7 +62,7 @@ Casos especiais:
 - atendimento 30: O recorde da bola azul (Pipoca, com Téo)
 - atendimento 40: Duquesa comeu o bolo da festa (Duquesa, com Seu Raul)
 
-Cenas: `cena_inauguracao`, `cena_consultorio`, `cena_plantao`, `cena_fisio`, `cena_petshop`, `cena_festa`.
+Cenas: `cena_inauguracao`, `cena_consultorio`, `cena_plantao`, `cena_bugs`, `cena_fisio`, `cena_petshop`, `cena_festa`.
 
 ## 5. O letreiro do outro lado da rua
 
@@ -77,7 +77,7 @@ Casos especiais:
 - atendimento 30: Estrela não quer levantar (Estrela, com Seu Antônio)
 - atendimento 40: Entrevista com a Vinheta (Vinheta, com Nina)
 
-Cenas: `cena_letreiro`, `cena_rede_abre`, `cena_medalha`, `cena_volta`, `cena_pista_vitor`, `cena_pagina_rasgada`, `cena_otavia`.
+Cenas: `cena_letreiro`, `cena_rede_abre`, `cena_medalha`, `cena_volta`, `cena_codigo`, `cena_pista_vitor`, `cena_pagina_rasgada`, `cena_otavia`.
 
 ## 6. A tosse do bairro
 
@@ -107,7 +107,7 @@ Casos especiais:
 - atendimento 28: A noite do apagão (Relâmpago, com Dr. Vítor)
 - atendimento 40: A alta do Relâmpago (Relâmpago, com Dr. Vítor)
 
-Cenas: `cena_calmaria`, `cena_gerador`, `cena_trovao`, `cena_sob_a_chuva`, `cena_apagao`, `cena_farol`, `cena_demissao`.
+Cenas: `cena_calmaria`, `cena_gerador`, `cena_trovao`, `cena_sob_a_chuva`, `cena_apagao`, `cena_farol`, `cena_memoria`, `cena_demissao`.
 
 ## 8. Clínica sobre rodas
 
@@ -137,7 +137,7 @@ Casos especiais:
 - atendimento 34: Ao vivo com a Vinheta (Vinheta, com Nina)
 - atendimento 45: O carteiro das medalhas (Caramelo, com Ceci)
 
-Cenas: `cena_votacao_marcada`, `cena_campanha`, `cena_medalhas`, `cena_cheque`, `cena_raul_balanca`, `cena_997`.
+Cenas: `cena_votacao_marcada`, `cena_campanha`, `cena_medalhas`, `cena_site`, `cena_cheque`, `cena_raul_balanca`, `cena_997`.
 
 ## 10. A rua inteira
 
@@ -154,4 +154,4 @@ Casos especiais:
 - atendimento 50: A véspera da votação (Cláusula, com Helena)
 - atendimento 60: A primeira consulta da Otávia (Duque Segundo, com Otávia Nobre)
 
-Cenas: `cena_queda`, `cena_paciente`, `cena_bia_chefe`, `cena_proposta_final`, `cena_exame`, `cena_resposta`, `cena_semana`, `cena_mutirao`, `cena_otavia_noite`, `cena_numero_um`, `cena_votacao`, `cena_final`.
+Cenas: `cena_queda`, `cena_paciente`, `cena_bia_chefe`, `cena_repouso`, `cena_proposta_final`, `cena_exame`, `cena_resposta`, `cena_semana`, `cena_mutirao`, `cena_otavia_noite`, `cena_numero_um`, `cena_votacao`, `cena_final`.

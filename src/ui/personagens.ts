@@ -1,4 +1,4 @@
-// A Dra. Fabrine e o mascote do mini mundo: carregar as folhas, criar as animações e tocar sem o pé pular.
+// A Dra. Fabrine, o mascote e o Toninho do mini mundo: carregar as folhas, criar as animações e tocar sem o pé pular.
 import type * as Phaser from 'phaser';
 import { FOLHAS_PERSONAGENS } from '../data/folhasPersonagens';
 
@@ -20,6 +20,15 @@ const ANIMACOES: Record<string, { fps: number; repetir: number; vaivem?: boolean
   'mascote-deitado': { fps: 7, repetir: -1 },
   'mascote-dormindo': { fps: 5, repetir: -1 },
   'mascote-brincando': { fps: 16, repetir: -1 },
+  'toninho-abanando': { fps: 26, repetir: -1 },
+  'toninho-andando-xm': { fps: 18, repetir: -1 },
+  'toninho-andando-xp': { fps: 18, repetir: -1 },
+  'toninho-andando-ym': { fps: 18, repetir: -1 },
+  'toninho-andando-yp': { fps: 18, repetir: -1 },
+  'toninho-deitando': { fps: 14, repetir: 0 },
+  'toninho-deitado': { fps: 7, repetir: -1 },
+  'toninho-dormindo': { fps: 5, repetir: -1 },
+  'toninho-brincando': { fps: 16, repetir: -1 },
 };
 
 /** Chame no preload. */

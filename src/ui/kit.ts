@@ -34,6 +34,7 @@ export function preloadAssets(scene: Phaser.Scene) {
   for (const k of FUNDOS_FIXOS) scene.load.image(k, `${base}cenario/${k}.jpg`);
   scene.load.image('fabrine', `${base}personagens/fabrine.png`);
   for (const p of Object.values(PERSONAGENS)) scene.load.image(`${p.sprite}-rosto`, `${base}personagens/${p.sprite}-rosto.png`);
+  for (const k of ['mascote-rosto', 'toninho-rosto']) scene.load.image(k, `${base}personagens/${k}.png`);
   for (const k of ['brilho', 'faisca', 'raios', 'fumaca']) scene.load.image(k, `${base}efeitos/${k}.png`);
   for (const k of [...PECAS.map((p) => p.sprite), NOVELO.sprite]) scene.load.image(k, `${base}combina/${k}.png`);
 }

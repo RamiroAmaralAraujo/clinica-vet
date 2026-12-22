@@ -6,7 +6,7 @@ import { BALANCE } from './balance';
 import { casosDoCapitulo, metaDeAtendimentos } from './casos';
 import { TAREFAS_REFORMA } from './reforma';
 
-export type PersonagemId = 'fabrine' | 'lurdes' | 'antonio' | 'bia' | 'teo' | 'marina' | 'ceci' | 'raul' | 'vitor' | 'helena' | 'jorge' | 'otavia' | 'nina' | 'zeca';
+export type PersonagemId = 'fabrine' | 'lurdes' | 'antonio' | 'bia' | 'teo' | 'marina' | 'ceci' | 'raul' | 'vitor' | 'helena' | 'jorge' | 'otavia' | 'nina' | 'zeca' | 'ramiro';
 
 export interface PersonagemDef {
   nome: string;
@@ -30,6 +30,7 @@ export const PERSONAGENS: Record<PersonagemId, PersonagemDef> = {
   otavia: { nome: 'Otávia Nobre', sprite: 'otavia', cor: 0x6a4a78, lado: 'direita' },
   nina: { nome: 'Nina', sprite: 'nina', cor: 0xc23f8a, lado: 'direita' },
   zeca: { nome: 'Zeca', sprite: 'zeca', cor: 0x2b7f86, lado: 'direita' },
+  ramiro: { nome: 'Ramiro', sprite: 'ramiro', cor: 0x4a4278, lado: 'direita' },
 };
 
 /** Expressões extras da Fabrine (se a imagem não existir, a cena usa a normal). */
@@ -43,6 +44,7 @@ export const FUNDOS = [
   'fundo-estrada', 'fundo-padaria', 'fundo-quitanda', 'fundo-rede', 'fundo-camara', 'fundo-rio', 'fundo-radio',
   // a clínica e a rua vistas de fora: uma pintura para cada momento, em vez de um objeto solto em cima do bairro
   'fundo-clinica-venda', 'fundo-clinica-obra', 'fundo-clinica-festa', 'fundo-clinica-triagem', 'fundo-clinica-tempestade', 'fundo-clinica-reboque', 'fundo-rede-rua', 'fundo-rua-mutirao',
+  'fundo-escritorio',
 ] as const;
 export type FundoId = (typeof FUNDOS)[number];
 
@@ -240,6 +242,21 @@ export const CENAS: CenaDef[] = [
     ],
   },
   {
+    // sem `nova`: quem já passou daqui também conhece o Ramiro e o Toninho, uma vez só (por isso a cena não fala da obra)
+    id: 'cena_ramiro',
+    fundo: 'fundo-bairro',
+    quando: { capitulo: 3, reforma: 1, casos: 1 },
+    falas: [
+      { quem: 'narrador', texto: 'Uma bandana azul dobrou a esquina em disparada. Atrás dela vinha um corgi. Atrás do corgi, um rapaz de camiseta preta, sem fôlego.' },
+      { quem: 'ramiro', texto: 'Toninho, freia! Freia que é a clínica! Oi, amor. Ele sentiu o seu perfume lá do poste e não me esperou.' },
+      { quem: 'fabrine', texto: 'Gente, este é o Ramiro, o meu namorado. Ele é programador. E este foguete de perna curta é o Toninho.' },
+      { quem: 'ramiro', texto: 'Trabalho em casa, então o Toninho é o meu chefe. Ele late quando a reunião passa do horário.' },
+      { quem: 'narrador', texto: 'O mascote da doutora chegou perto, cheirou a bandana e abaixou o peito no chão, com o rabo no alto. O Toninho fez igual.' },
+      { quem: 'fabrine', humor: 'surpresa', texto: 'Olha só, o meu filho fez um amigo! Filho, divide a bolinha com ele.' },
+      { quem: 'ramiro', texto: 'Acho que perdi o meu cachorro para a sua calçada. Ele pode ficar brincando aqui? Eu busco à noite. Se ele deixar.' },
+    ],
+  },
+  {
     id: 'cena_bia',
     nova: true,
     fundo: 'fundo-clinica-velha',
@@ -334,6 +351,19 @@ export const CENAS: CenaDef[] = [
     ],
   },
   {
+    id: 'cena_bugs',
+    nova: true,
+    fundo: 'fundo-escritorio',
+    quando: { capitulo: 4, casos: 1, pedidos: 14 },
+    falas: [
+      { quem: 'narrador', texto: 'Na folga do almoço, a doutora levou um pão da Marina para o Ramiro. Ele não piscava fazia uns vinte minutos.' },
+      { quem: 'ramiro', texto: 'O sistema de agendamento da clínica ficou lindo. Só tem um problema: ele marcou banho para um peixe.' },
+      { quem: 'fabrine', humor: 'pensativa', texto: 'Isso é um bug, não é? Me mostra onde dói. Quer dizer, onde erra.' },
+      { quem: 'ramiro', texto: 'Aqui, aqui e em tudo aqui. Você examina e eu trato?' },
+      { quem: 'fabrine', texto: 'Paciente difícil, mas eu já atendi hamster empanado. Bora caçar esses bichos.' },
+    ],
+  },
+  {
     id: 'cena_fisio',
     nova: true,
     fundo: 'fundo-fisio',
@@ -421,6 +451,19 @@ export const CENAS: CenaDef[] = [
       { quem: 'marina', texto: 'Em cinco minutos ninguém reparou que o Fubá estava com a bochecha inchada. A senhora reparou na porta.' },
       { quem: 'raul', texto: 'A Duquesa ganhou um brinde lá. Uma caneta. Para que uma cachorra quer uma caneta?' },
       { quem: 'fabrine', texto: 'Sejam bem-vindos de volta. Os dois. Os quatro.' },
+    ],
+  },
+  {
+    id: 'cena_codigo',
+    nova: true,
+    fundo: 'fundo-parque',
+    quando: { capitulo: 5, casos: 2, pedidos: 20 },
+    falas: [
+      { quem: 'ramiro', texto: 'Computador é igual ao Toninho: faz exatamente o que a gente pede. O problema é o que a gente pede.' },
+      { quem: 'fabrine', texto: 'Toninho, frente, frente, vira, pula a poça e pega o osso.' },
+      { quem: 'narrador', texto: 'Ele foi para a frente, para a frente, virou, pulou a poça e pegou o osso. Depois voltou e pegou o sanduíche do Ramiro.' },
+      { quem: 'ramiro', texto: 'Essa última linha eu não escrevi.' },
+      { quem: 'fabrine', texto: 'Fui eu. Baixinho.' },
     ],
   },
   {
@@ -626,6 +669,19 @@ export const CENAS: CenaDef[] = [
     ],
   },
   {
+    id: 'cena_memoria',
+    nova: true,
+    fundo: 'fundo-escritorio',
+    quando: { capitulo: 7, casos: 3, pedidos: 26 },
+    falas: [
+      { quem: 'narrador', texto: 'A luz voltou. O computador do Ramiro, mais ou menos.' },
+      { quem: 'ramiro', texto: 'As fichas dos pacientes estão salvas, eu fiz cópia de tudo. Mas a memória encheu, e agora ele abre uma janela e fecha os olhos.' },
+      { quem: 'fabrine', humor: 'pensativa', texto: 'O que é que tem tanto aí dentro?' },
+      { quem: 'ramiro', texto: 'Quatro mil fotos do Toninho dormindo.' },
+      { quem: 'fabrine', texto: 'Essas ficam. O resto a gente arruma, uma linha por vez.' },
+    ],
+  },
+  {
     id: 'cena_demissao',
     nova: true,
     fundo: 'fundo-rede',
@@ -748,6 +804,19 @@ export const CENAS: CenaDef[] = [
     ],
   },
   {
+    id: 'cena_site',
+    nova: true,
+    fundo: 'fundo-escritorio',
+    quando: { capitulo: 9, casos: 1, pedidos: 14 },
+    falas: [
+      { quem: 'ramiro', texto: 'Pronto: um site para as medalhas. Cada pessoa manda a foto, o número e a história do bicho. Publiquei às nove.' },
+      { quem: 'fabrine', texto: 'E como está indo?' },
+      { quem: 'ramiro', texto: 'A Nina falou no rádio às nove e dois. Às nove e três, a internet do bairro inteiro ajoelhou.' },
+      { quem: 'teo', texto: 'Tem história de cachorro indo parar na pasta das receitas!' },
+      { quem: 'fabrine', texto: 'Então cada um segura um cabo. Nenhuma dessas histórias vai se perder no caminho.' },
+    ],
+  },
+  {
     id: 'cena_cheque',
     nova: true,
     fundo: 'fundo-padaria',
@@ -819,6 +888,19 @@ export const CENAS: CenaDef[] = [
       { quem: 'bia', texto: 'Muito bem. Vítor na sala um, Seu Antônio na sala dois, Ceci nos remédios. Se alguém olhar para o relógio, lava a piscina.' },
       { quem: 'vitor', texto: 'Ela aprendeu isso com quem?' },
       { quem: 'antonio', texto: 'Com a doutora. Que aprendeu com a avó. É hereditário nesta rua, mesmo para quem não é parente.' },
+    ],
+  },
+  {
+    id: 'cena_repouso',
+    nova: true,
+    fundo: 'fundo-sala',
+    quando: { capitulo: 10, casos: 1, pedidos: 14 },
+    falas: [
+      { quem: 'ramiro', texto: 'Trouxe sopa. Fui eu que fiz, então trouxe também o telefone da Marina, por garantia.' },
+      { quem: 'fabrine', texto: 'Você não tinha uma entrega hoje?' },
+      { quem: 'ramiro', texto: 'Tinha. É esta. Você passou o ano consertando o meu código, a minha postura e o meu cachorro. Hoje a plantonista descansa.' },
+      { quem: 'narrador', texto: 'O Toninho subiu num lado do sofá. O mascote subiu no outro. Ninguém mais conseguiu sair dali.' },
+      { quem: 'fabrine', texto: 'Está bem. Meu filho, chega para lá. Toninho, para cá. Cabe todo mundo.' },
     ],
   },
   {

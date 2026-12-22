@@ -40,3 +40,12 @@ export function frasesDaRua(capitulo: number, comCachorro: boolean, acabou = fal
   // o assunto da rua aparece em dobro: é ele que conta a história
   return [...assunto, ...assunto, ...(comCachorro ? COM_CACHORRO : SEMPRE)];
 }
+
+/** O Ramiro, passeando na calçada da clínica. */
+export const FALAS_DO_RAMIRO = [
+  'Deixei o Toninho brincando com o Meu filho.',
+  'Funcionou de primeira. Estou desconfiado.',
+  'Pausa para o café. O código que me espere!',
+  'A Fabrine cura bichos. Eu só caço bugs.',
+  'O Toninho aprovou o código. Latiu duas vezes!',
+];

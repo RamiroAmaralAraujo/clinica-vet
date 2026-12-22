@@ -5,6 +5,7 @@
 # Uso: blender -b --gpu-backend opengl -P mascote_rotina.py -- <pasta de saída> <animação> [só o quadro N]
 #   animações: andando-xm andando-xp andando-ym andando-yp deitando deitado dormindo brincando bola
 #   (xm = rumo a -x do mapa, xp = +x, ym = -y, yp = +y)
+# O Toninho (corgi do Ramiro) tem as mesmas, com o nome na frente: toninho-andando-xm, toninho-deitado... e também toninho-abanando.
 # Depois: python ../scripts/personagens_folhas.py
 import math
 import os
@@ -16,13 +17,15 @@ from mathutils import Matrix, Vector
 AQUI = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[sys.argv.index('--') + 1:]
 saida, nome = os.path.abspath(args[0]), args[1]
+quem, nome = ('toninho', nome[8:]) if nome.startswith('toninho-') else ('mascote', nome)
 so = int(args[2]) if len(args) > 2 else None
 RES, ESCALA, CENTRO_Z = 640, 1.6, 0.5  # os mesmos do render_quadros.py
 SENTIDOS = {'xm': 0, 'xp': 180, 'ym': 90, 'yp': -90}  # o modelo olha para -x
-QUADROS = {'andando': 12, 'deitando': 10, 'deitado': 16, 'dormindo': 16, 'brincando': 16, 'bola': 12}
+QUADROS = {'andando': 12, 'deitando': 10, 'deitado': 16, 'dormindo': 16, 'brincando': 16, 'bola': 12, 'abanando': 24}
 tipo, _, sentido = nome.partition('-')
-ARQUIVO = 'bola-mascote' if tipo == 'bola' else f'mascote-{nome}'  # mascote-bola já é ele com as patas em cima dela
+ARQUIVO = 'bola-mascote' if tipo == 'bola' else f'{quem}-{nome}'  # mascote-bola já é ele com as patas em cima dela
 R = math.radians
+FRENTE = {'mascote': 0, 'toninho': -90}  # giro que deixa o modelo olhando para -x
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 cena = bpy.context.scene
@@ -91,7 +94,7 @@ def material(n, cor, rug=0.45):
 
 def cao(glb):
     """O cachorro com a sola no chão, preso num suporte que gira."""
-    bpy.ops.import_scene.gltf(filepath=os.path.join(AQUI, 'mascote', glb))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(AQUI, quem, f'{quem}-{glb}.glb'))
     for o in [o for o in cena.objects if o.type == 'MESH' and o.name.startswith('Icosphere')]:
         bpy.data.objects.remove(o, do_unlink=True)
     arm = next(o for o in cena.objects if o.type == 'ARMATURE')
@@ -104,6 +107,8 @@ def cao(glb):
     for o in [o for o in cena.objects if not o.parent and o is not suporte]:
         o.parent = suporte
     suporte.location.z = -base
+    suporte.rotation_euler.z = R(FRENTE[quem])
+    bpy.context.view_layer.update()
     return arm, malha, suporte
 
 
@@ -154,7 +159,7 @@ def pose(arm, giros, k=1.0, desce=0.0):
 
 
 def rabo(arm, graus):
-    for o, f in (('tail1', 0.4), ('tail2', 0.8), ('tail4', 0.8)):
+    for o, f in (('tail1', 0.4), ('tail2', 0.8), ('tail4' if quem == 'mascote' else 'tail3', 0.8)):
         girar(arm, o, graus * f, 'Z')
 
 
@@ -163,22 +168,86 @@ def orelhas(arm, graus):
         girar(arm, o, graus)
 
 
+# ---------------------------------------------------------------- o Toninho: pernas curtas, sem osso de pescoço
+
+def apontar(arm, osso, filho, dire, k=1.0):
+    """Gira o osso até ele apontar para `dire` (x, y, z; -x é a frente), do jeito que está (k = 0) até lá (k = 1)."""
+    a = arm.matrix_world
+    h = a @ arm.pose.bones[osso].head
+    de = (a @ arm.pose.bones[filho].head - h).normalized()
+    q = de.rotation_difference(Vector(dire).normalized())
+    m = Matrix.Translation(h) @ Matrix.Identity(4).to_quaternion().slerp(q, k).to_matrix().to_4x4() @ Matrix.Translation(-h)
+    pb = arm.pose.bones[osso]
+    pb.matrix = a.inverted() @ m @ a @ pb.matrix
+    bpy.context.view_layer.update()
+
+
+PATAS_DA_FRENTE = [(f'frontUpr.{l}', f'frontLwr.{l}', f'frontHorselink.{l}', f'frontToe.{l}') for l in 'LR']
+PATAS_DE_TRAS = [('rearUpr.L', 'rearLwr.L', 'rearFoot.L', 'rearToe.L'), ('rearLeg.R_01', 'rearLwr.R', 'rearFoot.R', 'rearToe.R')]
+
+
+def patas(arm, quais, dires, k=1.0):
+    for ossos in quais:
+        for osso, filho, d in zip(ossos, ossos[1:], dires):
+            apontar(arm, osso, filho, d, k)
+
+
+def corgi_deitado(arm, k=1.0, desce=0.125):
+    mover(arm, 'root', (0, 0, -desce * k))
+    patas(arm, PATAS_DA_FRENTE, [(-0.35, 0, -0.75), (-1, 0, -0.22), (-1, 0, -0.05)], k)
+    patas(arm, PATAS_DE_TRAS, [(-0.85, 0, -0.6), (0.95, 0, -0.35), (-1, 0, 0)], k)
+
+
+def corgi_reverencia(arm, k):
+    tras = [[(arm.matrix_world @ arm.pose.bones[b].head - arm.matrix_world @ arm.pose.bones[a].head) for a, b in zip(o, o[1:])] for o in PATAS_DE_TRAS]
+    girar(arm, 'root', -20 * k)
+    for o, d in zip(PATAS_DE_TRAS, tras):
+        patas(arm, [o], d)
+    patas(arm, PATAS_DA_FRENTE, [(-0.7, 0, -0.6), (-1, 0, -0.3), (-1, 0, -0.05)], k)
+    girar(arm, 'head', 17 * k)
+
+
+def corgi(arm, tipo, fase, i, n):
+    if tipo == 'deitando':
+        corgi_deitado(arm, suave((i + 1) / (n + 1)))
+    elif tipo == 'deitado':
+        corgi_deitado(arm, 1, 0.125 - 0.004 * math.sin(fase))
+        girar(arm, 'head', 2.5 * math.sin(fase))
+        rabo(arm, 22 * math.sin(2 * fase))
+    elif tipo == 'dormindo':
+        corgi_deitado(arm, 1, 0.125 - 0.005 * math.sin(fase))
+        girar(arm, 'head', -9)
+        girar(arm, 'tail1', 62, 'X')
+        girar(arm, 'tail2', 34, 'X')
+        girar(arm, 'tail3', 20, 'X')
+        orelhas(arm, 10)
+        girar(arm, 'spine_03', 1.0 * math.sin(fase))
+    elif tipo == 'brincando':
+        pulo = abs(math.sin(fase))
+        corgi_reverencia(arm, 0.8 + 0.2 * (1 - pulo))
+        rabo(arm, 34 * math.sin(2 * fase))
+        orelhas(arm, -10 * pulo)
+
+
 def fechar_olhos(malha):
     """Olhos fechados: o globo do olho ganha a cor do pelo, com o cílio na linha de baixo."""
     m = malha.data
-    m.materials.append(material('Palpebra', '#b5651d'))
+    m.materials.append(material('Palpebra', '#b5651d' if quem == 'mascote' else '#cf6a28'))
     m.materials.append(material('Cilio', '#2e160a'))
     ev = malha.evaluated_get(bpy.context.evaluated_depsgraph_get())
     chao = bpy.data.objects['suporte'].location
     centros = [malha.matrix_world @ p.center - chao for p in ev.data.polygons]
     for p, c in zip(m.polygons, centros):
         for o in OLHOS:
-            if (c - Vector(o)).length < 0.047:
-                p.material_index = 2 if c.z < o[2] - 0.012 else 1
+            if (c - Vector(o)).length < RAIO_DO_OLHO:
+                p.material_index = 2 if c.z < o[2] - RAIO_DO_OLHO / 4 else 1
 
 
 # meio dos olhos na pose parada (o modelo olha um pouco para o lado da câmera)
-OLHOS = [(-0.277, -0.133, 0.333), (-0.353, -0.059, 0.340)]
+OLHOS, RAIO_DO_OLHO = {
+    'mascote': ([(-0.277, -0.133, 0.333), (-0.353, -0.059, 0.340)], 0.047),
+    'toninho': ([(-0.401, -0.071, 0.089), (-0.389, 0.055, 0.080)], 0.03),
+}[quem]
 FOCINHO = Vector((-0.156, 0.12, 0)).normalized()  # eixo que baixa o focinho para onde ele está virado
 
 
@@ -219,9 +288,9 @@ def main():
             o.rotation_euler = (R(18), R(-360 * i / n), 0)
             render(i)
         return
-    if tipo == 'andando':
-        arm, _, suporte = cao('mascote-andando.glb')
-        suporte.rotation_euler.z = R(SENTIDOS[sentido])
+    if tipo in ('andando', 'abanando'):
+        arm, _, suporte = cao(tipo)
+        suporte.rotation_euler.z = R(FRENTE[quem] + SENTIDOS.get(sentido, 0))
         ini, fim = arm.animation_data.action.frame_range
         preparar()
         for i in lista:
@@ -229,7 +298,7 @@ def main():
             cena.frame_set(int(f), subframe=f - int(f))
             render(i)
         return
-    arm, malha, _ = cao('mascote-parado.glb')
+    arm, malha, _ = cao('parado')
     preparar()
     arm.animation_data_clear()  # daqui em diante o esqueleto fica na pose do primeiro quadro
     bpy.context.view_layer.update()
@@ -241,7 +310,9 @@ def main():
             b.matrix_basis = inicial[b.name]
         bpy.context.view_layer.update()
         fase = 2 * math.pi * i / n
-        if tipo == 'deitando':
+        if quem == 'toninho':
+            corgi(arm, tipo, fase, i, n)
+        elif tipo == 'deitando':
             pose(arm, DEITADO['giros'], suave((i + 1) / (n + 1)), DEITADO['desce'])
         elif tipo == 'deitado':
             pose(arm, DEITADO['giros'], 1, DEITADO['desce'] - 0.006 * math.sin(fase))

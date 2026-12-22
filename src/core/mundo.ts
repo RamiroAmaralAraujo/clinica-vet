@@ -1,4 +1,5 @@
 // Regras do mini mundo (sem Phaser): o que aparece no mapa, os ícones que dá para tocar e o caminho da Fabrine.
+import { AREA_CAMERA } from '../data/mundoCamadas';
 import { diaDe } from './dia';
 import { semente } from './Diversao';
 import { REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
@@ -103,7 +104,8 @@ export function pontosDeInteresse(e: EstadoMundo): PontoDeInteresse[] {
 /** Ponta do balão de um minigame: no alto do prédio dele. */
 export function lugarDoMinigame(id: MinigameId): { x: number; y: number } {
   const p = mundoNaTela(MARCOS[id]);
-  return { x: p.x, y: p.y - Math.min(ARTE_CIDADE[`marco-${id}`].alto, 190) };
+  // na ponta de cima do mapa ele desce um pouco: o topo da tela é dos botões
+  return { x: p.x, y: Math.max(p.y - Math.min(ARTE_CIDADE[`marco-${id}`].alto, 190), AREA_CAMERA.y + 335) };
 }
 
 /** Ícones dos minigames espalhados pela cidade. Aparecem trancados só os do próximo capítulo. */

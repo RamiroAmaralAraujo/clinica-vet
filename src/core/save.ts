@@ -1,6 +1,7 @@
 import { Game, SAVE_VERSION } from './Game';
 import { CENAS } from '../data/historia';
 import { diversaoNova } from './Diversao';
+import { arrumarFuga } from './fuga';
 import { arrumarMinigames } from './minigames';
 import { premiosNovos } from './Premios';
 import { construcaoDoMapaAntigo } from './construcao';
@@ -171,6 +172,8 @@ export function migrate(data: any): SaveData | undefined {
   out.minigames = arrumarMinigames(out.minigames);
   // v18 -> v19: energia por partida, sequência de vitórias e baús de estrelas
   out.desafio = { ...fresh.desafio, ...out.desafio };
+  // v19 -> v20: a fuga surpresa do mascote e do Toninho
+  out.fuga = arrumarFuga(out.fuga);
   // v16 -> v17: o cantinho da adoção
   out.adocao = { ...fresh.adocao, ...out.adocao };
   // v15 -> v16: os ajudantes

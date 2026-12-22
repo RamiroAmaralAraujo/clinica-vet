@@ -85,6 +85,9 @@ CENARIOS = {
                    'folded towels, round window with daylight, soap bubbles floating in the air, potted plant, (wide empty tile floor in the lower half:1.4), front view, tidy',
     'fundo-raiox': 'cozy radiology room of a small veterinary clinic, dim violet and blue light, glowing cyan light panel on the wall, small control desk with round buttons, '
                    'lavender walls, potted plant, clean shiny floor, magical and friendly, (empty center:1.3), the lower third calm empty floor',
+    'fundo-escritorio': 'cozy home office of a computer programmer, (big desk with two large glowing computer monitors with plain dark blue screens:1.3), colorful keyboard, coffee mug, '
+                        'desk lamp, gaming chair, shelf with potted plants and toys, small round blue dog bed on the floor, lavender walls, window with evening light, string lights, '
+                        '(wide empty wooden floor in the lower half:1.4), front view, tidy and warm',
     'fundo-espera': 'cheerful waiting room of a small veterinary clinic seen from the front, (large empty floor:1.4), lavender walls with cyan wainscot, window with daylight, '
                     'potted plants in the corners, blank picture frames, soft rug, bright and welcoming, the lower half calm empty floor',
     'fundo-cozinha': 'cozy kitchen for preparing pet food, wooden counter in front, lavender cabinets, cyan tiles, jars with grains, window with morning sun, potted herbs, '

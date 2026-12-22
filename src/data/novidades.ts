@@ -8,9 +8,12 @@ export interface NovidadeDef {
   desdeCapitulo: number;
 }
 
-export const EDICAO = 8;
+export const EDICAO = 9;
 
 export const NOVIDADES: NovidadeDef[] = [
+  { icone: 'ramiro-rosto', nome: 'Ramiro e Toninho', texto: 'O namorado programador da Fabrine chegou com o seu corgi! O Toninho e o Meu filho agora brincam juntos no terreno.', desdeCapitulo: 3 },
+  { icone: 'mg-bugs', nome: 'Minigames de tecnologia', texto: 'Caça-bugs, Toninho no código, Memória cheia e Rota dos dados: ajude o Ramiro com o trabalho dele.', desdeCapitulo: 4 },
+  { icone: 'toninho-rosto', nome: 'Fuga surpresa', texto: 'De vez em quando um dos cães foge do quarteirão. Siga o termômetro de quente e frio e traga ele de volta!', desdeCapitulo: 2 },
   { icone: 'mg-ambulancia', nome: 'Cidade 4 vezes maior', texto: 'Cada minigame agora tem o seu prédio. Passeie pela cidade e veja a praça nova, com chafariz, em frente à clínica!', desdeCapitulo: 2 },
   { icone: 'mg-cavaletes', nome: 'Minigames por capítulo', texto: 'Cada capítulo da história abre jogos novos na cidade. As suas fases e estrelas continuam guardadas!', desdeCapitulo: 2 },
   { icone: 'hud-energia', nome: 'Minigames com desafio', texto: 'Fases difíceis, sequência de vitórias e baú de estrelas. Cada partida usa 10 de energia; a primeira de cada jogo é grátis!', desdeCapitulo: 2 },

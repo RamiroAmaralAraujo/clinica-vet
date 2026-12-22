@@ -142,7 +142,8 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     // cada capítulo tem uma cena de abertura, e as outras cabem dentro dele
     for (const { numero } of CAPITULOS) {
       const cenas = CENAS.filter((c) => c.quando.capitulo === numero);
-      expect(cenas.filter((c) => !c.nova)).toHaveLength(1);
+      // o Ramiro chegou depois: quem já passou do capítulo 3 também é apresentado a ele
+      expect(cenas.filter((c) => !c.nova && c.id !== 'cena_ramiro')).toHaveLength(1);
       for (const c of cenas) {
         if (metaDeAtendimentos(numero)) expect(c.quando.pedidos ?? 0, c.id).toBeLessThanOrEqual(metaDeAtendimentos(numero));
         expect(c.quando.casos ?? 0, c.id).toBeLessThanOrEqual(casosDoCapitulo(numero).length);

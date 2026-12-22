@@ -24,6 +24,10 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | Onda certa | Ultrassom: arrastar altura, largura e (fase 4 em diante) posição até a onda encaixar na do paciente e segurar. Nas fases altas a onda respira na altura e na largura e precisa ficar encaixada por mais tempo. Tem relógio. | tempo por área: `ONDA.tempo` | capítulo 8 |
 | Quente e frio | Virar gel de um pote no outro até separar as cores; só junta com a mesma cor. Em algumas fases, desde a 4, as camadas de baixo começam escondidas. Fases por semente, sempre com solução. | limite de viradas; a dica custa 3 | capítulo 6 |
 | Cadeirinha sob medida | Soltar os parafusos à vista e encher as caixas da mesma cor; sem caixa, vão para os furos (quatro, e três da fase 6 em diante). Chapa solta cai e descobre outras. Três dicas por partida. A cadeirinha do mascote ganha peças. | menos furos ocupados ao mesmo tempo: `CADEIRINHA.metas` | capítulo 3 |
+| Caça-bugs | Tocar nos bugs que comem o código do Ramiro antes que cheguem ao começo da linha. O de casca pede dois toques, o duplo vira dois; borboleta não é bug. A caneca de café, cheia, congela todos. | três linhas estragadas terminam; estrelas pelo que sobrou | capítulo 4 |
+| Toninho no código | Montar a lista de comandos e apertar Rodar: o Toninho obedece ao pé da letra e precisa pegar todos os ossos. Nas fases altas há poças para pular e o "truque", uma lista guardada para repetir. Fases por semente, sempre com solução. | tentativas usadas | capítulo 5 |
+| Memória cheia | Encaixar os arquivos na memória: linha ou coluna completa se apaga. Soltar todas as pastas presas antes de acabarem as peças. Fases por semente. | peças usadas | capítulo 7 |
+| Rota dos dados | Tocar nas chaves da rede para mandar cada pacote ao servidor da cor dele, com cada vez mais pacotes ao mesmo tempo e alguns urgentes. Três entregas erradas derrubam a internet. | entregas certas | capítulo 9 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
 
@@ -63,3 +67,7 @@ Aprovados e publicados em 22/12/2026; ficam na aba Fisioterapia da lista de mini
 8. **Onda certa** (ultrassom): ajustar altura e largura da onda até encaixar no desenho pedido.
 9. **Quente e frio** (compressas): separar os géis por cor nos potes.
 10. **Cadeirinha sob medida**: soltar os parafusos na ordem certa para montar a cadeirinha de rodas.
+
+## Os quatro de tecnologia
+
+A Fabrine ajuda o Ramiro, que é programador, quando tem uma folga. Ficam na aba Tecnologia da lista de minigames (`tech: true`) e cada um é apresentado por uma cena da história: `cena_bugs`, `cena_codigo`, `cena_memoria` e `cena_site`. As telas usam a janela de computador de `src/ui/monitor.ts`. Regras em `src/core/{bugs,codigo,blocos,rota}.ts`, números em `src/data/`, testes em `tests/tecnologia.test.ts`.

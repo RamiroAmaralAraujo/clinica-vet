@@ -242,6 +242,118 @@ def saco_racao():
     return juntar('SacoRacao', p)
 
 
+# ======================= TECNOLOGIA =======================
+
+PRETO = '#3a2d4a'
+
+
+def _olhos(x, y, z, r, afasta):
+    p = []
+    for s in (-1, 1):
+        p += [esfera('Olho', (x + s * afasta, y, z), r, (1, 0.7, 1.1), mat('Olho', '#ffffff', rug=0.1, brilho=0.8)),
+              esfera('Pupila', (x + s * afasta * 0.86, y - r * 0.6, z - r * 0.05), r * 0.5, (1, 0.5, 1.1), mat('Pupila', '#241a30', rug=0.1, brilho=0.9))]
+    return p
+
+
+def _bichinho(cor, casco=None, pintas=True, largo=1.0, bravo=True, rachado=False):
+    """Bichinho gorducho de frente e um pouco de cima, com as patinhas para os lados."""
+    pele, esc = mat('Pele', cor, rug=0.22, brilho=0.7), mat('Escuro', PRETO, rug=0.35, brilho=0.4)
+    p = [esfera('Corpo', (0, 0.35, 0), 1.0, (largo, 1.15, 0.82), mat('Casco', casco, rug=0.3, brilho=0.6, metal=0.3) if casco else pele),
+         esfera('Cabeca', (0, -0.72, -0.02), 0.66, (1.12, 0.8, 0.86), pele if casco else esc)]
+    for s in (-1, 1):
+        for k, a in enumerate((-32, 4, 38)):
+            x, y = s * (0.86 * largo), 0.2 + k * 0.3
+            p.append(tubo_curva('Pata', [(x, y, -0.3), (x + s * 0.42, y + a / 90, -0.2), (x + s * 0.66, y + a / 70, -0.78)], 0.1, esc))
+        p.append(tubo_curva('Antena', [(s * 0.26, -0.8, 0.45), (s * 0.42, -0.95, 0.95), (s * 0.66, -1.05, 1.12)], 0.06, esc))
+        p.append(esfera('Bola', (s * 0.68, -1.06, 1.14), 0.14, material=pele))
+        if bravo:
+            p.append(caixa('Sobr', (s * 0.3, -1.3, 0.38), (0.42, 0.12, 0.11), mat('Sobr', '#241a30'), rot=(0, R(s * -24 * -1), 0), bevel=0.04))
+    p += _olhos(0, -1.12, 0.12, 0.25, 0.29)
+    p.append(tubo_curva('Boca', [(-0.2, -1.2, -0.3), (0, -1.24, -0.22 if bravo else -0.4), (0.2, -1.2, -0.3)], 0.045, mat('Boca', '#ffffff', rug=0.3)))
+    if not casco:
+        p.append(tubo_curva('Risco', [(0, -0.35, 0.72), (0, 0.4, 0.86), (0, 1.2, 0.5)], 0.045, esc))
+    if pintas:
+        for x, y, z in ((0.45, 0.05, 0.68), (-0.45, 0.05, 0.68), (0.5, 0.75, 0.62), (-0.5, 0.75, 0.62)):
+            p.append(esfera('Pinta', (x * largo, y, z), 0.19, (1, 1, 0.4), esc))
+    if casco:
+        for y in (-0.05, 0.5, 1.0):
+            p.append(toro('Anel', (0, y, 0), 1, 0.05, mat('Anel', '#56607a', rug=0.4), rot=(R(90), 0, 0), escala=(0.98 * largo * math.sqrt(max(0.05, 1 - ((y - 0.35) / 1.15) ** 2)), 0.8 * math.sqrt(max(0.05, 1 - ((y - 0.35) / 1.15) ** 2)), 1)))
+    if rachado:
+        p.append(tubo_curva('Racha', [(-0.6, -0.2, 0.7), (-0.25, 0.0, 0.88), (-0.35, 0.3, 0.86), (0.1, 0.4, 0.88), (0.0, 0.7, 0.82), (0.5, 0.8, 0.66)], 0.06, mat('Racha', '#ffe14d', rug=0.3, emissao=0.5)))
+    return juntar('Bug', p)
+
+
+def borboleta():
+    p = [esfera('Corpo', (0, 0, 0), 0.24, (0.9, 0.9, 3.0), mat('Corpo', '#5b3787', rug=0.4)), esfera('Cabeca', (0, -0.05, 0.85), 0.34, material=mat('Corpo', '#5b3787', rug=0.4))]
+    for s in (-1, 1):
+        p.append(esfera('AsaC', (s * 0.98, 0.05, 0.55), 0.92, (1, 0.16, 0.95), mat('AsaC', '#ff7fb2', rug=0.3, brilho=0.6), rot=(0, R(s * -26), 0)))
+        p.append(esfera('AsaB', (s * 0.76, 0.05, -0.65), 0.68, (1, 0.16, 0.95), mat('AsaB', '#ffc42e', rug=0.3, brilho=0.6), rot=(0, R(s * 24), 0)))
+        p.append(esfera('Luz', (s * 1.1, -0.1, 0.68), 0.42, (1, 0.12, 1), mat('Luz', '#ffe3ef', rug=0.3)))
+        p.append(esfera('Luz2', (s * 0.82, -0.08, -0.7), 0.28, (1, 0.12, 1), mat('Luz2', '#fff4c9', rug=0.3)))
+        p.append(tubo_curva('Antena', [(s * 0.1, 0, 1.1), (s * 0.24, 0, 1.45), (s * 0.5, 0, 1.6)], 0.045, mat('Corpo', '#5b3787', rug=0.4)))
+    p += _olhos(0, -0.33, 0.9, 0.12, 0.14)
+    return juntar('Borboleta', p)
+
+
+def cafe():
+    am, cafe_ = mat('Louca', '#8859b1', rug=0.2, brilho=0.7), mat('Cafe', '#6b3f22', rug=0.25, brilho=0.6)
+    p = [cilindro('Corpo', (0, 0, 0), 0.95, 1.9, am, bevel=0.14), cilindro('Cafe', (0, 0, 0.93), 0.8, 0.1, cafe_), toro('Borda', (0, 0, 0.95), 0.87, 0.09, am),
+         toro('Alca', (1.12, 0, 0.05), 0.5, 0.15, am, rot=(R(90), 0, 0)), esfera('Almofada', (-0.1, -0.93, -0.2), 0.3, (1.15, 0.25, 0.9), mat('Pata', '#fff3e6', rug=0.4))]
+    p += [esfera('Dedo', (x - 0.1, -0.93, z), 0.125, (1, 0.35, 1.2), mat('Pata', '#fff3e6', rug=0.4)) for x, z in [(-0.36, 0.1), (-0.13, 0.28), (0.13, 0.28), (0.36, 0.1)]]
+    for x, d in ((-0.35, 0), (0.1, 0.25), (0.5, 0.05)):
+        p.append(tubo_curva('Fumaca', [(x, 0, 1.2 + d), (x + 0.16, 0, 1.5 + d), (x - 0.12, 0, 1.8 + d), (x + 0.08, 0, 2.15 + d)], 0.08, mat('Fumaca', '#ffffff', rug=0.8)))
+    return juntar('Cafe', p)
+
+
+def osso_codigo():
+    c = mat('Osso', '#fff3dc', rug=0.35, brilho=0.4, sss=0.15)
+    p = [cilindro('Meio', (0, 0, 0), 0.3, 2.0, c, rot=(0, R(90), 0), bevel=0.05)]
+    p += [esfera('Ponta', (a * 1.12, 0, b * 0.3), 0.44, (1, 0.85, 1), c) for a in (-1, 1) for b in (-1, 1)]
+    o = juntar('Osso', p)
+    o.rotation_euler = (0, R(-28), 0)
+    return o
+
+
+def pasta():
+    f, t = mat('Frente', '#ffc42e', rug=0.35, brilho=0.4), mat('Tras', '#e6991c', rug=0.4)
+    p = [caixa('Tras', (0, 0.25, 0), (2.5, 0.25, 1.8), t, bevel=0.12), caixa('Aba', (-0.7, 0.25, 0.98), (1.0, 0.25, 0.4), t, bevel=0.1),
+         caixa('Papel', (0.1, 0.1, 0.12), (2.1, 0.08, 1.75), mat('Papel', '#ffffff', rug=0.6), bevel=0.03), caixa('Frente', (0, -0.12, -0.12), (2.5, 0.25, 1.56), f, bevel=0.12)]
+    c = mat('Cor', '#e8443c', rug=0.3, brilho=0.5)
+    p += [esfera('Cor', (s * 0.19, -0.27, 0.0), 0.26, (1, 0.35, 1), c) for s in (-1, 1)]
+    p.append(cone('CorP', (0, -0.27, -0.3), 0.03, 0.42, 0.55, c, bevel=0.02))
+    p[-1].scale.y = 0.4
+    return juntar('Pasta', p)
+
+
+def servidor():
+    g = mat('Gabinete', '#3a4468', rug=0.35, brilho=0.4)
+    p = [caixa('Corpo', (0, 0, 0), (2.0, 1.3, 2.5), g, bevel=0.16)]
+    for k in range(3):
+        z = 0.76 - k * 0.76
+        p.append(caixa('Gaveta', (0, -0.66, z), (1.7, 0.12, 0.62), mat('Gaveta', '#5a679a', rug=0.35), bevel=0.06))
+        for j, c in enumerate(('#6dff9c', '#ffe14d')):
+            p.append(esfera('Led', (-0.6 + j * 0.3, -0.74, z), 0.1, material=mat('Led' + c, c, rug=0.2, emissao=1.2)))
+        p.append(caixa('Fresta', (0.38, -0.73, z), (0.7, 0.05, 0.1), mat('Fresta', '#232a45'), bevel=0.02))
+    return juntar('Servidor', p)
+
+
+def roteador():
+    b = mat('Branco', '#fbf7ff', rug=0.25, brilho=0.6)
+    p = [caixa('Corpo', (0, 0, 0), (2.6, 1.6, 0.7), b, bevel=0.22), caixa('Faixa', (0, -0.78, -0.02), (2.2, 0.1, 0.32), mat('Faixa', '#5b3787', rug=0.3), bevel=0.05)]
+    p += [esfera('Led', (-0.8 + k * 0.4, -0.86, 0), 0.08, material=mat(f'Led{k}', c, rug=0.2, emissao=1.2)) for k, c in enumerate(('#6dff9c', '#6dff9c', '#ffe14d', '#42e0ff', '#6dff9c'))]
+    for x, a in ((-1.0, -14), (0, 0), (1.0, 14)):
+        p.append(cilindro('Antena', (x + math.sin(R(a)) * 0.8, 0.5, 1.0), 0.12, 1.7, mat('Antena', '#5b3787', rug=0.35), rot=(0, R(a), 0), bevel=0.06))
+    return juntar('Roteador', p)
+
+
+def pacote():
+    p = [caixa('Env', (0, 0, 0), (2.2, 0.4, 1.5), mat('Env', '#ffffff', rug=0.4, brilho=0.3), bevel=0.14)]
+    c = mat('Dobra', '#b9b0d6', rug=0.4)
+    p.append(tubo_curva('Aba', [(-0.95, -0.22, 0.6), (0, -0.24, -0.12), (0.95, -0.22, 0.6)], 0.07, c))
+    return juntar('Pacote', p)
+
+
+_BICHO = {'giro': 0, 'elevacao': 34}
 _FRENTE = {'giro': 0, 'elevacao': 8}
 MINIGAMES = {
     'banho': [
@@ -262,6 +374,14 @@ MINIGAMES = {
         ('engoliu-botao', botao, {**_FRENTE, 'elevacao': 0}), ('engoliu-carrinho', carrinho, _FRENTE),
     ],
     'racao': [('saco-racao', saco_racao, {'giro': 0, 'elevacao': 6})],
+    'bugs': [
+        ('bug-comum', lambda: _bichinho('#e8443c'), _BICHO), ('bug-casca', lambda: _bichinho('#7f8cab', '#b9c4dc', pintas=False, largo=1.12), _BICHO),
+        ('bug-trincado', lambda: _bichinho('#7f8cab', '#b9c4dc', pintas=False, largo=1.12, rachado=True), _BICHO), ('bug-ligeiro', lambda: _bichinho('#ffa62e', pintas=False, largo=0.78), _BICHO),
+        ('bug-duplo', lambda: _bichinho('#9a5cf0', largo=1.22), _BICHO), ('bug-borboleta', borboleta, _FRENTE), ('cafe', cafe, {'giro': 0, 'elevacao': 18}),
+    ],
+    'codigo': [('osso-codigo', osso_codigo, _FRENTE)],
+    'blocos': [('pasta', pasta, {'giro': -8, 'elevacao': 8})],
+    'rota': [('servidor', servidor, {'giro': -14, 'elevacao': 12}), ('roteador', roteador, {'giro': -14, 'elevacao': 18}), ('pacote', pacote, {'giro': 0, 'elevacao': 4})],
     'sala': [('poltrona', poltrona, {'giro': 0, 'elevacao': 22}), ('vaso-alto', vaso_alto, {'giro': 0, 'elevacao': 14})],
 }
 

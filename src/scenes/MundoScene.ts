@@ -35,15 +35,17 @@ import { COR, TXT } from '../ui/paleta';
 import { encaixada } from '../ui/premio';
 import { diaDe } from '../core/dia';
 import { temNovidades } from '../core/novidades';
-import { som } from '../ui/som';
+import { som, voz } from '../ui/som';
 import { Terreno } from '../ui/terreno';
 import { EdicaoTerreno } from './EdicaoTerreno';
 import { animarPersonagens, carregarPersonagens, ESCALA_FABRINE, sombra, tocar } from '../ui/personagens';
-import { MascoteDaCidade } from '../ui/mascoteDaCidade';
+import { CaesDaCidade } from '../ui/caesDaCidade';
+import { FujaoNaCidade } from '../ui/fujao';
 import { chuva } from '../ui/dialogo';
 import { tirarFoto } from '../ui/foto';
 import { PATIENTS } from '../data/patients';
-import { frasesDaRua } from '../data/vizinhanca';
+import { FALAS_DO_RAMIRO, frasesDaRua } from '../data/vizinhanca';
+import { FUJOES } from '../data/fuga';
 import { abrirDiversao } from './DiversaoScene';
 import { abrirPremios } from './PremiosScene';
 
@@ -53,6 +55,8 @@ const MAPA_Y = 0; // a cidade ocupa a tela toda; o topo (HUD) fica por cima dela
 const ESCALA = ESCALA_ARTE;
 const ALTURA_FABRINE = 80; // px do pé ao alto da cabeça
 const VELOCIDADE = 170; // px por segundo
+/** Faixa da calçada (na ordem de CALCADAS, ida e volta) por onde o Ramiro passeia: a da frente da clínica. */
+const DO_RAMIRO = 0;
 const ICONES = 5000; // profundidade dos ícones (acima de tudo do mapa)
 
 /** O que a Fabrine diz em cada capítulo (a cidade aparece do 2 em diante). */
@@ -135,7 +139,9 @@ export class MundoScene extends Phaser.Scene {
   private conversa?: Phaser.GameObjects.Container;
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
-  private mascote?: MascoteDaCidade;
+  private caes?: CaesDaCidade;
+  private medalhaEm: number | null = null; // esconderijo da medalha azul
+  private solto?: FujaoNaCidade; // o cão que fugiu do quarteirão e o jogador procura
   private mato: { casa: Ponto; img: Phaser.GameObjects.Image }[] = [];
   private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container; diversao?: Phaser.GameObjects.Container; festa?: Phaser.GameObjects.Container; cartas?: Phaser.GameObjects.Container; ajudantes?: Phaser.GameObjects.Container; guia?: Phaser.GameObjects.Container };
 
@@ -152,7 +158,9 @@ export class MundoScene extends Phaser.Scene {
     this.camadas = new Map();
     this.icones = [];
     this.mato = [];
-    this.mascote = undefined;
+    this.caes = undefined;
+    this.solto = undefined;
+    this.medalhaEm = null;
     this.andando = false;
     this.indo = false;
     this.arrasto = null;
@@ -212,6 +220,7 @@ export class MundoScene extends Phaser.Scene {
     this.criarHud();
     this.bichinhoPerdido();
     this.medalhaNaRua();
+    this.vigiarFuga();
     this.vizinhoNaCalcada();
     // sem setBounds: com a câmera ampliada pela nitidez, a rolagem é limitada à mão (limitarCamera)
     // começa mostrando a Fabrine e os ícones do capítulo juntos, se couberem na tela
@@ -548,6 +557,68 @@ export class MundoScene extends Phaser.Scene {
     this.time.delayedCall(6500, () => !this.revelando && !this.indo && this.aviso('Um bichinho se perdeu na cidade! Passeie pelo mapa e procure.'));
   }
 
+  // =============================================================== a fuga surpresa
+
+  /** Esconderijos onde já há outra coisa para achar: o bichinho perdido e a medalha. */
+  private esconderijosOcupados() {
+    const perdido = this.g.diversao.perdidoDeHoje(ESCONDERIJOS.length);
+    return [perdido, this.medalhaEm].filter((k): k is number => k !== null);
+  }
+
+  /** De vez em quando um dos cães escapa. Se ele já estava solto quando a cidade abriu, a busca continua. */
+  private vigiarFuga() {
+    const f = this.g.fugas;
+    if (f.fujao) this.procurar(1200);
+    this.time.addEvent({
+      delay: 1500,
+      loop: true,
+      callback: () => {
+        if (this.solto || this.arrasto || this.andando || this.indo || this.revelando || this.conversa?.active || this.g.revelacaoPendente()) return;
+        const quem = f.tentar(Date.now(), Math.random, this.esconderijosOcupados());
+        if (!quem) return;
+        writeSave(this.g.state);
+        som('vento');
+        void this.caes?.cao(quem)?.fugir(CALCADA);
+        this.procurar(900);
+      },
+    });
+  }
+
+  /** O fujão aparece no esconderijo, a Fabrine chama por ele e a busca fica no topo da tela. */
+  private procurar(espera: number) {
+    const f = this.g.fugas;
+    const quem = f.fujao!;
+    this.solto = new FujaoNaCidade(this, quem, f.s.lugar, () => !this.arrasto?.moveu && !this.indo && !this.revelando, () => this.pegar(), this.contaMedalhas ? 262 : 206);
+    this.time.delayedCall(espera, () => {
+      if (this.indo || this.revelando || !this.solto) return;
+      voz(quem === 'toninho' ? 'cachorro' : 'salsicha');
+      this.aviso(FUJOES[quem].fugiu, 2600);
+      this.falar(FUJOES[quem].chama);
+    });
+  }
+
+  /** Tocou nele: ou escapa para outro canto, ou volta para casa com a Fabrine. */
+  private pegar() {
+    const solto = this.solto;
+    const r = this.g.fugas.tocar(Date.now(), Math.random, this.esconderijosOcupados());
+    if (!r || !solto) return;
+    writeSave(this.g.state);
+    if ('correu' in r) {
+      this.aviso(Phaser.Utils.Array.GetRandom(FUJOES[solto.quem].correu), 1900);
+      solto.correr(r.correu);
+      return;
+    }
+    this.arrasto = null;
+    this.revelando = true; // a cidade espera o prêmio fechar
+    this.solto = undefined;
+    this.aviso(FUJOES[r.quem].achou, 2200);
+    solto.achado(() => {
+      this.caes?.cao(r.quem)?.voltar(CALCADA);
+      abrirDiversao(this, undefined, r.premio);
+      this.revelando = false;
+    });
+  }
+
   /** Um vizinho espera na calçada: com "?" quer uma decisão, com o coração veio contar no que ela deu. */
   private vizinhoNaCalcada() {
     this.vizinho?.destroy();
@@ -575,12 +646,17 @@ export class MundoScene extends Phaser.Scene {
 
   /** Capítulos 9 e 10: uma medalha azul brilha em algum canto da cidade. */
   private medalhaNaRua() {
+    this.medalhaEm = null;
     if (!medalhaEscondida(this.g)) return;
     const pulo = medalhasAchadas(this.g).length;
     // passeia pelos cantos sem cair no lugar do bichinho perdido de hoje
     const ocupado = this.g.diversao.perdidoDeHoje(ESCONDERIJOS.length);
     let k = (pulo * 4 + 2) % ESCONDERIJOS.length;
     if (k === ocupado) k = (k + 1) % ESCONDERIJOS.length;
+    // se o cão que fugiu está neste canto, a medalha vai para o outro
+    if (this.g.fugas.fujao && this.g.fugas.s.lugar === k) k = (k + 1) % ESCONDERIJOS.length;
+    if (k === ocupado) k = (k + 1) % ESCONDERIJOS.length;
+    this.medalhaEm = k;
     const e = mundoNaTela(ESCONDERIJOS[k]);
     const y = MAPA_Y + e.y - 26;
     const img = this.add.image(e.x, y, 'medalha-azul').setDisplaySize(46, 46).setDepth(profundidade(e.y));
@@ -731,7 +807,7 @@ export class MundoScene extends Phaser.Scene {
       if (!this.anims.exists(k)) this.anims.create({ key: k, frames: this.anims.generateFrameNumbers(`mundo-${k}`, {}), frameRate: fps, repeat: -1 });
     };
     // figurantes da cidade: tudo que tem várias folhas e anda (pedestres, passeios com cachorro)
-    for (const [k, f] of Object.entries(FOLHAS)) if (f.quadros > 1 && /^(pedestre|passeio)-/.test(k) && this.textures.exists(`mundo-${k}`)) quadros(k, k.includes('-cao') ? 12 : 10);
+    for (const [k, f] of Object.entries(FOLHAS)) if (f.quadros > 1 && /^(pedestre-|passeio-|ramiro)/.test(k) && this.textures.exists(`mundo-${k}`)) quadros(k, k.includes('-cao') ? 12 : 10);
     animarPersonagens(this);
   }
 
@@ -753,15 +829,17 @@ export class MundoScene extends Phaser.Scene {
       this.falar(FALAS[this.g.chapter() - 1]);
     });
 
-    // o mascote cuida da própria vida pelo terreno; começa perto da casinha ou da porta da clínica pronta
+    // o mascote e o Toninho cuidam da própria vida pelo terreno; começam perto da casinha ou da porta da clínica pronta
     const pronta = visto >= TAREFAS_REFORMA.length;
     const casinha = this.g.construcao.primeiro('casinha');
-    this.mascote = new MascoteDaCidade(
+    this.caes = new CaesDaCidade(
       this,
       pronta ? this.aoLadoDaPorta() : casinha ? this.g.construcao.frente(casinha) : casaDoPonto('mascote-casinha'),
       () => casasLivres(this.g.construcao, [this.fabCasa, ...this.mato.map((m) => m.casa)]),
       (p) => this.profundidadeEm(p),
       () => !this.arrasto?.moveu,
+      this.g.fugas.temToninho(),
+      this.g.fugas.fujao,
     );
   }
 
@@ -839,15 +917,19 @@ export class MundoScene extends Phaser.Scene {
   private falar(texto: string) {
     const f = this.fabrine;
     const c = this.balaoDeFala(f.x, f.y - ALTURA_FABRINE - 26, texto);
+    // perto da borda da tela, o balão encosta em vez de cortar o texto
+    const v = this.cameras.main.worldView;
+    const lado = c.getData('largura') / 2 + 14;
+    if (f.x > v.x && f.x < v.right) c.x = Phaser.Math.Clamp(f.x, v.x + lado, v.right - lado);
     this.tweens.add({ targets: c, alpha: 0, delay: 3400, duration: 400, onComplete: () => c.destroy() });
   }
 
   /** Quem passa na calçada responde ao toque; o balão acompanha a caminhada. */
-  private conversar(s: Phaser.GameObjects.Sprite, comCachorro: boolean) {
+  private conversar(s: Phaser.GameObjects.Sprite, comCachorro: boolean, falas = frasesDaRua(this.g.chapter(), comCachorro, this.g.historiaCompleta())) {
     if (this.arrasto?.moveu || this.conversa?.active) return;
     som('toque');
     const alto = s.displayHeight + 14;
-    const c = this.balaoDeFala(s.x, s.y - alto, Phaser.Utils.Array.GetRandom(frasesDaRua(this.g.chapter(), comCachorro, this.g.historiaCompleta())));
+    const c = this.balaoDeFala(s.x, s.y - alto, Phaser.Utils.Array.GetRandom(falas));
     this.conversa = c;
     const meia = c.getData('altura') / 2;
     // perto da borda da tela, o balão encosta em vez de cortar o texto
@@ -974,8 +1056,8 @@ export class MundoScene extends Phaser.Scene {
           }
           this.terreno.atualizar();
           // na fachada nova, ele corre até a porta e sobe na bola; antes, só sai de cima do que chegou
-          if (k >= TAREFAS_REFORMA.length) this.mascote?.festejar(this.aoLadoDaPorta());
-          else this.mascote?.refazer();
+          if (k >= TAREFAS_REFORMA.length) this.caes?.festejar(this.aoLadoDaPorta());
+          else this.caes?.refazer();
           for (const id of k >= TAREFAS_REFORMA.length ? [alvo] : novos) {
             const img = this.terreno.imagens.get(id)!;
             const s = img.scale;
@@ -1032,13 +1114,18 @@ export class MundoScene extends Phaser.Scene {
       this.time.delayedCall(Between(1800, 3500), vem);
     });
     // nas calçadas também: cada lado tem um sentido e um passo só, e ninguém atravessa ninguém
+    let ramiro: Andante | undefined;
     CALCADAS.flatMap((c) => [c.vai, c.vem]).forEach((rota, k) => {
       const vel = 44 + (k % 3) * 4;
       const caminho = [rota.ini, rota.fim];
       const total = new Percurso(caminho.map(mundoNaTela)).total;
-      for (let d = Between(100, 400); d < total; d += Between(330, 620)) alguem(caminho, false, d, vel);
+      // o Ramiro também passa por aqui, e ninguém anda em cima dele
+      const dele = k === DO_RAMIRO && this.g.fugas.temToninho() ? total * 0.5 + Between(-260, -120) : null;
+      if (dele !== null) ramiro = this.andante('ramiro', caminho, { d: dele, vel, anda: true });
+      for (let d = Between(100, 400); d < total; d += Between(330, 620)) if (dele === null || Math.abs(d - dele) > 150) alguem(caminho, false, d, vel);
       const vem = () => {
-        alguem(caminho, false, 0, vel);
+        if (dele !== null && ramiro?.fim) ramiro = this.andante('ramiro', caminho, { vel, anda: true });
+        else alguem(caminho, false, 0, vel);
         this.time.delayedCall(Between(8000, 14000), vem);
       };
       this.time.delayedCall(Between(3000, 8000), vem);
@@ -1074,7 +1161,7 @@ export class MundoScene extends Phaser.Scene {
     const pontos = o.volta ? [...caminho, caminho[0]] : caminho;
     const percurso = new Percurso(pontos.map(mundoNaTela));
     const s = this.add.sprite(0, 0, `mundo-${nome}-desce`).setScale(1 / ESCALA);
-    if (o.anda) s.setInteractive({ useHandCursor: true }).on('pointerup', () => this.conversar(s, nome.startsWith('passeio-')));
+    if (o.anda) s.setInteractive({ useHandCursor: true }).on('pointerup', () => this.conversar(s, nome.startsWith('passeio-'), nome === 'ramiro' ? FALAS_DO_RAMIRO : undefined));
     // um balanço leve do motor
     else this.tweens.add({ targets: s, scaleY: (1 / ESCALA) * 1.015, duration: 180, yoyo: true, repeat: -1 });
     const chao = o.anda ? this.add.ellipse(0, 0, s.displayWidth * 0.55, 10, 0x2b1e38, 0.22) : this.sombraDoCarro();
@@ -1368,13 +1455,13 @@ export class MundoScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.events.off('update', deslizar));
   }
 
-  private aviso(msg: string) {
+  private aviso(msg: string, ms = 1300) {
     const c = this.add.container(W / 2, H - 150).setDepth(ICONES + 200).setScrollFactor(0);
     const t = outlinedText(this, 0, 0, msg, 26, '#ffffff', TXT.contorno);
     const g = this.add.graphics();
     g.fillStyle(COR.texto, 0.85).fillRoundedRect(-t.width / 2 - 24, -30, t.width + 48, 60, 30);
     c.add([g, t]).setScale(0.6);
     this.tweens.add({ targets: c, scale: 1, duration: 220, ease: 'Back.Out' });
-    this.tweens.add({ targets: c, alpha: 0, y: c.y - 40, delay: 1300, duration: 350, onComplete: () => c.destroy() });
+    this.tweens.add({ targets: c, alpha: 0, y: c.y - 40, delay: ms, duration: 350, onComplete: () => c.destroy() });
   }
 }

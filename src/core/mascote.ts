@@ -1,5 +1,5 @@
-// A rotina do mascote no terreno da clínica (sem Phaser): o que ele faz a cada momento e por onde passa.
-// Ele anda de casa em casa, sem sair do quarteirão e sem pisar nas casas ocupadas por construções e objetos.
+// A rotina do mascote e do Toninho no terreno da clínica (sem Phaser): o que cada um faz a cada momento, por onde passa
+// e do que os dois brincam juntos. Eles andam de casa em casa, sem sair do quarteirão e sem pisar nas casas ocupadas por construções e objetos.
 import { COLUNAS, LINHAS, objeto } from '../data/construcao';
 import type { Construcao, Ponto } from './construcao';
 
@@ -118,4 +118,51 @@ export function ladoDaBola(l: Livres, cao: Ponto, bola: Ponto): Ponto[] | null {
     if (rota.length && (!melhor || rota.length < melhor.length)) melhor = rota;
   }
   return melhor;
+}
+
+// ---------------------------------------------------------------- os dois juntos
+
+/** Pega-pega, passar a bola um para o outro, um carinho de focinho e a soneca lado a lado. */
+export type Brincadeira = 'pegapega' | 'bola' | 'carinho' | 'soneca';
+const BRINCADEIRAS: [Brincadeira, number][] = [['pegapega', 4], ['bola', 3], ['carinho', 2], ['soneca', 1.5]];
+
+/** A próxima brincadeira a dois: nunca a mesma duas vezes seguidas. `r` vai de 0 a 1. */
+export function proximaBrincadeira(antes: Brincadeira | null, r: number): Brincadeira {
+  const opcoes = BRINCADEIRAS.filter(([b]) => b !== antes);
+  let k = r * opcoes.reduce((s, [, p]) => s + p, 0);
+  for (const [b, p] of opcoes) if ((k -= p) < 0) return b;
+  return opcoes[0][0];
+}
+
+/** Vizinhas de uma casa que ficam na mesma altura da tela primeiro: um de frente para o outro. */
+const AO_LADO: Ponto[] = [{ x: 1, y: -1 }, { x: -1, y: 1 }, ...Object.values(PASSOS)];
+
+/** Onde `quem` para para ficar do lado do amigo, e o caminho até lá (a saída incluída). null = não dá. */
+export function aoLadoDoAmigo(l: Livres, quem: Ponto, amigo: Ponto): Ponto[] | null {
+  const sem = l.map((linha) => [...linha]);
+  if (sem[amigo.y]) sem[amigo.y][amigo.x] = false;
+  for (const grupo of [AO_LADO.slice(0, 2), AO_LADO.slice(2)]) {
+    const rotas = grupo.map((d) => ({ x: amigo.x + d.x, y: amigo.y + d.y })).filter((p) => estaLivre(sem, p)).map((p) => caminhoDoMascote(sem, quem, p)).filter((r) => r.length);
+    if (rotas.length) return rotas.sort((a, b) => a.length - b.length)[0];
+  }
+  return null;
+}
+
+/** Pega-pega: quem foge corre até um canto, e o outro vai atrás pelo mesmo caminho, parando uma casa antes. */
+export function pegaPega(l: Livres, foge: Ponto, pega: Ponto, r: number): { foge: Ponto[]; pega: Ponto[] } | null {
+  const sem = l.map((linha) => [...linha]);
+  if (sem[pega.y]) sem[pega.y][pega.x] = false; // não corre para cima de quem vem pegar
+  const fuga = caminhoDoMascote(sem, foge, destinoDoPasseio(sem, foge, r, 7, 14));
+  const ate = caminhoDoMascote(l, pega, foge);
+  if (fuga.length < 3 || !ate.length) return null;
+  return { foge: fuga, pega: [...ate, ...fuga.slice(1, -1)] };
+}
+
+/** Passeio para perto do amigo: eles gostam de andar juntos. */
+export function passeioAteOAmigo(l: Livres, de: Ponto, amigo: Ponto, r: number): Ponto {
+  const perto = [...alcance(l, de).achadas.values()].filter((a) => {
+    const d = Math.abs(a.p.x - amigo.x) + Math.abs(a.p.y - amigo.y);
+    return a.dist > 0 && d >= 1 && d <= 3;
+  });
+  return perto.length ? perto[Math.min(perto.length - 1, Math.floor(r * perto.length))].p : destinoDoPasseio(l, de, r);
 }

@@ -1,11 +1,13 @@
 // Os minigames da cidade: cada um tem um prédio, casa ou praça com o ícone em cima (cidadeLugares.ts) e uma tela própria (src/scenes/minigames).
 // As regras de prêmio e progresso ficam em src/core/minigames.ts; as de cada jogo, em src/core/<jogo>.ts.
 
-export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura' | 'laser' | 'cavaletes' | 'bandagem' | 'desfazno' | 'onda' | 'gel' | 'cadeirinha';
+export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura' | 'laser' | 'cavaletes' | 'bandagem' | 'desfazno' | 'onda' | 'gel' | 'cadeirinha' | 'bugs' | 'codigo' | 'blocos' | 'rota';
 
 export interface MinigameDef {
   /** Jogo de fisioterapia: fica na outra aba da lista de minigames. */
   fisio?: boolean;
+  /** Jogo de tecnologia, em que a Dra. Fabrine ajuda o Ramiro: também tem a própria aba. */
+  tech?: boolean;
   id: MinigameId;
   nome: string;
   icone: string; // textura do ícone no mapa
@@ -57,12 +59,20 @@ export const MINIGAMES: MinigameDef[] = [
     como: 'Puxe cada faixa até a ponta da mesma cor. As faixas não se cruzam, a pata fica toda coberta, e cada puxada gasta o rolo!',
   },
   {
+    id: 'bugs', tech: true, nome: 'Caça-bugs', icone: 'mg-bugs', desdeCapitulo: 4, fundo: 'fundo-escritorio',
+    como: 'Tem bug comendo o código do Ramiro! Toque neles antes que cheguem ao começo da linha. Borboleta não é bug, e o café faz todos pararem.',
+  },
+  {
     id: 'banho', nome: 'Banho e tosa', icone: 'mg-esponja', desdeCapitulo: 5, fundo: 'fundo-banho',
     como: 'Dê o banho antes de a água acabar. Guarde na memória o laço que ele pediu e pegue logo as pulgas: elas sujam tudo de novo!',
   },
   {
     id: 'racao', nome: 'Hora da ração', icone: 'mg-racao', desdeCapitulo: 5, fundo: 'fundo-cozinha',
     como: 'Segure o dedo para despejar a ração e solte na faixa verde. Sempre cai mais um restinho. Três potes errados e acabou!',
+  },
+  {
+    id: 'codigo', tech: true, nome: 'Toninho no código', icone: 'mg-codigo', desdeCapitulo: 5, fundo: 'fundo-parque',
+    como: 'Monte a lista de comandos e aperte Rodar: o Toninho obedece ao pé da letra. Ele precisa pegar todos os ossos antes de acabarem as tentativas.',
   },
   {
     id: 'corrida', nome: 'Corrida do mascote', icone: 'mg-corrida', desdeCapitulo: 6, fundo: 'fundo-bairro', recorde: true,
@@ -81,6 +91,10 @@ export const MINIGAMES: MinigameDef[] = [
     como: 'Quando a barra chegar às patas da frente, toque à direita. Às de trás, toque à esquerda. Tropeço cansa, e no meio a pista acelera!',
   },
   {
+    id: 'blocos', tech: true, nome: 'Memória cheia', icone: 'mg-blocos', desdeCapitulo: 7, fundo: 'fundo-escritorio',
+    como: 'Encaixe as peças: linha ou coluna completa se apaga. Solte todas as pastas antes de acabarem as peças, e deixe espaço para as próximas!',
+  },
+  {
     id: 'ambulancia', nome: 'Ambulância no trânsito', icone: 'mg-ambulancia', desdeCapitulo: 8, fundo: 'fundo-bairro',
     como: 'Cada carro só anda na própria rua. Abra caminho para a ambulância antes de acabarem os movimentos!',
   },
@@ -91,6 +105,10 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'desfazno', fisio: true, nome: 'Desfaz-nó', icone: 'mg-desfazno', desdeCapitulo: 9, fundo: 'fundo-fisio',
     como: 'Arraste os pontos até nenhum fio cruzar com outro. Fio laranja está esticado demais. Os movimentos são contados!',
+  },
+  {
+    id: 'rota', tech: true, nome: 'Rota dos dados', icone: 'mg-rota', desdeCapitulo: 9, fundo: 'fundo-escritorio',
+    como: 'Toque nas chaves para mandar cada pacote ao servidor da mesma cor. Três entregas erradas derrubam a internet da cidade!',
   },
   {
     id: 'coral', nome: 'Coral dos bichos', icone: 'mg-coral', desdeCapitulo: 10, fundo: 'fundo-coral', recorde: true,

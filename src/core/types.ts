@@ -1,3 +1,4 @@
+import type { SaveFuga } from './fuga';
 import type { SaveDesafio, SaveMinigames } from './minigames';
 import type { BauId } from '../data/baus';
 import type { ChainId } from '../data/chains';
@@ -48,6 +49,7 @@ export interface SaveData {
   combina: ProgressoCombina; // minigame de combinar 3
   desafio: SaveDesafio; // sequência de vitórias, baús de estrelas e compras de energia do dia (src/core/minigames.ts)
   minigames: SaveMinigames; // minigames da cidade (src/core/minigames.ts)
+  fuga: SaveFuga; // a fuga surpresa do mascote e do Toninho (src/core/fuga.ts)
   patinhas: number; // moeda da reforma, ganha nos pedidos
   reforma: string[]; // tarefas de reforma feitas (ids, em ordem)
   pendingCells: Cell[]; // presentes e baús esperando casa livre no tabuleiro

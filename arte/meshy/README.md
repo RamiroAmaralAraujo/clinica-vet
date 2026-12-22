@@ -37,6 +37,22 @@ Prompt da imagem em pé (image-to-image): "The same cartoon brown dachshund dog,
 
 Créditos: 20 (com bola) + 1 (checagem) + 12 (imagem em pé) + 20 (modelo em pé) + 1 (checagem) + 5 (esqueleto) + 9 (3 animações) = 68.
 
+## Toninho (`toninho/`)
+
+O corgi do Ramiro. Modelo feito a partir de `arte/ia/escolhidas/toninho-corpo-recorte.png` (desenhado no ComfyUI), com o mesmo caminho do mascote: `meshy-smart-topology-latest`, textura `meshy-n1`, esqueleto de quadrúpede.
+
+| Arquivo | O que é |
+| --- | --- |
+| `toninho-parado.glb` | Parado (id 1104). As poses deitado, dormindo e brincando são feitas em cima dele, em `mascote_rotina.py` |
+| `toninho-abanando.glb` | Abanando o rabo (id 1108) |
+| `toninho-andando.glb` | Andando no lugar (id 1107) |
+
+Créditos: 20 (modelo) + 1 (checagem) + 5 (esqueleto) + 9 (3 animações) = 35.
+
+## Ramiro (`ramiro/`)
+
+`ramiro-andando.glb`: personagem de desenho feito a partir de `arte/ia/personagens.json` (`ramiro-corpo`), com esqueleto de bípede e a caminhada que vem junto. Créditos: 15 (modelo) + 1 (checagem) + 5 (esqueleto) = 21.
+
 ## Prévias (`previas/`)
 
 Renderizadas no Blender 5.3 com `render_iso.py`, no ângulo do mapa: câmera ortográfica, elevação 30°, giro -35°, fundo transparente, 1024 px. O personagem fica no centro do quadro e a escala é a mesma em todos os quadros (1,4 m de quadro), então a Fabrine e o mascote saem do mesmo tamanho relativo e os quadros não pulam.

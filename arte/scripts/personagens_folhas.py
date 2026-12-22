@@ -1,4 +1,4 @@
-"""Folhas de animação da Dra. Fabrine e do mascote que andam pela cidade.
+"""Folhas de animação da Dra. Fabrine, do mascote e do Toninho que andam pela cidade.
 
 Entrada: arte/meshy/previas/quadros/<nome>-NN.png (640 px, feitos por arte/meshy/render_quadros.py).
 Saída:   public/assets/mundo/<nome>.webp (grade de até COLUNAS quadros por linha) e src/data/folhasPersonagens.ts.
@@ -28,6 +28,9 @@ PERSONAGENS = {
     'mascote': {'escala': 209, 'pe': None, 'anims': [
         'mascote-bola', 'mascote-abanando', *[f'mascote-andando-{s}' for s in ('xm', 'xp', 'ym', 'yp')],
         'mascote-deitando', 'mascote-deitado', 'mascote-dormindo', 'mascote-brincando']},
+    'toninho': {'escala': 200, 'pe': None, 'anims': [
+        'toninho-abanando', *[f'toninho-andando-{s}' for s in ('xm', 'xp', 'ym', 'yp')],
+        'toninho-deitando', 'toninho-deitado', 'toninho-dormindo', 'toninho-brincando']},
     'bola': {'escala': 209, 'pe': None, 'anims': ['bola-mascote']},
 }
 

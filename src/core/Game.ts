@@ -11,6 +11,7 @@ import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
 import type { EstadoMundo } from './mundo';
 import { CENAS, type CenaDef } from '../data/historia';
+import { fugaNova, Fugas } from './fuga';
 import { metaDaSemana, SEMANAS, type SemanaDef } from '../data/semanas';
 import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../data/diarias';
 import { CESTA, CHANCE_MOEDA, ELOGIO, PREMIO_DO_CAPITULO, RELAMPAGO, TURBO, VALOR_MOEDA, type Premio } from '../data/premios';
@@ -25,7 +26,7 @@ import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -75,6 +76,7 @@ export class Game {
   readonly premios: Premios;
   readonly diversao: Diversao;
   readonly minigames: Minigames;
+  readonly fugas: Fugas;
   readonly festas: Festas;
   readonly cartas: Cartas;
   readonly adocao: Adocao;
@@ -91,6 +93,7 @@ export class Game {
     this.premios = new Premios(this, rng);
     this.diversao = new Diversao(this, rng);
     this.minigames = new Minigames(this);
+    this.fugas = new Fugas(this);
     this.festas = new Festas(this);
     this.cartas = new Cartas(this);
     this.adocao = new Adocao(this);
@@ -123,6 +126,7 @@ export class Game {
       combina: { nivel: 1, estrelas: [] },
       minigames: {},
       desafio: desafioNovo(),
+      fuga: fugaNova(),
       patinhas: 0,
       reforma: [],
       pendingCells: [],

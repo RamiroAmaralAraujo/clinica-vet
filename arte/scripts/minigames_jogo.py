@@ -8,7 +8,7 @@ import math
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 from otimizar_contorno import contornar
 
@@ -348,6 +348,73 @@ def icone_da_trilha():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'trilha.webp'), quality=90, method=6)
 
 
+def _peca(nome, altura):
+    a = Image.open(os.path.join(ORIGEM, nome + '.png')).convert('RGBA')
+    a = a.crop(a.getbbox())
+    return a.resize((round(a.width * altura / a.height), altura), Image.LANCZOS)
+
+
+def _janela(linhas=True):
+    """Janela de computador escura, com linhas de código coloridas: a base dos ícones de tecnologia."""
+    q = Image.new('RGBA', (640, 600))
+    d = ImageDraw.Draw(q)
+    d.rounded_rectangle((30, 50, 610, 520), 60, fill='#6e4592')
+    d.rounded_rectangle((30, 40, 610, 505), 60, fill='#8859b1')
+    d.rounded_rectangle((60, 118, 580, 475), 34, fill='#2a2350')
+    for k, c in enumerate(('#ff5f6d', '#ffc42e', '#3ddc84')):
+        d.ellipse((76 + k * 44, 64, 106 + k * 44, 94), fill=c)
+    if linhas:
+        for k, partes in enumerate([[('#ff7ab8', 90), ('#7fd6ff', 150)], [('#7fd6ff', 70), ('#ffe19a', 210)], [('#a2ecb8', 160), ('#ff7ab8', 80)], [('#ffe19a', 110), ('#7fd6ff', 90)]]):
+            x = 92 + (k % 2) * 40
+            for cor, w in partes:
+                d.rounded_rectangle((x, 152 + k * 76, x + w, 178 + k * 76), 13, fill=cor)
+                x += w + 22
+    return q
+
+
+def _salvar_icone(q, nome):
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, nome + '.webp'), quality=90, method=6)
+
+
+def icones_de_tecnologia():
+    q = _janela()
+    b = _peca('bug-comum', 340)
+    q.alpha_composite(b, (640 - b.width, 250))
+    _salvar_icone(q, 'bugs')
+
+    q = _janela()
+    t = Image.open(os.path.join(RAIZ, 'arte', 'ia', 'escolhidas', 'toninho-recorte.png')).convert('RGBA')
+    t = t.crop((round(t.width * 0.34), 0, round(t.width * 0.82), round(t.height * 0.58)))
+    t = t.crop(t.getbbox())
+    t = t.resize((round(t.width * 500 / t.height), 500), Image.LANCZOS)
+    m = Image.new('L', t.size, 0)  # o busto termina na beira de baixo da janela
+    ImageDraw.Draw(m).rounded_rectangle((0, -80, t.width - 1, t.height - 1), 60, fill=255)
+    q.paste(t, ((640 - t.width) // 2 + 70, 85), Image.composite(t.getchannel('A'), Image.new('L', t.size, 0), m))
+    _salvar_icone(q, 'codigo')
+
+    q = _janela(False)
+    d = ImageDraw.Draw(q)
+    L = 82
+    for x, y, c, claro in [(0, 3, '#2f8bff', '#8fc3ff'), (1, 3, '#2f8bff', '#8fc3ff'), (2, 3, '#ffb41f', '#ffdf8c'), (3, 3, '#2fbf5b', '#96e8b0'), (5, 3, '#f0384f', '#ff96a4'),
+                           (0, 2, '#2f8bff', '#8fc3ff'), (2, 2, '#ffb41f', '#ffdf8c'), (3, 2, '#2fbf5b', '#96e8b0'), (5, 2, '#f0384f', '#ff96a4'), (2, 1, '#ffb41f', '#ffdf8c'), (5, 1, '#f0384f', '#ff96a4')]:
+        x0, y0 = 74 + x * L, 136 + y * L
+        d.rounded_rectangle((x0, y0, x0 + L - 5, y0 + L - 5), 16, fill=c)
+        d.rounded_rectangle((x0 + 10, y0 + 9, x0 + L - 15, y0 + 28), 9, fill=claro)
+    p = _peca('pasta', 250)
+    q.alpha_composite(p, (640 - p.width, 330))
+    _salvar_icone(q, 'blocos')
+
+    q = Image.new('RGBA', (640, 600))
+    a = _peca('servidor', 520)
+    q.alpha_composite(a, (10, 20))
+    b = _peca('pacote', 270)
+    cor = ImageChops.multiply(b.convert('RGB'), Image.new('RGB', b.size, '#ffb8dc'))  # no jogo, cada pacote tem a cor do servidor dele
+    cor.putalpha(b.getchannel('A'))
+    b = cor
+    q.alpha_composite(b, (min(640 - b.width, a.width - 40), 320))
+    _salvar_icone(q, 'rota')
+
+
 def main():
     so = set(sys.argv[1:])
     os.makedirs(DESTINO, exist_ok=True)
@@ -413,6 +480,8 @@ def main():
         icone_do_gel()
     if not so or 'cadeirinha' in so:
         icone_da_cadeirinha()
+    if not so or 'tecnologia' in so:
+        icones_de_tecnologia()
     print('ok')
 
 

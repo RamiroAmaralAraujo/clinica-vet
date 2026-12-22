@@ -31,6 +31,11 @@ export const MARCOS: Record<MinigameId, Lugar2D> = {
   desfazno: { x: 35, y: -24 },
   coral: { x: -52.8, y: -24 },
   laser: { x: 52.8, y: 3 },
+  // os do Ramiro
+  bugs: { x: -35, y: 28.5 },
+  codigo: { x: -52.8, y: 3 },
+  blocos: { x: -5.6, y: 53.1 },
+  rota: { x: 23.4, y: 53.1 },
 };
 
 /** Terreno que a Rede compra no capítulo 5; até lá mora gente nele. */
