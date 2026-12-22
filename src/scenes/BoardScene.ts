@@ -5,7 +5,7 @@ import { TAREFAS_REFORMA } from '../data/reforma';
 import { IMAGEM_DA_TAREFA } from '../data/mundo';
 import { telaInicial } from '../core/mundo';
 import { caso, type CasoDef } from '../data/casos';
-import { CAPITULOS, lugarDoTabuleiro, PERSONAGENS } from '../data/historia';
+import { CAPITULOS, lugarDoTabuleiro, PERSONAGENS, type FundoId } from '../data/historia';
 import { CESTA, CORRIDA, ELOGIO, TURBO, VALOR_MOEDA } from '../data/premios';
 import { CHAINS, MAX_LEVEL, itemDef, itemSprite, type ChainId } from '../data/chains';
 import { GENERATORS } from '../data/generators';
@@ -16,6 +16,7 @@ import { writeSave } from '../core/save';
 import type { Cell, Order } from '../core/types';
 import { COR, TXT } from '../ui/paleta';
 import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel, plainText, popupFrame, ribbon, mostrarMoedas } from '../ui/kit';
+import { avatar } from '../ui/avatar';
 import { confettiFx, floatText, flyArc, heartsFx, punch, smokeFx } from '../ui/fx';
 import { tocarCena } from '../ui/dialogo';
 import { comPintura, guardarFundos, pedirFundos, soltarFundos } from '../ui/fundos';
@@ -71,6 +72,9 @@ const PASSOS_DA_MAOZINHA: Record<string, [string, string]> = {
   m: ['Segundo passo', 'Arraste um item para cima do outro igual: eles viram um melhor'],
   o: ['Terceiro passo', 'O pedido está pronto! Toque no cartão para entregar'],
 };
+
+/** Altura (px da pintura) em que começa o pedaço da clínica à venda mostrado na janela da história. */
+const VENDA_TOPO = 330;
 
 export class BoardScene extends Phaser.Scene {
   private g!: Game;
@@ -161,13 +165,10 @@ export class BoardScene extends Phaser.Scene {
 
   /** Do capítulo 1 até a reforma dá para jogar sem passar pela cidade: garante aqui as peças dela que esta tela mostra. */
   preload() {
-    if (this.g.chapter() > 3) {
-      const lugar = lugarDoTabuleiro(this.g.state.seenChapters);
-      soltarFundos(this, [lugar]);
-      pedirFundos(this, [lugar]);
-      return;
-    }
-    soltarFundos(this, []);
+    const lugar = this.lugarDoCapitulo();
+    soltarFundos(this, [lugar]);
+    pedirFundos(this, [lugar]);
+    if (this.g.chapter() > 3) return;
     for (const n of new Set([...Object.values(IMAGEM_DA_TAREFA), 'obj-clinica-nova-0'])) {
       if (!this.textures.exists(`mundo-${n}`)) this.load.image(`mundo-${n}`, `assets/mundo/${n}.webp`);
     }
@@ -282,18 +283,21 @@ export class BoardScene extends Phaser.Scene {
 
   // =============================================================== fundo
 
-  /** Antes da clínica o fundo é a rua do bairro; depois, a fachada no estado atual da reforma. */
   private drawBackground() {
     this.bgLayer.removeAll(true);
     const cap = this.g.chapter();
     const sky = this.add.graphics();
     sky.fillGradientStyle(0xffd9a0, 0xffd9a0, 0xb48fe0, 0xb48fe0, 1).fillRect(0, -FOLGA, W, 340 + FOLGA);
     this.bgLayer.add(sky);
-    // capítulos 1 e 2: rua do bairro; 3: a fachada em obra; 4 em diante: o lugar da última conversa (recepção, sítio, parque...)
-    if (cap <= 2 && this.textures.exists('fundo-bairro')) this.bgLayer.add(cobrir(this.add.image(0, 0, 'fundo-bairro')));
-    if (cap >= 4) this.bgLayer.add(cobrir(this.add.image(0, 0, this.lugarAtual())));
-    else if (cap === 2) this.bgLayer.add(this.add.image(W / 2, 150, 'cena-clinica-venda').setDisplaySize(700, 700));
-    else if (cap === 3) this.bgLayer.add(this.encaixar(this.add.image(W / 2, 170, this.clinicTexture()), 460));
+    // capítulo 1: rua do bairro; 2: a clínica à venda; 3: a clínica em obra; 4 em diante: o lugar da última conversa (recepção, sítio, parque...)
+    const lugar = this.lugarAtual();
+    const certo = this.lugarDoCapitulo();
+    // a pintura do lugar novo ainda está chegando: fica a de reserva e troca quando ela vier
+    if (lugar !== certo) comPintura(this, certo, () => {
+      if (this.sys.isActive() && this.textures.exists(certo) && this.lugarDoCapitulo() === certo) this.drawBackground();
+    });
+    // nas pinturas vistas da rua o prédio fica no meio: sobe para aparecer em cima dos pedidos
+    this.bgLayer.add(cobrir(this.add.image(0, 0, lugar)).setY(cap === 2 || cap === 3 ? H / 2 - 330 : H / 2));
     for (let i = 0; i < 3; i++) {
       const c = this.add.image(Phaser.Math.Between(0, W), 30 + i * 44, 'fumaca').setAlpha(0.55).setScale(1.3 - i * 0.3);
       this.bgLayer.add(c);
@@ -307,8 +311,13 @@ export class BoardScene extends Phaser.Scene {
   }
 
   private lugarAtual() {
-    const lugar = lugarDoTabuleiro(this.g.state.seenChapters);
-    return this.textures.exists(lugar) ? lugar : 'fundo-clinica-dentro'; // pintura que não chegou
+    const lugar = this.lugarDoCapitulo();
+    return this.textures.exists(lugar) ? lugar : this.g.chapter() <= 3 ? 'fundo-bairro' : 'fundo-clinica-dentro'; // pintura que não chegou
+  }
+
+  private lugarDoCapitulo(): FundoId {
+    const cap = this.g.chapter();
+    return cap <= 1 ? 'fundo-bairro' : cap === 2 ? 'fundo-clinica-venda' : cap === 3 ? 'fundo-clinica-obra' : lugarDoTabuleiro(this.g.state.seenChapters);
   }
 
   /** A clínica do mini mundo: a velha até a última tarefa da reforma, depois a nova. */
@@ -325,11 +334,6 @@ export class BoardScene extends Phaser.Scene {
   /** Ajusta a imagem para caber num quadrado de `lado` px sem distorcer. */
   private encaixar<T extends Phaser.GameObjects.Image>(img: T, lado: number): T {
     return img.setScale(Math.min(lado / img.width, lado / img.height));
-  }
-
-  /** Fachada que as cenas de conversa mostram (com a placa de vende-se antes da compra). */
-  private storyFacade() {
-    return this.g.state.clinicaComprada ? this.clinicTexture() : 'cena-clinica-venda';
   }
 
   // =============================================================== HUD
@@ -573,12 +577,7 @@ export class BoardScene extends Phaser.Scene {
       tag.add([tg, outlinedText(this, 0, -1, 'CASO', 18, '#ffffff', TXT.contorno)]);
       c.add(tag);
       this.tweens.add({ targets: tag, angle: { from: -5, to: 5 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      const rosto = `${PERSONAGENS[especial.quem].sprite}-rosto`;
-      if (this.textures.exists(rosto)) {
-        const rg = this.add.graphics();
-        rg.fillStyle(0xffffff, 1).fillCircle(w - 22, 32, 27).fillStyle(PERSONAGENS[especial.quem].cor, 1).fillCircle(w - 22, 32, 24);
-        c.add([rg, this.add.image(w - 22, 32, rosto).setDisplaySize(46, 46)]);
-      }
+      c.add([this.add.circle(w - 22, 32, 28, 0xffffff), avatar(this, w - 22, 32, especial.quem, 50)]);
       if (!ready) {
         // tocar no paciente conta de quem é o caso e o que ele rende
         const zona = this.add.rectangle(56, 100, 112, 170, 0, 0).setInteractive({ useHandCursor: true });
@@ -1147,12 +1146,10 @@ export class BoardScene extends Phaser.Scene {
     }
     this.popupOpen = true;
     this.updateTutorial();
-    tocarCena(this, cena, this.storyFacade(), () => {
-      const lugar = this.lugarAtual();
+    tocarCena(this, cena, () => {
+      const lugar = this.lugarDoCapitulo();
       this.g.markSceneSeen(cena.id);
-      comPintura(this, lugarDoTabuleiro(this.g.state.seenChapters), () => {
-        if (this.sys.isActive() && this.lugarAtual() !== lugar) this.drawBackground();
-      });
+      if (this.lugarDoCapitulo() !== lugar) this.drawBackground();
       this.save();
       this.nextPopup();
     });
@@ -1328,7 +1325,12 @@ export class BoardScene extends Phaser.Scene {
       img.setScale(400 / img.height);
       card.add([img, this.add.image(130, 56, 'pet-salsicha').setOrigin(0.5, 1).setDisplaySize(210, 210)]);
     } else {
-      img = cap === 2 ? this.add.image(0, -130, 'cena-clinica-venda').setDisplaySize(500, 500) : this.encaixar(this.add.image(0, -150, this.imagemDaReforma()), 400);
+      const venda = cap === 2 && this.textures.exists('fundo-clinica-venda');
+      if (venda) {
+        // só o pedaço da pintura em que a clínica aparece, no tamanho da janela
+        const [k, topo, alto] = [524 / W, VENDA_TOPO, 414 / (524 / W)];
+        img = this.add.image(0, -354 - topo * k, 'fundo-clinica-venda').setOrigin(0.5, 0).setScale(k).setCrop(0, topo, W, alto);
+      } else img = this.encaixar(this.add.image(0, -150, this.imagemDaReforma()), 400);
       const proxima = this.g.nextRenovation();
       if (cap === 3 && proxima && proxima.id !== 'terreno') img.setTint(0x5a4a78).setTintMode(Phaser.TintModes.FILL).setAlpha(0.5);
       card.add(img);
@@ -2315,13 +2317,8 @@ export class BoardScene extends Phaser.Scene {
     const pet = this.add.image(0, -50, pac.sprite).setOrigin(0.5, 1).setDisplaySize(200, 200);
     this.tweens.add({ targets: pet, scaleY: pet.scaleY * 1.04, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     card.add([this.add.ellipse(0, -52, 200, 34, 0xcdb8e6, 1), pet]);
-    const rosto = `${quem.sprite}-rosto`;
-    if (this.textures.exists(rosto)) {
-      pet.setX(80);
-      const rg = this.add.graphics();
-      rg.fillStyle(quem.cor, 1).fillCircle(-110, -140, 70);
-      card.add([rg, this.add.image(-110, -140, rosto).setDisplaySize(128, 128)]);
-    }
+    pet.setX(80);
+    card.add(avatar(this, -110, -140, c.quem, 144));
     card.add(plainText(this, 0, 0, `${c.pet} veio com ${quem.nome}.\nEnquanto este caso espera, a história não anda.`, 23, TXT.texto, 540));
     card.add(plainText(this, 0, 72, 'Prêmio', 22, TXT.suave, 540));
     const partes = partesDoPremio(c.premio);

@@ -41,12 +41,17 @@ export const FUNDOS = [
   'fundo-bairro', 'fundo-sala', 'fundo-clinica-velha', 'fundo-clinica-dentro',
   'fundo-bairro-chuva', 'fundo-sitio', 'fundo-parque', 'fundo-hidro', 'fundo-consultorio', 'fundo-clinica-noite', 'fundo-fisio', 'fundo-petshop', 'fundo-praca-festa',
   'fundo-estrada', 'fundo-padaria', 'fundo-quitanda', 'fundo-rede', 'fundo-camara', 'fundo-rio', 'fundo-radio',
+  // a clínica e a rua vistas de fora: uma pintura para cada momento, em vez de um objeto solto em cima do bairro
+  'fundo-clinica-venda', 'fundo-clinica-obra', 'fundo-clinica-festa', 'fundo-clinica-triagem', 'fundo-clinica-tempestade', 'fundo-clinica-reboque', 'fundo-rede-rua', 'fundo-rua-mutirao',
 ] as const;
-export type FundoId = (typeof FUNDOS)[number] | 'fachada';
+export type FundoId = (typeof FUNDOS)[number];
 
 /** Fundo que entra no lugar de outro que não carregou (sem internet, ou pintura que ainda não chegou). */
 export function fundoReserva(f: FundoId): FundoId {
-  const fora: FundoId[] = ['fundo-bairro-chuva', 'fundo-sitio', 'fundo-parque', 'fundo-praca-festa', 'fundo-estrada', 'fundo-quitanda', 'fundo-rio'];
+  const fora: FundoId[] = [
+    'fundo-bairro-chuva', 'fundo-sitio', 'fundo-parque', 'fundo-praca-festa', 'fundo-estrada', 'fundo-quitanda', 'fundo-rio', 'fundo-rede-rua', 'fundo-rua-mutirao',
+    'fundo-clinica-venda', 'fundo-clinica-obra', 'fundo-clinica-festa', 'fundo-clinica-triagem', 'fundo-clinica-tempestade', 'fundo-clinica-reboque',
+  ];
   if (fora.includes(f)) return 'fundo-bairro';
   return f === 'fundo-padaria' || f === 'fundo-radio' ? 'fundo-sala' : 'fundo-clinica-dentro';
 }
@@ -176,7 +181,7 @@ export const CENAS: CenaDef[] = [
   // ------------------------------------------------ capítulo 2: a placa de vende-se
   {
     id: 'cena_vende_se',
-    fundo: 'fachada',
+    fundo: 'fundo-clinica-venda',
     quando: { capitulo: 2 },
     falas: [
       { quem: 'narrador', texto: 'De visita em visita, o nome da Dra. Fabrine já corre o bairro inteiro.' },
@@ -259,7 +264,7 @@ export const CENAS: CenaDef[] = [
   {
     id: 'cena_teo',
     nova: true,
-    fundo: 'fachada',
+    fundo: 'fundo-clinica-obra',
     quando: { capitulo: 3, reforma: 4 },
     falas: [
       { quem: 'teo', texto: 'Tia Fabrine, a clínica está ficando linda! A Pipoca, minha coelha, já quer ser a primeira da fila.' },
@@ -281,7 +286,7 @@ export const CENAS: CenaDef[] = [
   {
     id: 'cena_vistoria',
     nova: true,
-    fundo: 'fachada',
+    fundo: 'fundo-clinica-obra',
     quando: { capitulo: 3, reforma: 6 },
     falas: [
       { quem: 'helena', texto: 'Helena, vigilância sanitária. Vim medir rampa, ralo, piso e corrimão. Não aceito café durante a vistoria.' },
@@ -293,7 +298,7 @@ export const CENAS: CenaDef[] = [
   // ------------------------------------------------ capítulo 4: portas abertas
   {
     id: 'cena_inauguracao',
-    fundo: 'fachada',
+    fundo: 'fundo-clinica-festa',
     quando: { capitulo: 4 },
     falas: [
       { quem: 'narrador', texto: 'Chegou o grande dia. A rua inteira veio ver.' },
@@ -369,7 +374,7 @@ export const CENAS: CenaDef[] = [
   // ------------------------------------------------ capítulo 5: o letreiro do outro lado da rua
   {
     id: 'cena_letreiro',
-    fundo: 'fachada',
+    fundo: 'fundo-rede-rua',
     lugar: 'fundo-clinica-dentro',
     quando: { capitulo: 5 },
     falas: [
@@ -483,7 +488,7 @@ export const CENAS: CenaDef[] = [
   {
     id: 'cena_toldo',
     nova: true,
-    fundo: 'fachada',
+    fundo: 'fundo-clinica-triagem',
     quando: { capitulo: 6, casos: 1 },
     falas: [
       { quem: 'jorge', texto: 'Toldo de pé, banco para vinte e uma placa de "tosse para a esquerda". Só não me peça para rimar.' },
@@ -556,7 +561,7 @@ export const CENAS: CenaDef[] = [
   {
     id: 'cena_gerador',
     nova: true,
-    fundo: 'fachada',
+    fundo: 'fundo-clinica-tempestade',
     quando: { capitulo: 7, pedidos: 6 },
     falas: [
       { quem: 'jorge', texto: 'Gerador testado. Pega na segunda puxada.' },
@@ -649,7 +654,7 @@ export const CENAS: CenaDef[] = [
   {
     id: 'cena_reboque',
     nova: true,
-    fundo: 'fachada',
+    fundo: 'fundo-clinica-reboque',
     quando: { capitulo: 8, pedidos: 5 },
     falas: [
       { quem: 'jorge', texto: 'Um reboque, duas gavetas, uma maca que dobra e um toldo que abre. Pesa menos que a teimosia da doutora.' },
@@ -869,7 +874,7 @@ export const CENAS: CenaDef[] = [
   {
     id: 'cena_mutirao',
     nova: true,
-    fundo: 'fachada',
+    fundo: 'fundo-rua-mutirao',
     quando: { capitulo: 10, casos: 4 },
     falas: [
       { quem: 'jorge', texto: 'Pintura da rua inteira em um dia. Cada um traz um pincel e uma desculpa para ficar até o fim.' },

@@ -28,6 +28,7 @@ import { MASCOTE_AJUDA } from '../data/diversao';
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { REFORCO_SEQUENCIA } from '../data/premios';
 import { FONT, button, closeButton, goTo, ribbon, hudPill, iconButton, outlinedText, panel, mostrarMoedas } from '../ui/kit';
+import { avatar } from '../ui/avatar';
 import { pedirFundos, soltarFundos } from '../ui/fundos';
 import { COR, TXT } from '../ui/paleta';
 import { encaixada, mostrarGanho } from '../ui/premio';
@@ -862,10 +863,7 @@ export class CombinaScene extends Phaser.Scene {
     // ferramentas embaixo do tabuleiro
     this.criarFerramentas(1098);
     // Fabrine embaixo, dando dicas
-    const rosto = this.add.graphics().setDepth(d);
-    rosto.fillStyle(COR.roxoBorda, 1).fillCircle(66, 1228, 46);
-    rosto.fillStyle(COR.fundo, 1).fillCircle(66, 1225, 44);
-    this.add.image(66, 1225, 'fabrine-rosto').setDisplaySize(84, 84).setDepth(d);
+    avatar(this, 66, 1226, 'fabrine', 94, { borda: COR.roxoBorda }).setDepth(d);
     const balao = this.add.container(0, 0).setDepth(d);
     const bg = this.add.graphics();
     bg.fillStyle(0x000000, 0.12).fillRoundedRect(124, 1190 + 4, 580, 78, 24);
@@ -2029,10 +2027,8 @@ export class CombinaScene extends Phaser.Scene {
         // a Fabrine fica em cima da fase da vez
         const rosto = this.add.container(0, -104);
         const rg = this.add.graphics();
-        rg.fillStyle(COR.roxoBorda, 1).fillCircle(0, 2, 40);
-        rg.fillStyle(0xffffff, 1).fillCircle(0, 0, 38);
-        rg.fillStyle(0xffffff, 1).fillTriangle(-12, 32, 12, 32, 0, 50);
-        rosto.add([rg, this.add.image(0, 0, 'fabrine-rosto').setDisplaySize(72, 72)]);
+        rg.fillStyle(COR.roxoBorda, 1).fillTriangle(-13, 34, 13, 34, 0, 52);
+        rosto.add([rg, avatar(this, 0, 0, 'fabrine', 82, { borda: COR.roxoBorda })]);
         no.add(rosto);
         this.tweens.add({ targets: rosto, y: -114, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       }

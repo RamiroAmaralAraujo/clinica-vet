@@ -2,6 +2,7 @@
 import * as Phaser from 'phaser';
 import type { PontoDeInteresse } from '../data/mundo';
 import { outlinedText } from './kit';
+import { avatar } from './avatar';
 import { COR } from './paleta';
 
 /** Balão de um minigame com a ponta em (x, y): só o ícone redondo, como um pino, com cadeado e aviso quando precisa. */
@@ -67,8 +68,8 @@ export const botaoGuia = (scene: Phaser.Scene, x: number, y: number, aoTocar: ()
 export function retratoDaDoutora(scene: Phaser.Scene, x: number, y: number, nivel: number, aoTocar: () => void) {
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
-  g.fillStyle(0x000000, 0.25).fillCircle(0, 5, 42).fillStyle(COR.roxoBorda, 1).fillCircle(0, 0, 42).fillStyle(0xf3e7fe, 1).fillCircle(0, 0, 37);
-  const rosto = scene.add.image(0, 0, 'fabrine-rosto').setDisplaySize(72, 72);
+  g.fillStyle(0x000000, 0.25).fillCircle(0, 5, 42);
+  const rosto = avatar(scene, 0, 0, 'fabrine', 84, { borda: COR.roxoBorda });
   const n = scene.add.graphics();
   n.fillStyle(0xffffff, 1).fillCircle(32, 28, 20).fillStyle(0xffb020, 1).fillCircle(32, 28, 17);
   c.add([g, rosto, n, outlinedText(scene, 32, 27, String(nivel), 20, '#ffffff', '#8a4a00')]);

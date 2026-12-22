@@ -6,7 +6,7 @@ import type { Painel } from '../core/Premios';
 import { faltaDaSemana } from '../core/dia';
 import { writeSave } from '../core/save';
 import { PREMIO_DIA_COMPLETO } from '../data/diarias';
-import { PERSONAGENS } from '../data/historia';
+import { PERSONAGENS, type PersonagemId } from '../data/historia';
 import { PATIENTS } from '../data/patients';
 import {
   ALBUM, COLA_POR_TROCA, CONQUISTAS, CORACOES, CORRIDA, ELOGIO, FATIAS_ROLETA, FICHAS, FIGURINHAS, PASSE, PREMIO_ALBUM, PREMIOS_AMIZADE,
@@ -14,6 +14,7 @@ import {
 } from '../data/premios';
 import { boasVindas } from '../ui/boasVindas';
 import { FONT, button, closeButton, hudPill, outlinedText, plainText, popupFrame, ribbon, type Popup, mostrarMoedas } from '../ui/kit';
+import { avatar, retratoGrande } from '../ui/avatar';
 import { pedirFundos } from '../ui/fundos';
 import { confettiFx } from '../ui/fx';
 import { COR, TXT } from '../ui/paleta';
@@ -642,7 +643,7 @@ export class PremiosScene extends Phaser.Scene {
     pista.fillStyle(0x3f9b6b, 1).fillRoundedRect(-306, -366, 612, 444, 30);
     pista.fillStyle(0x59b985, 1).fillRoundedRect(-306, -370, 612, 440, 30);
     card.add(pista);
-    const corredores = [{ rosto: 'fabrine-rosto', nome: 'Você', n: c?.eu ?? 0, eu: true }, ...CORRIDA.rivais.map((r, i) => ({ rosto: `${PERSONAGENS[r.quem].sprite}-rosto`, nome: PERSONAGENS[r.quem].nome, n: pr.progressoDoRival(i), eu: false }))];
+    const corredores = [{ quem: 'fabrine' as PersonagemId, nome: 'Você', n: c?.eu ?? 0, eu: true }, ...CORRIDA.rivais.map((r, i) => ({ quem: r.quem as PersonagemId, nome: PERSONAGENS[r.quem].nome, n: pr.progressoDoRival(i), eu: false }))];
     corredores.forEach((x, i) => {
       const y = -312 + i * 108;
       const g = this.add.graphics();
@@ -652,10 +653,8 @@ export class PremiosScene extends Phaser.Scene {
       for (let k = 0; k < 8; k++) g.fillStyle(k % 2 ? 0x2b1e38 : 0xffffff, 1).fillRect(238, y - 44 + k * 11.5, 12, 11.5).fillStyle(k % 2 ? 0xffffff : 0x2b1e38, 1).fillRect(250, y - 44 + k * 11.5, 12, 11.5);
       card.add(g);
       const px = -244 + (Math.min(x.n, CORRIDA.meta) / CORRIDA.meta) * 440;
-      const bola = this.add.graphics();
-      bola.fillStyle(x.eu ? 0xffd23f : 0xffffff, 1).fillCircle(px, y, 42);
-      const rosto = this.add.image(px, y, x.rosto).setDisplaySize(76, 76);
-      card.add([bola, rosto]);
+      const rosto = avatar(this, px, y, x.quem, 84, { borda: x.eu ? 0xffd23f : 0xffffff });
+      card.add(rosto);
       if (c && c.lugar === null) this.tweens.add({ targets: rosto, y: y - 5, duration: 260 + i * 40, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       const tx = px > 0 ? px - 116 : px + 116;
       card.add(outlinedText(this, tx, y - 12, x.nome, 20, '#ffffff', '#6b3f12'));
@@ -733,9 +732,7 @@ export class PremiosScene extends Phaser.Scene {
     const a = this.g.state.premios.ausencia;
     const temClinica = this.g.state.clinicaComprada;
     const quem = temClinica ? 'bia' : 'lurdes';
-    const img = this.add.image(-170, 60, PERSONAGENS[quem].sprite).setOrigin(0.5, 1);
-    img.setScale(420 / img.height);
-    card.add(img);
+    card.add(retratoGrande(this, -170, 60, quem, 420));
     const horas = a.horas >= 1 ? `${Math.floor(a.horas)} ${Math.floor(a.horas) === 1 ? 'hora' : 'horas'}` : 'um tempinho';
     card.add(plainText(this, 130, -200, temClinica ? `Cuidei da recepção por ${horas}, doutora. O caixa está aqui!` : `Os vizinhos passaram em casa por ${horas} e deixaram uma lembrança, doutora.`, 26, TXT.texto, 320));
     card.add(encaixada(this, 130, -50, 'moedas-4', 150));

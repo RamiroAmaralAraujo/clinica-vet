@@ -37,6 +37,7 @@ import { boasVindas } from '../ui/boasVindas';
 import { tocarCena } from '../ui/dialogo';
 import { confettiFx, floatText } from '../ui/fx';
 import { button, closeButton, FONT, goTo, hudPill, mostrarMoedas, outlinedText, plainText, popupFrame, ribbon, type Popup } from '../ui/kit';
+import { avatar, retratoGrande } from '../ui/avatar';
 import { pedirFundos } from '../ui/fundos';
 import { COR, TXT } from '../ui/paleta';
 import { encaixada, fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
@@ -711,13 +712,8 @@ export class DiversaoScene extends Phaser.Scene {
       const nivel = aj.nivel(a);
       const preco = aj.preco(a);
       const chegou = this.g.chapter() >= a.desdeCapitulo;
-      const quem = PERSONAGENS[a.quem];
       card.add(caixa(this, 0, y, 620, 134, chegou ? 0xf3e7fe : 0xe1dbe9, chegou ? 0xcdb8e6 : 0xaaa0b9, 26));
-      const roda = this.add.graphics();
-      roda.fillStyle(chegou ? quem.cor : 0x9b93a8, 1).fillCircle(-244, y, 54);
-      const rosto = encaixada(this, -244, y, `${quem.sprite}-rosto`, 98);
-      if (!chegou) rosto.setTint(0x5a4a78).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45);
-      card.add([roda, rosto]);
+      card.add(avatar(this, -244, y, a.quem, 110, { apagado: !chegou }));
       const linha = (dy: number, t: string, tam: number, cor: string, w = 316) => {
         const o = this.add.text(-176, y + dy, t, { fontFamily: FONT, fontSize: `${tam}px`, color: cor, fontStyle: 'bold' }).setOrigin(0, 0.5);
         card.add(o.setScale(Math.min(1, w / o.width)));
@@ -873,9 +869,7 @@ export class DiversaoScene extends Phaser.Scene {
     const d = this.g.diversao;
     if (!d.podeResponder()) return this.ateAmanha(p, 'pergunta', 'Você já respondeu a de hoje. Amanhã a Dra. Fabrine traz outra!');
     const q = d.perguntaDeHoje();
-    const rg = this.add.graphics();
-    rg.fillStyle(COR.roxo, 1).fillCircle(-230, -300, 66);
-    card.add([rg, this.add.image(-230, -300, 'fabrine-rosto').setDisplaySize(122, 122)]);
+    card.add(avatar(this, -230, -300, 'fabrine', 134, { borda: COR.roxo }));
     card.add(caixa(this, 74, -290, 440, 170, 0xf3e7fe, 0xcdb8e6, 26));
     card.add(plainText(this, 74, -290, q.texto, 26, TXT.texto, 400));
     q.opcoes.forEach((o, i) => {
@@ -941,9 +935,7 @@ export class DiversaoScene extends Phaser.Scene {
       }
     }
     const eu = this.add.container(base.x + l.passo * passo.x, base.y - l.passo * passo.y - (LADEIRA.premios[l.passo] ? 92 : 44));
-    const rg = this.add.graphics();
-    rg.fillStyle(COR.roxo, 1).fillCircle(0, 0, 40).fillStyle(0xffffff, 1).fillCircle(0, 0, 36);
-    eu.add([rg, this.add.image(0, 0, 'fabrine-rosto').setDisplaySize(70, 70)]);
+    eu.add(avatar(this, 0, 0, 'fabrine', 82, { borda: COR.roxo }));
     card.add(eu);
     this.tweens.add({ targets: eu, y: eu.y - 8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     card.add(plainText(this, 0, 258, l.ativa ? `Ainda na subida: você e mais ${d.turmaNaLadeira()} vizinhos` : `${LADEIRA.turma} vizinhos do bairro estão no pé da ladeira`, 23, TXT.suave, 580));
@@ -1072,11 +1064,11 @@ export class DiversaoScene extends Phaser.Scene {
       if (pego) card.add(visto(this, x + 22, y - 46, 14));
       if (pronto) this.tweens.add({ targets: pres, angle: { from: -10, to: 10 }, duration: 260, yoyo: true, repeat: -1 });
     });
-    const gente = [{ rosto: 'fabrine-rosto', nome: 'Você', n: s.eu }, ...s.vizinhos.map((v) => ({ rosto: `${PERSONAGENS[v.quem].sprite}-rosto`, nome: PERSONAGENS[v.quem].nome, n: v.n }))].sort((a, b) => b.n - a.n);
+    const gente = [{ quem: 'fabrine' as PersonagemId, nome: 'Você', n: s.eu }, ...s.vizinhos.map((v) => ({ quem: v.quem as PersonagemId, nome: PERSONAGENS[v.quem].nome, n: v.n }))].sort((a, b) => b.n - a.n);
     gente.forEach((x, k) => {
       const yy = -84 + k * 88;
       const eu = x.nome === 'Você';
-      card.add([caixa(this, 0, yy, 580, 78, eu ? 0xd8f5fb : 0xf3e7fe, eu ? COR.ciano : 0xcdb8e6, 24), encaixada(this, -244, yy, x.rosto, 64)]);
+      card.add([caixa(this, 0, yy, 580, 78, eu ? 0xd8f5fb : 0xf3e7fe, eu ? COR.ciano : 0xcdb8e6, 24), avatar(this, -246, yy, x.quem, 68)]);
       card.add(this.add.text(-196, yy, x.nome, { fontFamily: FONT, fontSize: '26px', color: TXT.texto, fontStyle: 'bold' }).setOrigin(0, 0.5));
       card.add([encaixada(this, 190, yy, 'tile-caixa', 46), outlinedText(this, 244, yy, String(x.n), 28, TXT.texto, '#ffffff')]);
     });
@@ -1124,11 +1116,7 @@ export class DiversaoScene extends Phaser.Scene {
     const p = this.quadro('Lojinha do Téo', 980);
     const { card } = p;
     const d = this.g.diversao;
-    if (this.textures.exists('teo')) {
-      const teo = this.add.image(-222, -152, 'teo').setOrigin(0.5, 1);
-      teo.setScale(250 / teo.height);
-      card.add(teo);
-    }
+    card.add(retratoGrande(this, -222, -152, 'teo', 250));
     card.add([caixa(this, 86, -290, 400, 120, 0xffffff, 0xcdb8e6, 26), plainText(this, 86, -290, 'Moça, hoje separei quatro coisas boas! Amanhã troca tudo.', 23, TXT.texto, 360)]);
     d.ofertas().forEach((o, k) => {
       const y = -80 + k * 126;
@@ -1217,7 +1205,7 @@ export class DiversaoScene extends Phaser.Scene {
     card.add(plainText(this, 0, -400, lidas.length ? lidas.length === CARTAS.length ? 'Todas as cartas do bairro. Toque numa para reler.' : `${lidas.length} de ${CARTAS.length} cartas. Atenda pacientes para receber mais.` : 'O correio chega com os atendimentos. Volte logo!', 23, TXT.roxoEscuro, 600));
     lidas.slice(this.pagina * porPagina, (this.pagina + 1) * porPagina).forEach((c, k) => {
       const linha = this.add.container(0, -310 + k * 116);
-      linha.add([caixa(this, 0, 0, 610, 106, 0xfff6e0, 0xe0b878, 24), encaixada(this, -250, 0, this.rostoDe(c.de), 80)]);
+      linha.add([caixa(this, 0, 0, 610, 106, 0xfff6e0, 0xe0b878, 24), avatar(this, -250, 0, c.de, 88)]);
       linha.add(this.add.text(-196, -20, c.titulo, { fontFamily: FONT, fontSize: '23px', color: '#7a4a12', fontStyle: 'bold' }).setOrigin(0, 0.5));
       linha.add(this.add.text(-196, 16, `De ${PERSONAGENS[c.de].nome}, capítulo ${c.quando.capitulo}`, { fontFamily: FONT, fontSize: '19px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0, 0.5));
       linha.setSize(610, 106).setInteractive({ useHandCursor: true }).on('pointerup', () => {
@@ -1234,11 +1222,6 @@ export class DiversaoScene extends Phaser.Scene {
     });
   }
 
-  private rostoDe(quem: CartaDef['de']) {
-    const rosto = `${PERSONAGENS[quem].sprite}-rosto`;
-    return this.textures.exists(rosto) ? rosto : 'carta';
-  }
-
   private telaCarta(c: CartaDef) {
     const lida = this.g.cartas.foiLida(c.id);
     const p = this.quadro('Carta para você', 940);
@@ -1250,7 +1233,7 @@ export class DiversaoScene extends Phaser.Scene {
     for (let y = -150; y < 212; y += 38) papel.lineBetween(-272, y, 272, y);
     papel.lineStyle(2, 0xf2b6bf, 1).lineBetween(-272, -196, 272, -196);
     papel.fillStyle(0xe2476c, 1).fillRect(176, -346, 108, 122).fillStyle(0xffffff, 1).fillRect(182, -340, 96, 110).fillStyle(0xf3e7fe, 1).fillRect(187, -335, 86, 100);
-    card.add([papel, encaixada(this, 230, -284, this.rostoDe(c.de), 84)]);
+    card.add([papel, this.add.image(230, -285, `${PERSONAGENS[c.de].sprite}-rosto`).setDisplaySize(84, 84)]);
     const titulo = this.add.text(-272, -300, c.titulo, { fontFamily: FONT, fontSize: '28px', color: '#7a4a12', fontStyle: 'bold', wordWrap: { width: 430 } }).setOrigin(0, 0.5);
     card.add([titulo, this.add.text(-272, -232, `De ${PERSONAGENS[c.de].nome}`, { fontFamily: FONT, fontSize: '21px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0, 0.5)]);
     const texto = this.add.text(-268, -182, c.texto, { fontFamily: FONT, fontSize: '25px', color: TXT.texto, wordWrap: { width: 540 } }).setOrigin(0, 0);
@@ -1289,9 +1272,7 @@ export class DiversaoScene extends Phaser.Scene {
     const { card } = this.quadro('Carteirinha', 960);
     const c = carteirinha(this.g);
     card.add(caixa(this, 0, -270, 610, 244, 0xfff1b8, 0xffb020, 30));
-    const moldura = this.add.graphics();
-    moldura.fillStyle(COR.roxoBorda, 1).fillCircle(-196, -270, 98).fillStyle(0xf3e7fe, 1).fillCircle(-196, -270, 90);
-    card.add([moldura, encaixada(this, -196, -270, 'fabrine-rosto', 168)]);
+    card.add(avatar(this, -196, -270, 'fabrine', 196, { borda: COR.roxoBorda }));
     const linha = (y: number, t: string, tam: number, cor: string) => {
       const o = this.add.text(-76, y, t, { fontFamily: FONT, fontSize: `${tam}px`, color: cor, fontStyle: 'bold' }).setOrigin(0, 0.5);
       return o.setScale(Math.min(1, 366 / o.width));
@@ -1622,7 +1603,7 @@ export class DiversaoScene extends Phaser.Scene {
   /** Rosto de quem fala, nome e o balão com o texto. */
   private falaDoVizinho(p: Popup, quem: PersonagemId, texto: string, y = -196) {
     const def = PERSONAGENS[quem];
-    p.card.add([caixa(this, 0, y, 610, 330, 0xfff8ec, def.cor, 30), encaixada(this, -216, y - 32, `${def.sprite}-rosto`, 150), outlinedText(this, -216, y + 66, def.nome, 23, '#ffffff', Phaser.Display.Color.IntegerToColor(def.cor).darken(30).rgba)]);
+    p.card.add([caixa(this, 0, y, 610, 330, 0xfff8ec, def.cor, 30), avatar(this, -216, y - 34, quem, 150), outlinedText(this, -216, y + 66, def.nome, 23, '#ffffff', Phaser.Display.Color.IntegerToColor(def.cor).darken(30).rgba)]);
     p.card.add(this.add.text(-122, y, texto, { fontFamily: FONT, fontSize: '25px', color: TXT.texto, fontStyle: 'bold', wordWrap: { width: 404 }, lineSpacing: 5 }).setOrigin(0, 0.5));
   }
 
@@ -1686,7 +1667,7 @@ export class DiversaoScene extends Phaser.Scene {
     const aberta = etapaAberta(this.g, atual);
     const p = this.quadro('Guia da clínica', 980);
     const { card } = p;
-    card.add([caixa(this, 0, -336, 610, 124, 0xe7fbff, COR.ciano, 28), encaixada(this, -236, -338, `${PERSONAGENS[e.quem].sprite}-rosto`, 112)]);
+    card.add([caixa(this, 0, -336, 610, 124, 0xe7fbff, COR.ciano, 28), avatar(this, -236, -337, e.quem, 106)]);
     const linha = (y: number, t: string, tam: number, cor: string) => {
       const o = this.add.text(-164, y, t, { fontFamily: FONT, fontSize: `${tam}px`, color: cor, fontStyle: 'bold' }).setOrigin(0, 0.5);
       card.add(o.setScale(Math.min(1, 450 / o.width)));
@@ -1828,16 +1809,14 @@ export class DiversaoScene extends Phaser.Scene {
       const y = -310 + k * 116;
       const linha = this.add.container(0, y);
       const quem = c.falas.find((f) => f.quem !== 'narrador' && f.quem !== 'fabrine')?.quem ?? 'fabrine';
-      const rosto = quem === 'narrador' ? 'fabrine-rosto' : `${PERSONAGENS[quem].sprite}-rosto`;
       const n = CENAS.filter((x) => x.quando.capitulo === c.quando.capitulo).indexOf(c) + 1;
       const inicio = c.falas[0].texto;
-      linha.add([caixa(this, 0, 0, 610, 106, 0xf3e7fe, 0xcdb8e6, 24), encaixada(this, -250, 0, this.textures.exists(rosto) ? rosto : 'fabrine-rosto', 80)]);
+      linha.add([caixa(this, 0, 0, 610, 106, 0xf3e7fe, 0xcdb8e6, 24), avatar(this, -250, 0, quem === 'narrador' ? 'fabrine' : quem, 88)]);
       linha.add(this.add.text(-196, -28, `Capítulo ${c.quando.capitulo}, cena ${n}`, { fontFamily: FONT, fontSize: '21px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0, 0.5));
       linha.add(this.add.text(-196, 14, inicio.length > 78 ? `${inicio.slice(0, 76)}...` : inicio, { fontFamily: FONT, fontSize: '19px', color: TXT.texto, wordWrap: { width: 480 } }).setOrigin(0, 0.5));
       linha.setSize(610, 106).setInteractive({ useHandCursor: true }).on('pointerup', () => {
         som('toque');
-        const s = this.g.state;
-        tocarCena(this, c, !s.clinicaComprada || c.quando.capitulo <= 2 ? 'cena-clinica-venda' : this.textures.exists('mundo-obj-clinica-nova-0') ? (c.quando.capitulo > 3 ? 'mundo-obj-clinica-nova-0' : 'mundo-obj-clinica-velha-0') : 'cena-clinica-venda', () => {});
+        tocarCena(this, c, () => {});
       });
       card.add(linha);
     });

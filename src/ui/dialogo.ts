@@ -23,9 +23,8 @@ export function chuva(scene: Phaser.Scene) {
 
 /**
  * Toca a cena inteira e chama `onFim` quando o jogador passa a última fala (ou toca em Pular).
- * `fachada` é a textura da clínica no estado atual, usada pelas cenas na frente da clínica.
  */
-export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, onFim: () => void) {
+export function tocarCena(scene: Phaser.Scene, cena: CenaDef, onFim: () => void) {
   const layer = scene.add.container(0, 0).setDepth(500).setAlpha(0);
   scene.tweens.add({ targets: layer, alpha: 1, duration: 250 });
 
@@ -43,7 +42,7 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
   };
   const pintarFundo = (pedido: FundoId) => {
     // pintura que não carregou: entra outra parecida
-    const fundo = pedido === 'fachada' || scene.textures.exists(pedido) ? pedido : fundoReserva(pedido);
+    const fundo = scene.textures.exists(pedido) ? pedido : fundoReserva(pedido);
     if (fundo === fundoAtual) return;
     const primeiro = fundoAtual === '';
     fundoAtual = fundo;
@@ -51,15 +50,7 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
     const ceu = scene.add.graphics();
     ceu.fillGradientStyle(0xffc98a, 0xffc98a, 0x8e6bc4, 0x8e6bc4, 1).fillRect(0, -FOLGA, W, ALTURA);
     novo.add(ceu);
-    if (fundo === 'fachada') {
-      if (scene.textures.exists('fundo-bairro')) novo.add(cobrir(scene.add.image(0, 0, 'fundo-bairro')).setTint(0xcfc4e8));
-      const chao = scene.add.graphics();
-      chao.fillStyle(COR.noite, 0.35).fillEllipse(W / 2, 640, 900, 240);
-      // a fachada pode ser quadrada (vende-se) ou a clínica do mini mundo: encaixa sem distorcer
-      const img = scene.add.image(W / 2, fachada.startsWith('mundo-') ? 560 : 470, fachada).setOrigin(0.5, fachada.startsWith('mundo-') ? 1 : 0.5);
-      img.setScale(Math.min(780 / img.width, 780 / img.height) * (fachada.startsWith('mundo-') ? 0.85 : 1));
-      novo.add([chao, img]);
-    } else if (scene.textures.exists(fundo)) {
+    if (scene.textures.exists(fundo)) {
       novo.add(cobrir(scene.add.image(0, 0, fundo)));
       if (fundo.endsWith('-chuva')) novo.add(chuva(scene));
     }

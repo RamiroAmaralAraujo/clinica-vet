@@ -24,6 +24,7 @@ import { carregarMinigames } from './minigames/base';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
+import { avatar } from '../ui/avatar';
 import { guardarFundos, soltarFundos } from '../ui/fundos';
 import { alertaVermelho, balaoDoMapa, botaoDiversao, botaoCartas, botaoFesta, botaoGuia, botaoPremios, retratoDaDoutora } from '../ui/botoes';
 import { COR, TXT } from '../ui/paleta';
@@ -478,10 +479,9 @@ export class MundoScene extends Phaser.Scene {
     const c = this.add.container(x, MAPA_Y + y).setDepth(ICONES - 2);
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.2).fillEllipse(0, 66, 64, 18);
-    g.fillStyle(def.cor, 1).fillTriangle(-20, 34, 20, 34, 0, 64).fillCircle(0, 0, 50);
-    g.fillStyle(0xffffff, 1).fillCircle(0, 0, 44);
+    g.fillStyle(def.cor, 1).fillTriangle(-20, 34, 20, 34, 0, 64);
     const selo = this.add.circle(38, -36, 21, d.tipo === 'pedido' ? 0xffa62b : 0xff5b7f).setStrokeStyle(4, 0xffffff);
-    c.add([g, encaixada(this, 0, 0, `${def.sprite}-rosto`, 86), selo]);
+    c.add([g, avatar(this, 0, 0, d.decisao.quem, 100), selo]);
     c.add(d.tipo === 'pedido' ? outlinedText(this, 38, -37, '?', 28, '#ffffff', '#00000055') : encaixada(this, 38, -36, 'combina-coracao', 30));
     this.tweens.add({ targets: c, y: c.y - 8, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     c.setSize(120, 130).setInteractive({ useHandCursor: true }).on('pointerup', () => {

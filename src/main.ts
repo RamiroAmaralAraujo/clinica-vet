@@ -46,6 +46,8 @@ const phaserGame = new Phaser.Game({
   transparent: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [],
+  // imagem que faltou (sem internet, por exemplo) não vira o quadrado preto e verde do Phaser: fica invisível
+  ...(import.meta.env.PROD ? { images: { missing: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' } } : {}),
   callbacks: {
     // o estado do jogo (moedas, progresso de cada minigame) é um só, compartilhado por todas as telas
     postBoot: (pg) => {
