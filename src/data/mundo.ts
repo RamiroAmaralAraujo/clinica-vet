@@ -14,6 +14,7 @@ import { CAMADAS } from './mundoCamadas';
 
 const SECO_ATE_JARDIM = 6; // a tarefa 6 (jardim) deixa a grama, as árvores e os arbustos verdes
 
+/** Só o que o jogador não controla: a cidade, a rua e o chão. Os objetos do terreno ficam em construcao.ts. */
 export const REGRAS_CAMADAS: RegraCamada[] = [
   // a cidade em volta (chão, prédios, casas, praça) está sempre lá
   ...Object.keys(CAMADAS)
@@ -22,51 +23,15 @@ export const REGRAS_CAMADAS: RegraCamada[] = [
   { camada: 'chao-seco', ate: SECO_ATE_JARDIM },
   { camada: 'chao-verde', desde: SECO_ATE_JARDIM },
   { camada: 'entulho', ate: 1 },
-  { camada: 'banco', desde: 2 },
-  { camada: 'casinha-velha', ate: 3 },
-  { camada: 'casinha-nova', desde: 3 },
-  { camada: 'parquinho', desde: 4 },
-  { camada: 'piscina', desde: 5 },
-  { camada: 'cerca-velha', ate: SECO_ATE_JARDIM },
-  { camada: 'cerca-nova', desde: SECO_ATE_JARDIM },
-  { camada: 'clinica-velha', ate: 7 },
-  { camada: 'clinica-nova', desde: 7 },
   { camada: 'van', desde: 7 },
   ...[0, 1, 2, 3].map((i) => ({ camada: `poste-${i}` })),
-  ...Array.from({ length: 10 }, (_, i) => [
-    { camada: `arv-${i}-seca`, ate: SECO_ATE_JARDIM },
-    { camada: `arv-${i}-verde`, desde: SECO_ATE_JARDIM },
-  ]).flat(),
-  ...Array.from({ length: 8 }, (_, i) => [
-    { camada: `arb-${i}-seco`, ate: SECO_ATE_JARDIM },
-    { camada: `arb-${i}-flor`, desde: SECO_ATE_JARDIM },
-  ]).flat(),
 ];
 
-/** Camada que a câmera mostra quando cada tarefa de reforma fica pronta (mesma ordem de TAREFAS_REFORMA). */
+/** Tarefas que mexem na clínica ou no chão, e não num objeto novo: para onde a câmera olha (ponto do mapa). */
 export const FOCO_DA_TAREFA: Record<string, string> = {
-  terreno: 'chao-seco',
-  banco: 'banco',
-  casinha: 'casinha-nova',
-  parquinho: 'parquinho',
-  piscina: 'piscina',
-  jardim: 'arv-4-verde',
-  fachada: 'clinica-nova',
+  terreno: 'icone-terreno',
+  jardim: 'icone-terreno',
 };
-
-/** Caminhos por onde a Fabrine anda (pontos de mundoCamadas.ts ligados entre si). */
-export const CAMINHOS: [string, string][] = [
-  ['calcada-esq', 'calcada-meio'],
-  ['calcada-meio', 'calcada-dir'],
-  ['calcada-meio', 'porta'],
-  ['calcada-esq', 'banco'],
-  ['calcada-esq', 'trilha-esq-1'],
-  ['trilha-esq-1', 'trilha-esq-2'],
-  ['trilha-esq-2', 'parquinho'],
-  ['calcada-dir', 'trilha-dir-1'],
-  ['trilha-dir-1', 'trilha-dir-2'],
-  ['trilha-dir-2', 'piscina'],
-];
 
 /** O que um ícone do mapa faz ao ser tocado. */
 export type AcaoMundo = 'atendimentos' | 'combina' | 'em-breve' | 'reforma' | 'comprar';
@@ -76,19 +41,21 @@ export interface PontoDeInteresse {
   acao: AcaoMundo;
   icone: string; // textura do ícone dentro do balão
   rotulo: string;
-  ancora: string; // ponto de tela onde fica a ponta do balão
-  destino: string; // ponto do caminho até onde a Fabrine anda
+  objeto?: string; // objeto do terreno que o ícone acompanha, onde quer que o jogador o coloque
+  desvio?: number; // px para o lado, quando dois ícones ficam no mesmo objeto
+  ancora: string; // ponto do mapa onde fica a ponta do balão (se o objeto não estiver no terreno)
+  destino: string; // ponto do mapa até onde a Fabrine anda (idem)
   trancado?: boolean;
   alerta?: boolean;
 }
 
-/** Imagem (camada) que o painel da reforma mostra para cada tarefa: primeiro em silhueta, depois pronta. */
+/** Imagem que o painel da reforma mostra para cada tarefa: primeiro em silhueta, depois pronta. */
 export const IMAGEM_DA_TAREFA: Record<string, string> = {
-  terreno: 'clinica-velha',
-  banco: 'banco',
-  casinha: 'casinha-nova',
-  parquinho: 'parquinho',
-  piscina: 'piscina',
-  jardim: 'arv-1-verde',
-  fachada: 'clinica-nova',
+  terreno: 'obj-clinica-velha-0',
+  banco: 'obj-banco-0',
+  casinha: 'obj-casinha-0',
+  parquinho: 'obj-parquinho-0',
+  piscina: 'obj-piscina-0',
+  jardim: 'obj-arvore-0',
+  fachada: 'obj-clinica-nova-0',
 };

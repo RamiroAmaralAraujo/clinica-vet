@@ -12,6 +12,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 
 | Tela | Arquivo | Regras | Conteúdo |
 | --- | --- | --- | --- |
+| Modo construção (abre dentro do mini mundo) | `src/scenes/EdicaoTerreno.ts` | `src/core/construcao.ts` | `src/data/construcao.ts` |
 | Mini mundo (ícones dos minigames, moedas, ajustes, reforma acontecendo no mapa) | `src/scenes/MundoScene.ts` | `src/core/mundo.ts` | `src/data/mundo.ts`, `src/data/mundoCamadas.ts` |
 | Clínica (merge) | `src/scenes/BoardScene.ts` | `src/core/Game.ts` | `src/data/chains.ts`, `generators.ts`, `patients.ts`... |
 | Combina Pet (combinar 3) | `src/scenes/CombinaScene.ts` | `src/core/combina.ts` | `src/data/combina.ts` |
@@ -78,13 +79,38 @@ Personagens: Dra. Fabrine (normal, surpresa e pensativa), Dona Lurdes, Seu Antô
 
 ## Mini mundo
 
-- **Camadas.** `arte/blender/mundo_camadas.py` renderiza cada peça do mapa sozinha (chão seco e verde, clínica velha e nova, casinha, parquinho, piscina, banco, van, postes, cada árvore seca e verde) com a mesma câmera, e anota os pontos do caminho e dos ícones. `arte/scripts/mundo_jogo.py` recorta tudo para `public/assets/mundo/*.webp`, monta as folhas de animação da Fabrine e do mascote (modelos do Meshy) e gera `src/data/mundoCamadas.ts`.
-- **Reforma no mapa.** `REGRAS_CAMADAS` (`src/data/mundo.ts`) diz com quantas tarefas feitas cada camada entra ou sai. Ao voltar do tabuleiro depois de uma reforma, a câmera vai até a peça, sobe poeira, a peça troca e chove confete (`revelacaoPendente` / `marcarRevelado` no `Game`).
-- **Ícones.** `pontosDeInteresse` escolhe os ícones de cada capítulo: Combina Pet (no lote vazio, depois no parquinho), Atendimentos (maleta no banco nos capítulos 1 e 2, maca na clínica depois), Comprar no capítulo 2 e o martelo da próxima reforma no capítulo 3. A Fabrine anda pelo grafo `CAMINHOS` (busca em largura em `caminho`).
+- **Camadas.** `arte/blender/mundo_camadas.py` renderiza cada peça da cidade sozinha (ruas, prédios, praça, van, postes, entulho) com a mesma câmera, e anota os pontos do mapa. `arte/scripts/mundo_jogo.py` recorta tudo para `public/assets/mundo/*.webp`, monta as folhas de animação da Fabrine e do mascote (modelos do Meshy) e gera `src/data/mundoCamadas.ts`. O que fica no terreno da clínica é do modo construção (abaixo).
+- **Reforma no mapa.** Ao voltar do tabuleiro depois de uma reforma, a câmera vai até o lugar, sobe poeira, o objeto da tarefa entra no terreno e chove confete (`revelacaoPendente` / `marcarRevelado` no `Game`). `REGRAS_CAMADAS` (`src/data/mundo.ts`) cuida só do chão, do entulho e da van.
+- **Ícones.** `pontosDeInteresse` escolhe os ícones de cada capítulo. Um ícone com `objeto` acompanha esse objeto pelo terreno (Combina Pet no parquinho, Atendimentos na clínica); sem ele, usa o ponto fixo `ancora`.
 - **Cidade em volta.** O mapa (`TAMANHO_MAPA`) é maior que a área da câmera (`AREA_CAMERA`), então a borda nunca aparece; a tela rola nos dois sentidos presa nessa área (`limitarCamera`). As camadas `cidade-*` (chão, quarteirões, casas, lojas, praça) estão sempre visíveis.
 - **Trânsito.** Carros nas duas mãos da rua (`rua-a`, `rua-b`), pedestres e gente passeando com cachorro nas duas calçadas (`calcada-1`, `calcada-2`). Cada figurante tem uma folha para cada sentido (`-desce`, `-sobe`), o ponto do chão em `ORIGEM` e, nos passeios, a mão e a coleira em `GUIA` para desenhar a guia.
 - **Nitidez.** O canvas tem a quantidade real de pixels do aparelho (`NITIDEZ` em `src/ui/tela.ts`, até 2,5x) e cada câmera é ampliada nessa proporção; as posições continuam em 720 x 1280. A arte do mundo vem em 2x (`ESCALA_ARTE`). Toques: use `toque(pointer)` para ter a posição lógica.
 - **Animações.** Árvores e arbustos balançam, folhas caem, nuvens passam, a água da piscina brilha, borboletas aparecem com tudo pronto, a Fabrine (com contorno branco, anel no chão e setinha em cima) respira, anda e acena, e o mascote abana o rabo, corre até a porta quando a fachada fica pronta e brinca com a bola.
+
+## Modo construção
+
+O terreno da clínica é uma grade de 18 x 16 casas que começa vazia. O botão Construir abre a edição depois da primeira tarefa de reforma.
+
+| Parte | Arquivo |
+| --- | --- |
+| Catálogo: pegada, giros, preço e quando a história libera | `src/data/construcao.ts` |
+| Regras: caber, comprar, mover, girar, guardar, vender, desfazer, profundidade, caminho | `src/core/construcao.ts` (`Game.construcao`) |
+| Desenho dos objetos no mapa | `src/ui/terreno.ts` |
+| Tela de edição: grade, loja, toques | `src/scenes/EdicaoTerreno.ts` |
+| Imagens e projeção do chão (gerado) | `src/data/construcaoArte.ts` |
+
+- **Pegada.** `largura` x `fundo` em casas, no giro 0; giros ímpares trocam os dois. `(x, y)` é a casa da frente à esquerda. Pisos (`piso`) ficam numa camada própria, embaixo dos objetos.
+- **Projeção.** `telaDaGrade` e `gradeDaTela` convertem casas em px do mapa. A câmera é girada (-35°), então a casa não é o losango 2:1 comum: sempre use essas funções.
+- **Profundidade.** `profundidades` compara pegadas inteiras, para um objeto grande não cobrir o pequeno da frente. Quem anda usa `profundidadeDeQuemAnda`.
+- **Caminho.** A Fabrine anda de casa em casa (`Construcao.caminho`), prefere pisos e, se o lugar estiver cercado, para na casa livre mais perto. A calçada é a linha -1 e está sempre livre.
+- **Reforma.** `OBRA_DA_TAREFA` põe o objeto da tarefa no terreno e `BRINDE_DA_TAREFA` deixa presentes nos guardados. Parquinho e piscina são únicos: não estão à venda.
+- **Edição.** `MundoScene` reinicia com `{ editar: true }`: só terreno e cidade, sem gente nem ícones. Cada ação confirmada é salva na hora.
+- **Objeto novo:** uma função em `arte/blender/construcao_sprites.py` (roda também sem o Blender instalado, com `pip install bpy`), `python3 arte/scripts/construcao_jogo.py` e uma linha em `OBJETOS`.
+- Save versão 9: entra `construcao`. Quem já tinha reformado mantém no terreno o que o mapa antigo mostrava.
+
+## Dinheiro de teste (temporário)
+
+`DINHEIRO_DE_TESTE` em `src/core/teste.ts` dá 100.000.000 de moedas e 100 patinhas, uma vez por save, para validar as compras. Para encerrar, mude `ligado` para `false`: na próxima abertura o que sobrou do dinheiro de teste sai da carteira, sem deixar o jogador com menos do que tinha antes.
 
 ## Progressão por nível
 

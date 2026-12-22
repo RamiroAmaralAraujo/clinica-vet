@@ -10,12 +10,13 @@ import type { EstadoMundo } from './mundo';
 import { CENAS, type CenaDef } from '../data/historia';
 import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../data/diarias';
 import { CESTA, CHANCE_MOEDA, ELOGIO, RELAMPAGO, TURBO, VALOR_MOEDA, type Premio } from '../data/premios';
+import { Construcao, construcaoNova, type MomentoDaHistoria } from './construcao';
 import { diaDe } from './dia';
 import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -53,6 +54,7 @@ export type ChestTap =
 export class Game {
   state: SaveData;
   readonly premios: Premios;
+  readonly construcao: Construcao;
   private rng: Rng;
   private vendaDesfazivel: { cell: Cell; index: number; valor: number } | null = null;
   private ultimoTick = 0;
@@ -62,6 +64,7 @@ export class Game {
     this.rng = rng;
     this.state = state ?? Game.newState(now);
     this.premios = new Premios(this, rng);
+    this.construcao = new Construcao(this);
     this.relocateFromLocked();
     this.ensureGeneratorsPlaced();
     this.garantirCesta(now);
@@ -99,6 +102,7 @@ export class Game {
       turbo: false,
       proximoRelampago: 0,
       pedidosNaAbertura: 0,
+      construcao: construcaoNova(),
       premios: premiosNovos(now),
     };
   }
@@ -791,9 +795,22 @@ export class Game {
     return this.state.mundoVisto < this.state.reforma.length ? this.state.mundoVisto + 1 : null;
   }
 
-  /** O mapa mostrou a mudança da próxima tarefa. */
-  marcarRevelado() {
-    this.state.mundoVisto = Math.min(this.state.mundoVisto + 1, this.state.reforma.length);
+  /** O mapa mostrou a mudança da próxima tarefa: a obra dela entra no terreno. Devolve os objetos novos (ids). */
+  marcarRevelado(): number[] {
+    const k = this.revelacaoPendente();
+    if (!k) return [];
+    this.state.mundoVisto = k;
+    return this.construcao.entregarTarefa(this.state.reforma[k - 1]);
+  }
+
+  /** Em que ponto da história o jogador está (o modo construção libera objetos por aqui). */
+  momento(): MomentoDaHistoria {
+    // conta só o que o mapa já mostrou: o objeto não aparece na loja antes da obra
+    return {
+      capitulo: this.chapter(),
+      feitas: this.state.mundoVisto,
+      desdeAbertura: this.state.ordersCompleted - this.state.pedidosNaAbertura,
+    };
   }
 
   // ---------- História ----------

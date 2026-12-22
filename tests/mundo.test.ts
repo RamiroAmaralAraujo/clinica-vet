@@ -1,54 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
-import { camadasVisiveis, caminho, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, sentido } from '../src/core/mundo';
+import { afastarIcones, camadasVisiveis, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, sentido } from '../src/core/mundo';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
+import { CHAO } from '../src/data/construcaoArte';
+import { OBRA_DA_TAREFA } from '../src/data/construcao';
 import { AREA_CAMERA, CAMADAS, PONTOS, TAMANHO_MAPA } from '../src/data/mundoCamadas';
-import { CAMINHOS, FOCO_DA_TAREFA, REGRAS_CAMADAS } from '../src/data/mundo';
+import { FOCO_DA_TAREFA, REGRAS_CAMADAS } from '../src/data/mundo';
 import { TAREFAS_REFORMA } from '../src/data/reforma';
 
 const fixo = () => 0;
 const N = TAREFAS_REFORMA.length;
 
 describe('Mini mundo', () => {
-  it('começa largado e termina com a clínica nova, a van e tudo verde', () => {
+  it('começa seco e com entulho e termina verde, com a van na rua', () => {
     const inicio = camadasVisiveis(0);
-    expect(inicio).toContain('clinica-velha');
     expect(inicio).toContain('chao-seco');
     expect(inicio).toContain('entulho');
-    expect(inicio).not.toContain('parquinho');
+    expect(inicio).not.toContain('van');
     const fim = camadasVisiveis(N);
-    expect(fim).toContain('clinica-nova');
     expect(fim).toContain('van');
     expect(fim).toContain('chao-verde');
-    expect(fim).not.toContain('clinica-velha');
+    expect(fim).not.toContain('chao-seco');
     expect(fim).not.toContain('entulho');
+    expect(mudancaDaTarefa(N).entram).toContain('van');
   });
 
-  it('cada tarefa de reforma muda alguma coisa no mapa e tem para onde a câmera olhar', () => {
-    for (let k = 1; k <= N; k++) {
-      const m = mudancaDaTarefa(k);
-      expect(m.entram.length + m.saem.length).toBeGreaterThan(0);
-      expect(CAMADAS[m.foco]).toBeDefined();
-    }
-    expect(mudancaDaTarefa(4).entram).toEqual(['parquinho']);
-    expect(mudancaDaTarefa(N).saem).toContain('clinica-velha');
-    for (const t of TAREFAS_REFORMA) expect(FOCO_DA_TAREFA[t.id]).toBeDefined();
+  it('cada tarefa de reforma tem para onde a câmera olhar: um objeto novo, um ponto do mapa ou a clínica', () => {
+    for (const t of TAREFAS_REFORMA) expect(OBRA_DA_TAREFA[t.id] || PONTOS[FOCO_DA_TAREFA[t.id]] || t.id === 'fachada', t.id).toBeTruthy();
   });
 
-  it('toda camada das regras foi renderizada e todo ponto do caminho existe', () => {
-    for (const r of REGRAS_CAMADAS) expect(CAMADAS[r.camada], r.camada).toBeDefined();
-    for (const [a, b] of CAMINHOS) {
-      expect(PONTOS[a], a).toBeDefined();
-      expect(PONTOS[b], b).toBeDefined();
-    }
-  });
-
-  it('a Fabrine acha o caminho pelas calçadas e trilhas', () => {
-    expect(caminho('porta', 'parquinho')).toEqual(['porta', 'calcada-meio', 'calcada-esq', 'trilha-esq-1', 'trilha-esq-2', 'parquinho']);
-    expect(caminho('banco', 'piscina')).toEqual(['banco', 'calcada-esq', 'calcada-meio', 'calcada-dir', 'trilha-dir-1', 'trilha-dir-2', 'piscina']);
-    expect(caminho('porta', 'porta')).toEqual(['porta']);
-    expect(caminho('porta', 'lugar-nenhum')).toEqual([]);
+  it('toda camada das regras foi renderizada', () => {
+    for (const r of REGRAS_CAMADAS) expect(CAMADAS[r.camada] ?? CHAO[r.camada], r.camada).toBeDefined();
   });
 
   it('os ícones seguem a história: maleta no banco, chave para comprar, martelo da reforma, maca na clínica', () => {
@@ -61,11 +44,11 @@ describe('Mini mundo', () => {
     const martelo = cap3.find((p) => p.acao === 'reforma')!;
     expect(martelo.rotulo).toBe(TAREFAS_REFORMA[3].nome);
     expect(martelo.alerta).toBe(true);
-    expect(cap3.find((p) => p.acao === 'atendimentos')?.ancora).toBe('icone-clinica');
+    expect(cap3.find((p) => p.acao === 'atendimentos')?.objeto).toBe('clinica');
     expect(cap3.some((p) => p.id === 'piscina')).toBe(false);
     const cap4 = pontosDeInteresse({ capitulo: 4, feitas: N, podeComprar: false, podeReformar: false });
     expect(cap4.find((p) => p.id === 'piscina')?.trancado).toBe(true);
-    expect(cap4.find((p) => p.acao === 'combina')?.ancora).toBe('icone-parquinho');
+    expect(cap4.find((p) => p.acao === 'combina')?.objeto).toBe('parquinho');
     expect(cap4.some((p) => p.acao === 'reforma')).toBe(false);
     for (const lista of [cap1, cap2, cap3, cap4]) for (const p of lista) expect(PONTOS[p.ancora], p.ancora).toBeDefined();
   });
@@ -99,6 +82,14 @@ describe('Mini mundo', () => {
     expect(g.revelacaoPendente()).toBeNull();
     expect(Game.newState(0).mundoVisto).toBe(0);
     expect(BALANCE.clinicPrice).toBeGreaterThan(0);
+  });
+});
+
+describe('balões do mapa', () => {
+  it('afasta os que caem no mesmo lugar e deixa os outros em paz', () => {
+    const r = afastarIcones([{ x: 100, y: 100 }, { x: 100, y: 120 }, { x: 900, y: 100 }]);
+    expect(Math.abs(r[0].x - r[1].x)).toBeGreaterThanOrEqual(169);
+    expect(r[2]).toEqual({ x: 900, y: 100 });
   });
 });
 

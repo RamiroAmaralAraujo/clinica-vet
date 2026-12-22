@@ -26,9 +26,10 @@ for nome, centro in RECORTES.items():
 
 # peças do mapa: a sombra (quase transparente) vai longe, então o recorte segue só o que é opaco
 MUNDO = Path("public/assets/mundo")
-PECAS = ["mascote-bola", "banco", "casinha-nova", "van", "parquinho", "piscina", "clinica-nova", "cidade-casa-1", "cidade-praca-arv-1", "cidade-loja-1", "poste-0", "cidade-fonte"]
+OBJETOS = {"banco": "obj-banco-0", "casinha-nova": "obj-casinha-0", "parquinho": "obj-parquinho-0", "piscina": "obj-piscina-0", "clinica-nova": "obj-clinica-nova-0"}  # do modo construção
+PECAS = ["mascote-bola", *OBJETOS, "van", "cidade-casa-1", "cidade-praca-arv-1", "cidade-loja-1", "poste-0", "cidade-fonte"]
 for nome in PECAS:
-    img = Image.open(MUNDO / f"{nome}.webp").convert("RGBA")
+    img = Image.open(MUNDO / f"{OBJETOS.get(nome, nome)}.webp").convert("RGBA")
     ys, xs = np.where(np.asarray(img)[:, :, 3] > 200)
     img = img.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
     img.thumbnail((LADO, LADO), Image.LANCZOS)

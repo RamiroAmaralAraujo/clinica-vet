@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { Game } from './core/Game';
 import { clearSave, exportSave, importSave, loadSave, lockSaves, writeSave } from './core/save';
+import { dinheiroDeTeste } from './core/teste';
 import { BoardScene } from './scenes/BoardScene';
 import { H, NITIDEZ, W, textosNitidos } from './ui/tela';
 import { CombinaScene } from './scenes/CombinaScene';
@@ -10,6 +11,7 @@ import { ajustes, mudarAjuste, som, temVibracao } from './ui/som';
 import './style.css';
 
 const game = new Game(loadSave());
+dinheiroDeTeste(game.state);
 writeSave(game.state);
 
 textosNitidos();

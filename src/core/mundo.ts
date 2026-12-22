@@ -1,5 +1,5 @@
 // Regras do mini mundo (sem Phaser): o que aparece no mapa, os ícones que dá para tocar e o caminho da Fabrine.
-import { CAMINHOS, FOCO_DA_TAREFA, REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
+import { REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
 import { TAREFAS_REFORMA } from '../data/reforma';
 
 /** Camadas visíveis com `feitas` tarefas de reforma concluídas. */
@@ -8,14 +8,12 @@ export function camadasVisiveis(feitas: number): string[] {
 }
 
 /** O que muda quando a tarefa número `feitas` (1 = primeira) fica pronta. */
-export function mudancaDaTarefa(feitas: number): { entram: string[]; saem: string[]; foco: string } {
+export function mudancaDaTarefa(feitas: number): { entram: string[]; saem: string[] } {
   const antes = new Set(camadasVisiveis(feitas - 1));
   const depois = new Set(camadasVisiveis(feitas));
-  const tarefa = TAREFAS_REFORMA[feitas - 1];
   return {
     entram: [...depois].filter((c) => !antes.has(c)),
     saem: [...antes].filter((c) => !depois.has(c)),
-    foco: (tarefa && FOCO_DA_TAREFA[tarefa.id]) ?? 'clinica-nova',
   };
 }
 
@@ -30,23 +28,23 @@ export interface EstadoMundo {
 /** Ícones do mapa. A ordem é a de desenho (o último fica por cima). */
 export function pontosDeInteresse(e: EstadoMundo): PontoDeInteresse[] {
   const p: PontoDeInteresse[] = [];
-  const parquinho = e.feitas >= 4;
   p.push({
     id: 'combina',
     acao: 'combina',
     icone: 'combina-novelo',
     rotulo: 'Combina Pet',
-    ancora: parquinho ? 'icone-parquinho' : 'icone-lote',
+    objeto: 'parquinho',
+    ancora: 'icone-lote',
     destino: 'parquinho',
   });
-  if (e.feitas >= 5) p.push({ id: 'piscina', acao: 'em-breve', icone: 'combina-peixe', rotulo: 'Em breve', ancora: 'icone-piscina', destino: 'piscina', trancado: true });
+  if (e.feitas >= 5) p.push({ id: 'piscina', acao: 'em-breve', icone: 'combina-peixe', rotulo: 'Em breve', objeto: 'piscina', ancora: 'icone-piscina', destino: 'piscina', trancado: true });
   // sem clínica, a Fabrine atende de casa em casa: a maleta fica no banco da calçada
   if (e.capitulo <= 2) p.push({ id: 'atendimentos', acao: 'atendimentos', icone: 'hud-maleta', rotulo: 'Atendimentos', ancora: 'icone-banco', destino: 'banco' });
-  else p.push({ id: 'atendimentos', acao: 'atendimentos', icone: 'mundo-icone-maca', rotulo: 'Atendimentos', ancora: 'icone-clinica', destino: 'porta' });
-  if (e.capitulo === 2 && e.podeComprar) p.push({ id: 'comprar', acao: 'comprar', icone: 'hud-chave', rotulo: 'Comprar', ancora: 'icone-clinica', destino: 'porta', alerta: true });
+  else p.push({ id: 'atendimentos', acao: 'atendimentos', icone: 'mundo-icone-maca', rotulo: 'Atendimentos', objeto: 'clinica', ancora: 'icone-clinica', destino: 'porta' });
+  if (e.capitulo === 2 && e.podeComprar) p.push({ id: 'comprar', acao: 'comprar', icone: 'hud-chave', rotulo: 'Comprar', objeto: 'clinica', ancora: 'icone-clinica', destino: 'porta', alerta: true });
   if (e.capitulo === 3 && e.feitas < TAREFAS_REFORMA.length) {
     const t = TAREFAS_REFORMA[e.feitas];
-    p.push({ id: 'reforma', acao: 'reforma', icone: 'hud-martelo', rotulo: t.nome, ancora: ANCORA_DA_TAREFA[t.id], destino: DESTINO_DA_TAREFA[t.id], alerta: e.podeReformar });
+    p.push({ id: 'reforma', acao: 'reforma', icone: 'hud-martelo', rotulo: t.nome, ...(t.id === 'fachada' ? { objeto: 'clinica', desvio: -80 } : {}), ancora: ANCORA_DA_TAREFA[t.id], destino: DESTINO_DA_TAREFA[t.id], alerta: e.podeReformar });
   }
   return p;
 }
@@ -61,30 +59,25 @@ const DESTINO_DA_TAREFA: Record<string, string> = {
   piscina: 'piscina', jardim: 'trilha-dir-1', fachada: 'porta',
 };
 
-/** Caminho mais curto (em número de trechos) entre dois pontos da rede de caminhos. Inclui os dois pontos. */
-export function caminho(de: string, para: string, arestas: [string, string][] = CAMINHOS): string[] {
-  if (de === para) return [de];
-  const viz = new Map<string, string[]>();
-  for (const [a, b] of arestas) {
-    viz.set(a, [...(viz.get(a) ?? []), b]);
-    viz.set(b, [...(viz.get(b) ?? []), a]);
-  }
-  const veio = new Map<string, string>([[de, de]]);
-  const fila = [de];
-  while (fila.length) {
-    const atual = fila.shift()!;
-    for (const n of viz.get(atual) ?? []) {
-      if (veio.has(n)) continue;
-      veio.set(n, atual);
-      if (n === para) {
-        const rota = [n];
-        while (rota[0] !== de) rota.unshift(veio.get(rota[0])!);
-        return rota;
-      }
-      fila.push(n);
+/**
+ * Os objetos mudam de lugar, então dois balões podem cair um em cima do outro: afasta para os lados
+ * os que ficarem a menos de `larg` x `alt` px.
+ */
+export function afastarIcones(ps: { x: number; y: number }[], larg = 170, alt = 170): { x: number; y: number }[] {
+  const out = ps.map((p) => ({ ...p }));
+  for (let volta = 0; volta < 20; volta++) {
+    let mexeu = false;
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+      const falta = larg - Math.abs(out[i].x - out[j].x);
+      if (falta <= 0.5 || Math.abs(out[i].y - out[j].y) >= alt) continue;
+      const lado = out[i].x <= out[j].x ? 1 : -1;
+      out[i].x -= (lado * falta) / 2;
+      out[j].x += (lado * falta) / 2;
+      mexeu = true;
     }
+    if (!mexeu) break;
   }
-  return [];
+  return out;
 }
 
 /** Ordem de desenho: quem tem a base mais embaixo na tela fica na frente. O chão fica sempre atrás. */

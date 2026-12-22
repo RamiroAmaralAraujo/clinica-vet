@@ -24,7 +24,7 @@ import { writeSave } from '../core/save';
 import { COLUNAS, ELOGIOS, FASES, FERRAMENTAS, LINHAS, MAIS_JOGADAS, NOVELO, PECAS, REFORCOS, moedasDaFase, type FerramentaId } from '../data/combina';
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { REFORCO_SEQUENCIA } from '../data/premios';
-import { FONT, button, closeButton, goTo, ribbon, hudPill, iconButton, outlinedText, panel } from '../ui/kit';
+import { FONT, button, closeButton, goTo, ribbon, hudPill, iconButton, outlinedText, panel, mostrarMoedas } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
 import { som, vibrar } from '../ui/som';
 
@@ -725,6 +725,7 @@ export class CombinaScene extends Phaser.Scene {
     hudPill(this, 520, topo, 170).setDepth(d);
     this.add.image(510, topo, 'hud-moeda').setDisplaySize(62, 62).setDepth(d);
     this.moedasTxt = outlinedText(this, 594, topo, String(this.g.state.coins), 28, TXT.texto, '#ffffff').setDepth(d);
+    mostrarMoedas(this.moedasTxt, this.g.state.coins, 88);
 
     // cartão do topo: paciente | jogadas | objetivos
     panel(this, 18, 96, W - 36, 222, COR.fundo, COR.lavandaBorda, 30).setDepth(d);
@@ -860,7 +861,7 @@ export class CombinaScene extends Phaser.Scene {
       if (n > 0) st.setFontSize(18);
       (c.getData('anel') as Phaser.GameObjects.Graphics).setVisible(this.modo?.id === f.id);
     }
-    this.moedasTxt?.setText(String(this.g.state.coins));
+    if (this.moedasTxt) mostrarMoedas(this.moedasTxt, this.g.state.coins, 88);
   }
 
   /** Paga a ferramenta: usa a de graça ou desconta moedas. Devolve false se não deu. */
