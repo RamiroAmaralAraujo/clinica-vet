@@ -18,6 +18,7 @@ import {
   type Pos,
   type ResultadoTroca,
 } from '../core/combina';
+import { forcaDoCombo } from '../core/camera';
 import { SEGUNDOS_EXTRAS } from '../data/combina';
 import type { Game } from '../core/Game';
 import { writeSave } from '../core/save';
@@ -34,7 +35,7 @@ import { COR, TXT } from '../ui/paleta';
 import { encaixada, mostrarGanho } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
 
-import { ALTURA, FOLGA, H, prepararCamera, toque, W } from '../ui/tela';
+import { ALTURA, FOLGA, H, prepararCamera, toque, tranco, W } from '../ui/tela';
 const CELL = 80;
 const GAP = 2;
 const STEP = CELL + GAP;
@@ -1673,10 +1674,7 @@ export class CombinaScene extends Phaser.Scene {
       this.faiscas.particleTint = 0xffe14d;
       this.faiscas.explode(16, cx, cy);
     }
-    if (passo.cascata >= 3) {
-      const cam = this.cameras.main;
-      this.tweens.add({ targets: cam, zoom: 1 + Math.min(0.05, 0.012 * passo.cascata), duration: 110, yoyo: true, ease: 'Quad.Out', onComplete: () => cam.setZoom(1) });
-    }
+    tranco(this, forcaDoCombo(passo.cascata));
   }
 
   /** Selo "x3" que aparece quando a cascata multiplica os pontos. */
