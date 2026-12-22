@@ -40,7 +40,7 @@ export class AcupunturaScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { pontos: [], fim: false, nota: 0 });
-    this.a = new Acupuntura(faseDaAcupuntura(this.fase), this.fase);
+    this.a = new Acupuntura(faseDaAcupuntura(this.grau), this.fase);
     this.veu(0x2a1650, 0.32);
     panel(this, 60, 96, W - 120, 96, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
     this.recado = outlinedText(this, W / 2, 126, '', 28, '#ffffff', TXT.roxoEscuro).setDepth(41);

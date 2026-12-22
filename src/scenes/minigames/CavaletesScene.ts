@@ -43,7 +43,7 @@ export class CavaletesScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { barras: [], aceso: { frente: 0, tras: 0 }, fim: false });
-    this.c = new Cavaletes(faseDosCavaletes(this.fase), this.fase);
+    this.c = new Cavaletes(faseDosCavaletes(this.grau), this.fase);
     this.input.addPointer(1); // dois dedos ao mesmo tempo
 
     panel(this, 60, 96, W - 120, 92, COR.fundo, COR.lavandaBorda, 28).setDepth(40);

@@ -53,7 +53,7 @@ export class TrilhaScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { vis: [], vagas: [], pega: -1, rota: [], anda: 0, fim: false });
-    const cfg = faseDaTrilha(this.fase);
+    const cfg = faseDaTrilha(this.grau);
     this.t = new Trilha(cfg, this.fase);
     this.L = Math.min(108, Math.floor(470 / cfg.linhas), Math.floor(540 / cfg.colunas));
     this.x0 = W / 2 - (cfg.colunas * this.L) / 2 + 26;

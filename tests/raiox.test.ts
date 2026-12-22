@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { opcoes, RaioX } from '../src/core/raiox';
 import { seeded } from '../src/core/rng';
-import { BARRIGA, CHAPA, ENGOLIDOS, faseDoRaioX, OPCOES_DO_RAIOX } from '../src/data/raiox';
+import { BARRIGA, CHAPA, ENGOLIDOS, faseDoRaioX } from '../src/data/raiox';
 
 /** Resolve direto: põe cada peça na casa dela e gira até ficar em pé. */
 function montar(r: RaioX) {
@@ -13,9 +13,9 @@ function montar(r: RaioX) {
 
 describe('Raio-X misterioso', () => {
   it('toda fase começa toda fora do lugar e se resolve no número ideal de movimentos', () => {
-    for (let n = 1; n <= 30; n++) {
+    for (let n = 1; n <= 40; n++) {
       const f = faseDoRaioX(n);
-      const r = new RaioX(f.colunas, f.linhas, f.gira, seeded(n));
+      const r = new RaioX(f, seeded(n));
       expect(r.casas.every((p, i) => p.certa !== i)).toBe(true);
       montar(r);
       expect(r.pronto).toBe(true);
@@ -25,20 +25,32 @@ describe('Raio-X misterioso', () => {
   });
 
   it('peça certa fica presa; mexer demais ou errar o palpite custa estrela', () => {
-    const r = new RaioX(3, 4, false, seeded(7));
+    const r = new RaioX({ ...faseDoRaioX(1), queimadas: 3 }, seeded(7));
     expect(r.girar(0)).toBe(false);
+    expect(r.casas.filter((p) => p.queimada).length).toBeGreaterThan(0);
     r.trocar(0, r.casas.findIndex((p) => p.certa === 0));
     expect(r.presa(0)).toBe(true);
     expect(r.trocar(0, 5)).toBe(false);
     montar(r);
+    expect(r.casas.some((p) => p.queimada)).toBe(false); // mexeu, apareceu
     r.palpitesErrados = 1;
     expect(r.estrelas()).toBe(2);
     r.movimentos = 99;
     expect(r.estrelas()).toBe(1);
   });
 
+  it('gastar o limite sem montar perde, e a segunda chance dá mais movimentos', () => {
+    const r = new RaioX(faseDoRaioX(1), seeded(2));
+    const [a, b] = r.casas.map((_, i) => i).filter((i) => r.casas[i].certa !== (i + 1) % 12);
+    while (!r.perdeu) if (!r.trocar(a, b)) break;
+    r.movimentos = r.limite.total;
+    expect(r.perdeu).toBe(true);
+    r.limite.ajudar();
+    expect(r.perdeu).toBe(false);
+  });
+
   it('as peças são quadradas e cabem na chapa, com a barriga dentro do quadro', () => {
-    for (let n = 1; n <= 30; n++) {
+    for (let n = 1; n <= 40; n++) {
       const { colunas, linhas } = faseDoRaioX(n);
       const lado = CHAPA.w / colunas;
       expect(lado * linhas).toBeLessThanOrEqual(CHAPA.h);
@@ -48,8 +60,8 @@ describe('Raio-X misterioso', () => {
   });
 
   it('o palpite sempre tem o objeto certo, sem repetir', () => {
-    const o = opcoes('chave', Object.keys(ENGOLIDOS), OPCOES_DO_RAIOX, seeded(3));
+    const o = opcoes('chave', Object.keys(ENGOLIDOS), 5, seeded(3));
     expect(o).toContain('chave');
-    expect(new Set(o).size).toBe(OPCOES_DO_RAIOX);
+    expect(new Set(o).size).toBe(5);
   });
 });

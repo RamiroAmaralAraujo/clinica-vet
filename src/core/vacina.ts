@@ -1,7 +1,7 @@
 // Regras da Vacina na hora certa (sem Phaser): o ponteiro vai e volta, e o paciente nervoso o deixa rápido e a área verde, pequena.
 import { MIMOS, VACINA } from '../data/vacina';
 
-export type Aplicacao = 'perfeito' | 'bom' | 'susto';
+export type Aplicacao = 'perfeito' | 'bom' | 'susto' | 'dor';
 
 export class Vacina {
   calma = 1;
@@ -11,9 +11,13 @@ export class Vacina {
   atendidos = 0;
   sustos = 0;
   perfeitos = 0;
+  /** Perfeitas seguidas. */
+  serie = 0;
+  /** Lado do verde em que fica a zona vermelha. */
+  lado = 1;
   private troca = 0;
 
-  constructor(readonly cfg: { pacientes: number; velocidade: number; area: number; inquieto: number }, private rng: () => number = Math.random) {
+  constructor(readonly cfg: { pacientes: number; velocidade: number; area: number; inquieto: number; perigo: number }, private rng: () => number = Math.random) {
     this.proximo();
   }
 
@@ -39,6 +43,7 @@ export class Vacina {
   private proximo() {
     this.calma = 1;
     this.alvo = (this.rng() * 2 - 1) * 0.6;
+    this.lado = this.rng() < 0.5 ? -1 : 1;
     this.novoDesejo();
   }
 
@@ -67,15 +72,28 @@ export class Vacina {
   aplicar(): Aplicacao {
     const longe = Math.abs(this.ponteiro - this.alvo);
     if (longe > this.area) {
-      this.sustos++;
+      const dor = longe <= this.area + this.cfg.perigo && Math.sign(this.ponteiro - this.alvo) === this.lado;
+      this.sustos += dor ? 2 : 1;
+      this.serie = 0;
       this.calma = Math.max(0, this.calma - 0.3);
-      return 'susto';
+      return dor ? 'dor' : 'susto';
     }
     const perfeito = longe <= this.area * VACINA.perfeito;
     if (perfeito) this.perfeitos++;
+    this.serie = perfeito ? this.serie + 1 : 0;
+    if (this.serie >= VACINA.devolve && this.sustos > 0) {
+      this.sustos--;
+      this.serie = 0;
+    }
     this.atendidos++;
     if (!this.venceu) this.proximo();
     return perfeito ? 'perfeito' : 'bom';
+  }
+
+  /** Segunda chance: sobra um coração. */
+  voltar() {
+    this.sustos = VACINA.sustos - 1;
+    this.calma = 1;
   }
 
   /** Três sem nenhum susto, duas com um, uma por atender a fila. */

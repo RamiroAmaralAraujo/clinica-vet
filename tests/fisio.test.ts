@@ -31,6 +31,27 @@ describe('Fisioterapia na bola', () => {
     expect(e.passar(1, 0)).toEqual([]);
   });
 
+  it('quem termina sem metade dos petiscos perde, e a segunda chance dá tempo de pegar o resto', () => {
+    const e = new Equilibrio({ ...faseDaFisio(4), empurrao: 0 }, seeded(2));
+    while (!e.acabou) e.passar(1 / 60, -(e.angulo * 3.2 + e.giro * 0.9));
+    expect([e.quedas, e.pegos, e.estrelas()]).toEqual([0, 0, 0]);
+    e.voltar();
+    expect(e.acabou).toBe(false);
+    for (let k = 0; k < 6000 && !e.acabou; k++) e.passar(1 / 60, -((e.angulo - (e.petisco?.angulo ?? 0)) * 3.2 + e.giro * 0.9));
+    expect(e.pegos).toBeGreaterThan(1);
+  });
+
+  it('a bola murcha com ele no meio, e escorrega mais cedo até encher', () => {
+    const e = new Equilibrio(faseDaFisio(8), seeded(3));
+    const eventos: string[] = [];
+    while (!e.acabou && !e.murcha) eventos.push(...e.passar(1 / 60, -(e.angulo * 3.2 + e.giro * 0.9)));
+    expect(e.limite).toBe(FISIO.caiMurcha);
+    expect(Math.abs(e.angulo)).toBeLessThan(e.limite);
+    while (!e.acabou && e.murcha) eventos.push(...e.passar(1 / 60, -(e.angulo * 3.2 + e.giro * 0.9)));
+    expect(eventos.filter((x) => x === 'murchou' || x === 'encheu')).toEqual(['murchou', 'encheu']);
+    expect(e.limite).toBe(FISIO.cai);
+  });
+
   it('avisa antes de cada esbarrão', () => {
     const e = new Equilibrio(faseDaFisio(1), seeded(4));
     const ordem: string[] = [];

@@ -34,12 +34,12 @@ export class AcheScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { desenhos: new Map(), lista: new Map(), visto: -1, andou: false, tique: 99 });
-    this.a = new Ache(faseDoAche(this.fase), this.fase);
+    this.a = new Ache(faseDoAche(this.grau), this.fase);
     const ceu = this.add.graphics();
     ceu.fillGradientStyle(0x63c3f5, 0x63c3f5, 0xe2f6ff, 0xe2f6ff, 1).fillRect(0, -FOLGA, W, FOLGA + 470);
     this.mundo = this.add.container(0, 0);
     this.cenario();
-    const tudo: NaCena[] = [...this.a.coisas, ...this.a.bichos];
+    const tudo: NaCena[] = [...this.a.coisas, ...this.a.bichos, ...this.a.intrusos];
     tudo.sort((p, q) => p.ordem - q.ordem);
     let fileira = -1;
     for (const c of tudo) {
@@ -50,6 +50,7 @@ export class AcheScene extends CenaMinigame {
         im.setDisplaySize(c.alto, c.alto);
         this.desenhos.set(c as Escondido, im);
       } else im.setDisplaySize(c.larg, c.alto);
+      im.setData('ordem', c.ordem);
       this.mundo.add(im);
     }
     this.mundo.x = (W - CENA.largura) / 2;
@@ -57,6 +58,7 @@ export class AcheScene extends CenaMinigame {
     const base = this.add.graphics().setDepth(20);
     base.fillStyle(COR.fundo, 1).fillRect(0, PE, W, 600).fillStyle(COR.lavandaBorda, 1).fillRect(0, PE, W, 6);
     const n = this.a.bichos.length;
+    if (this.a.cfg.fujoes) floatText(this, W / 2, PE - 30, 'Tem fujão que troca de esconderijo!', '#ffffff', 60);
     const passo = Math.min(104, 672 / n);
     this.a.bichos.forEach((b, k) => this.lista.set(b, this.add.image(W / 2 + (k - (n - 1) / 2) * passo, PE + 70, `pet-${b.bicho}`).setDisplaySize(passo * 0.95, passo * 0.95).setDepth(21)));
     panel(this, 60, 96, W - 120, 76, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
@@ -116,7 +118,8 @@ export class AcheScene extends CenaMinigame {
     else {
       som('erro');
       vibrar(20);
-      floatText(this, p.x, p.y - 20, `-${ACHE.erro} s`, '#ffd0d8', 95);
+      const i = this.a.tocouIntruso;
+      floatText(this, p.x, p.y - 20, i ? `Não está na lista! -${ACHE.intruso} s` : `-${ACHE.erro} s`, '#ffd0d8', 95);
       this.relogio();
     }
   }
@@ -166,11 +169,32 @@ export class AcheScene extends CenaMinigame {
     } });
   }
 
+  /** O fujão some de um esconderijo e aparece no outro. */
+  private fugiu(b: Escondido) {
+    const im = this.desenhos.get(b)!;
+    const [sx, sy] = [im.scaleX, im.scaleY];
+    this.tweens.add({ targets: im, scaleX: 0, scaleY: 0, y: im.y - 40, duration: 200, onComplete: () => {
+      if (b.achado) return;
+      const k = b.alto / b.outro!.alto;
+      im.setPosition(b.x, b.y).setFlipX(b.espelho).setData('ordem', b.ordem);
+      // entra na fila de desenho logo antes do que fica na frente dele
+      this.mundo.remove(im);
+      const depois = this.mundo.list.findIndex((o) => (o.getData('ordem') ?? -1) > b.ordem);
+      this.mundo.addAt(im, depois < 0 ? this.mundo.list.length : depois);
+      this.tweens.add({ targets: im, scaleX: sx * k, scaleY: sy * k, duration: 220, ease: 'Back.Out' });
+    } });
+    som('gerar');
+    const x = im.x + this.mundo.x;
+    if (x > 0 && x < W) floatText(this, x, im.y - b.alto, 'Fugiu!', '#ffffff', 60);
+  }
+
   protected passo(s: number) {
     this.a.passar(s);
+    for (const b of this.a.fugir(s)) this.fugiu(b);
+    this.aperto(this.a.resta / this.a.cfg.segundos);
     this.relogio();
     if (this.a.resta > 0) return;
     const n = this.a.faltam;
-    this.terminar({ estrelas: 0, texto: `${n === 1 ? 'Faltou 1 bichinho' : `Faltaram ${n} bichinhos`}. Arraste a cena para os lados e procure atrás das coisas!` });
+    this.terminar({ estrelas: 0, texto: `${n === 1 ? 'Faltou 1 bichinho' : `Faltaram ${n} bichinhos`}. Arraste a cena para os lados e procure atrás das coisas!`, socorro: { da: '+15 segundos', usar: () => { this.a.resta = 15; } } });
   }
 }

@@ -3,7 +3,7 @@ import * as Phaser from 'phaser';
 import { Sala, type Pedido } from '../../core/sala';
 import { faseDaSala } from '../../data/sala';
 import { heartsFx } from '../../ui/fx';
-import { panel, plainText } from '../../ui/kit';
+import { outlinedText, panel, plainText } from '../../ui/kit';
 import { COR, TXT } from '../../ui/paleta';
 import { encaixada } from '../../ui/premio';
 import { caixa, visto } from '../../ui/quadros';
@@ -22,6 +22,7 @@ export class SalaScene extends CenaMinigame {
   private marca!: Phaser.GameObjects.Graphics;
   private cel = { w: 0, h: 0, y: 0 };
   private fim = false;
+  private conta!: Phaser.GameObjects.Text;
 
   constructor() {
     super('sala');
@@ -33,11 +34,13 @@ export class SalaScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { pets: [], cartoes: [], estados: [], pega: -1, fim: false });
-    this.s = new Sala(faseDaSala(this.fase), this.fase);
+    this.s = new Sala(faseDaSala(this.grau), this.fase);
     const { linhas, colunas } = this.s.cfg;
     const filas = Math.ceil(this.s.pedidos.length / 3);
     panel(this, 24, 96, W - 48, 48 + filas * 98, COR.fundo, COR.lavandaBorda, 28).setDepth(5);
-    plainText(this, W / 2, 120, 'Pedidos da sala', 24, TXT.roxoEscuro).setDepth(6);
+    plainText(this, 150, 120, 'Pedidos da sala', 24, TXT.roxoEscuro).setDepth(6);
+    this.conta = outlinedText(this, 510, 120, '', 24, '#ffffff', TXT.roxoEscuro).setDepth(6);
+    this.contarLimite(this.conta, this.s.limite, 0);
     const topo = 96 + 48 + filas * 98 + 26;
     const h = Math.min(250, (1050 - topo) / linhas);
     this.cel = { w: colunas === 2 ? 250 : 216, h, y: topo + ((1050 - topo) - h * linhas) / 2 };
@@ -114,9 +117,17 @@ export class SalaScene extends CenaMinigame {
     if (p.tipo === 'sol') {
       this.desenharSol(g, 48, 0, 17);
       c.add([pet(p.a, -48), g]);
+    } else if (p.tipo === 'canto') {
+      // sala vista de cima, com as quatro pontas marcadas
+      g.lineStyle(4, COR.roxo, 1).strokeRoundedRect(18, -27, 64, 54, 8).fillStyle(0xffb020, 1);
+      for (const [x, y] of [[28, -17], [72, -17], [28, 17], [72, 17]]) g.fillCircle(x, y, 8);
+      c.add([pet(p.a, -48), g]);
     } else {
       c.add([pet(p.a, -60), pet(p.b, 60)]);
-      if (p.tipo === 'perto') c.add(encaixada(this, 0, 0, 'combina-coracao', 38));
+      if (p.tipo === 'fileira') {
+        g.fillStyle(COR.ciano, 1).fillRoundedRect(-20, -4, 40, 8, 4).fillTriangle(-28, 0, -14, -12, -14, 12).fillTriangle(28, 0, 14, -12, 14, 12);
+        c.add(g);
+      } else if (p.tipo === 'perto') c.add(encaixada(this, 0, 0, 'combina-coracao', 38));
       else {
         g.fillStyle(0xff5a6e, 1).fillCircle(0, 0, 19).fillStyle(0xffffff, 1).fillRoundedRect(-11, -4, 22, 8, 3);
         c.add(g);
@@ -134,7 +145,7 @@ export class SalaScene extends CenaMinigame {
       if (!primeira && e !== 'espera') this.tweens.add({ targets: this.cartoes[k], scale: 1.1, duration: 110, yoyo: true });
       if (e === 'errado') {
         som('erro');
-        for (const i of p.tipo === 'sol' ? [p.a] : [p.a, p.b]) this.tweens.add({ targets: this.pets[i], angle: 7, duration: 60, yoyo: true, repeat: 3, onComplete: () => this.pets[i].setAngle(0) });
+        for (const i of 'b' in p ? [p.a, p.b] : [p.a]) this.tweens.add({ targets: this.pets[i], angle: 7, duration: 60, yoyo: true, repeat: 3, onComplete: () => this.pets[i].setAngle(0) });
       } else if (e === 'certo') som('moeda');
     });
   }
@@ -151,7 +162,7 @@ export class SalaScene extends CenaMinigame {
   }
 
   private arrastar(p: { x: number; y: number }, momento: 'desce' | 'move' | 'sobe') {
-    if (this.fim) return;
+    if (this.fim || !this.jogando) return;
     if (momento === 'desce') {
       let perto = 85;
       this.pega = -1;
@@ -187,7 +198,12 @@ export class SalaScene extends CenaMinigame {
     if (!mudou) return;
     if (alvo >= 0) som('juntar', 1);
     this.conferir();
+    this.contarLimite(this.conta, this.s.limite, this.s.movimentos);
     if (this.s.pronta) this.acabar();
+    else if (this.s.perdeu) {
+      const n = this.s.pedidos.filter((q) => this.s.estado(q) !== 'certo').length;
+      this.semMovimentos(this.s.limite, `${n > 1 ? `Faltaram ${n} pedidos` : 'Faltou 1 pedido'}. Leia todos antes de sentar o primeiro!`, () => this.contarLimite(this.conta, this.s.limite, this.s.movimentos));
+    }
   }
 
   private acabar() {

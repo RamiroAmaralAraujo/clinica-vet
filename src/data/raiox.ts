@@ -1,3 +1,4 @@
+import { folga } from './desafio';
 // Conteúdo do Raio-X misterioso: chapas, objetos engolidos e o quebra-cabeça de cada fase.
 
 /** Meio da barriga em cada chapa de 600x800 (medidas impressas por arte/scripts/radiografias.py). */
@@ -16,13 +17,20 @@ export const ENGOLIDOS: Record<string, string> = {
   sino: 'o sininho da porta', botao: 'um botão de casaco', carrinho: 'um carrinho de brinquedo',
 };
 
-/** Colunas e linhas (peças sempre quadradas) e se elas também vêm giradas. */
-export function faseDoRaioX(n: number): { colunas: number; linhas: number; gira: boolean } {
-  if (n <= 3) return { colunas: 3, linhas: 4, gira: false };
-  if (n <= 6) return { colunas: 4, linhas: 5, gira: false };
-  if (n <= 9) return { colunas: 3, linhas: 4, gira: true };
-  if (n <= 15 || n % 2) return { colunas: 4, linhas: 5, gira: true };
-  return { colunas: 5, linhas: 6, gira: n > 20 };
+export interface CfgRaioX {
+  colunas: number;
+  linhas: number; // peças sempre quadradas
+  gira: boolean;
+  queimadas: number; // só mostram a imagem depois de mexidas
+  opcoes: number; // objetos para escolher no fim
+  folga: number;
 }
 
-export const OPCOES_DO_RAIOX = 3; // objetos para escolher no fim
+export function faseDoRaioX(n: number): CfgRaioX {
+  const comum = { queimadas: n < 3 ? 0 : Math.min(8, Math.floor(n / 2)), opcoes: n < 3 ? 3 : 5, folga: folga(n) };
+  if (n <= 2) return { colunas: 3, linhas: 4, gira: false, ...comum };
+  if (n <= 5) return { colunas: 4, linhas: 5, gira: false, ...comum };
+  if (n <= 9) return { colunas: 3, linhas: 4, gira: true, ...comum };
+  if (n <= 15 || n % 2) return { colunas: 4, linhas: 5, gira: true, ...comum };
+  return { colunas: 5, linhas: 6, gira: n > 24, ...comum };
+}

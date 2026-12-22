@@ -16,7 +16,8 @@ import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../
 import { CESTA, CHANCE_MOEDA, ELOGIO, PREMIO_DO_CAPITULO, RELAMPAGO, TURBO, VALOR_MOEDA, type Premio } from '../data/premios';
 import { Construcao, construcaoNova, type MomentoDaHistoria } from './construcao';
 import { diaDe } from './dia';
-import { Minigames } from './minigames';
+import { desafioNovo, Minigames } from './minigames';
+import { LANCHE_SOBE } from '../data/desafio';
 import { Diversao, diversaoNova } from './Diversao';
 import { Cartas } from './Cartas';
 import { Festas } from './Festas';
@@ -24,7 +25,7 @@ import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -121,6 +122,7 @@ export class Game {
       seenChapters: [],
       combina: { nivel: 1, estrelas: [] },
       minigames: {},
+      desafio: desafioNovo(),
       patinhas: 0,
       reforma: [],
       pendingCells: [],
@@ -1126,11 +1128,37 @@ export class Game {
 
   // ---------- Energia por moedas ----------
 
+  /** Preço do próximo lanche: sobe a cada compra e volta ao começo no dia seguinte. */
+  precoDaEnergia(now = Date.now()): number {
+    const { compras, diaDaCompra } = this.state.desafio;
+    return BALANCE.energyPackPrice + (diaDaCompra === diaDe(now) ? compras : 0) * LANCHE_SOBE;
+  }
+
+  /** Segundos até a energia chegar a `quanto` (0 se já tem; Infinity se passa do que volta sozinho). */
+  segundosParaEnergia(quanto: number, now = Date.now()): number {
+    const falta = quanto - this.state.energy;
+    if (falta <= 0) return 0;
+    if (quanto > this.energiaMax()) return Infinity;
+    return this.secondsToNextEnergy(now) + (falta - 1) * this.segundosPorEnergia();
+  }
+
+  /** Gasta energia numa partida. Sem o bastante, não gasta nada. */
+  gastarEnergia(quanto: number, now = Date.now()): boolean {
+    this.tickEnergy(now);
+    if (this.state.energy < quanto) return false;
+    this.state.energy -= quanto;
+    return true;
+  }
+
   /** Lanche da Fabrine: troca moedas por energia (pode passar do máximo). */
   buyEnergy(now = Date.now()): boolean {
-    if (this.state.coins < BALANCE.energyPackPrice) return false;
+    const preco = this.precoDaEnergia(now);
+    if (this.state.coins < preco) return false;
     this.tickEnergy(now);
-    this.state.coins -= BALANCE.energyPackPrice;
+    this.state.coins -= preco;
+    const d = this.state.desafio;
+    d.compras = d.diaDaCompra === diaDe(now) ? d.compras + 1 : 1;
+    d.diaDaCompra = diaDe(now);
     this.state.energy += BALANCE.energyPack;
     return true;
   }

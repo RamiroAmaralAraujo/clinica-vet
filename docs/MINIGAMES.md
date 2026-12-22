@@ -4,16 +4,16 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 
 | Minigame | Como se joga | Estrelas | Abre |
 | --- | --- | --- | --- |
-| Banho e tosa | Esfregar, enxaguar, secar e pôr o laço que o bichinho pediu. A partir da fase 2 há pulgas para pegar; a partir da 4, ele se sacode. | banho pronto, laço certo, rapidez | capítulo 2 |
-| Corrida do mascote | Tocar pula, tocar de novo no ar pula mais alto. Ossinhos valem pontos; três tropeços terminam. Jogo de recorde. | metas de pontos em `CORRIDA.metas` | capítulo 2 |
-| Vacina na hora certa | Tocar na seringa quando o ponteiro passa no verde. O mimo do balão acalma; nervoso, o ponteiro corre e o verde encolhe. | três menos o número de sustos | capítulo 2 |
-| Fisioterapia na bola | Arrastar (ou inclinar o celular) equilibra o mascote; o vento avisa antes de empurrar, e os petiscos pedem que ele se incline. | terminar, não cair, pegar 60% dos petiscos | capítulo 2 |
-| Raio-X misterioso | Arrastar troca as peças da radiografia (da fase 7 em diante, tocar também gira); no fim, dizer o que o bichinho engoliu. | poucos movimentos; palpite errado custa uma | capítulo 3 |
-| Ambulância no trânsito | Deslizar os carros, cada um na própria rua, até a ambulância sair. Fases criadas e conferidas por `arte/scripts/fases_ambulancia.mjs`. | movimentos perto do menor possível | capítulo 3 |
-| Sala de espera | Arrastar cada paciente para uma poltrona atendendo aos pedidos (vizinhos, separados, na janela). Fases sorteadas por semente, sempre com solução. | poucas mudanças de lugar | capítulo 3 |
-| Ache o bichinho | Arrastar a cena e tocar nos pacientes escondidos antes do tempo acabar. Toque errado e dica tiram segundos. Cenas montadas por semente. | tempo que sobra | capítulo 4 |
-| Hora da ração | Segurar despeja, soltar para (e ainda cai um restinho). Parar na faixa verde de cada paciente. | pontos: na medida 3, bom 2, completou 1 | capítulo 4 |
-| Coral dos bichos | Ouvir a música e tocar nos bichos na mesma ordem; a cada rodada entra uma nota, e nas rodadas 6 e 10, um cantor. Sem música de fundo. Jogo de recorde. | rodadas completas em `CORAL.metas` | capítulo 4 |
+| Banho e tosa | Esfregar, enxaguar, secar e pôr o laço que o bichinho pediu, que só aparece por um instante no começo. A água tem relógio. A partir da fase 2 há pulgas, que sujam de novo o que já estava limpo; a partir da 4, ele se sacode. | banho pronto, laço certo, rapidez; a água acabou, perdeu | capítulo 2 |
+| Corrida do mascote | Tocar pula, tocar de novo no ar pula mais alto. Ossinhos em sequência valem o dobro e o triplo; do passarinho não se pula. Dois tropeços terminam. Jogo de recorde. | metas de pontos em `CORRIDA.metas` | capítulo 2 |
+| Vacina na hora certa | Tocar na seringa quando o ponteiro passa no verde. O mimo do balão acalma; nervoso, o ponteiro corre e o verde encolhe. O vermelho-escuro, colado no verde, vale dois sustos; três aplicações perfeitas devolvem um coração. | três menos o número de sustos | capítulo 2 |
+| Fisioterapia na bola | Arrastar (ou inclinar o celular) equilibra o mascote; o vento avisa antes de empurrar, a bola às vezes murcha, e os petiscos pedem que ele se incline. | terminar com ao menos metade dos petiscos, não cair, pegar 75% deles | capítulo 2 |
+| Raio-X misterioso | Arrastar troca as peças da radiografia (da fase 7 em diante, tocar também gira); peça queimada só aparece depois de mexida. No fim, dizer o que o bichinho engoliu. | limite de movimentos; palpite errado custa uma | capítulo 3 |
+| Ambulância no trânsito | Deslizar os carros, cada um na própria rua, até a ambulância sair. Três "Desfazer" por partida. Fases criadas e conferidas por `arte/scripts/fases_ambulancia.mjs`. | limite de movimentos, contado do menor possível | capítulo 3 |
+| Sala de espera | Arrastar cada paciente para uma poltrona atendendo aos pedidos (vizinhos, separados, na janela, num canto, na mesma fileira). Fases sorteadas por semente, sempre com solução. | limite de movimentos | capítulo 3 |
+| Ache o bichinho | Arrastar a cena e tocar nos pacientes da lista antes do tempo acabar. Toque errado e dica tiram segundos; há intrusos parecidos e fujões que trocam de esconderijo. Cenas montadas por semente. | tempo que sobra | capítulo 4 |
+| Hora da ração | Segurar despeja, soltar para (e ainda cai um restinho). Parar na faixa verde de cada paciente. A faixa pode balançar, o pote pode ter furo e a marca pode sumir. Três potes errados terminam. | pontos: na medida 3, bom 2, completou 1 | capítulo 4 |
+| Coral dos bichos | Ouvir a música e tocar nos bichos na mesma ordem, com tempo limite; em algumas rodadas, de trás para a frente. A cada rodada entra uma nota, e nas rodadas 6 e 10, um cantor. Sem música de fundo. Jogo de recorde. | rodadas completas em `CORAL.metas` | capítulo 4 |
 | Esteira aquática | Segurar acelera, soltar desacelera: ficar na faixa do programa e pegar os patinhos. A partir da fase 3, encher ou escoar a água quando ela pede. | parte da sessão no ritmo: `ESTEIRA.metas` | capítulo 2 |
 | Trilha de voltagem | Montar o fio do aparelho até o paciente com peças que somam ou tiram volts, até o valor exato. Tocar gira. Fases por semente, sempre com solução. | movimentos perto do necessário; a dica custa 3 | capítulo 2 |
 | Pontos de acupuntura | Passar o dedo por todos os caminhos num traço só; linha dupla passa duas vezes e seta é mão única. Fases por semente, sempre com solução. | poucos passos desfeitos: `GASTOS` | capítulo 3 |
@@ -26,6 +26,16 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | Cadeirinha sob medida | Soltar os parafusos à vista e encher as caixas da mesma cor; sem caixa, vão para os furos. Chapa solta cai e descobre outras. A cadeirinha do mascote ganha peças. | menos furos ocupados ao mesmo tempo: `CADEIRINHA.metas` | capítulo 5 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
+
+## Energia e desafio
+
+Números em `src/data/desafio.ts`, contas em `src/core/minigames.ts`, telas em `src/scenes/minigames/base.ts` e `src/ui/energia.ts`.
+
+- **Energia**: é a mesma da clínica. Cada partida custa 10; a primeira de cada jogo é grátis, e três estrelas devolvem 5. Acabou: esperar recarregar ou comprar um lanche com moedas (cada compra no mesmo dia sai mais cara). O Combina Pet segue a mesma regra, com a fase do dia grátis.
+- **Dificuldade**: `dureza(fase)` é o número passado para a tabela de cada jogo. Sobe mais depressa que a fase, salta na fase difícil (a cada cinco, moedas em dobro) e alivia na seguinte. A semente continua sendo o número da fase.
+- **Limites**: jogos de quebra-cabeça usam `Limite` (`src/core/limite.ts`), contado da melhor solução conhecida, para toda fase continuar possível.
+- **Recompensas**: sequência de vitórias em qualquer minigame (3, 5 e 7) paga moedas a mais; baú a cada 15 estrelas somadas; uma segunda chance por partida, com moedas.
+- Nada disso usa dinheiro de verdade.
 
 ## Fazer um minigame novo
 

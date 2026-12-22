@@ -2,7 +2,7 @@
 import * as Phaser from 'phaser';
 import { opcoes, RaioX } from '../../core/raiox';
 import { PACIENTES_DA_VACINA } from '../../data/vacina';
-import { BARRIGA, CHAPA, ENGOLIDOS, faseDoRaioX, OPCOES_DO_RAIOX } from '../../data/raiox';
+import { BARRIGA, CHAPA, ENGOLIDOS, faseDoRaioX } from '../../data/raiox';
 import { confettiFx, floatText } from '../../ui/fx';
 import { outlinedText, panel } from '../../ui/kit';
 import { COR, TXT } from '../../ui/paleta';
@@ -47,8 +47,8 @@ export class RaioXScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { pecasG: [], pega: -1, sobre: -1, andou: false, escolhendo: false, ...this.sorte() });
-    const f = faseDoRaioX(this.fase);
-    this.r = new RaioX(f.colunas, f.linhas, f.gira);
+    const f = faseDoRaioX(this.grau);
+    this.r = new RaioX(f);
     this.lado = CHAPA.w / f.colunas;
     this.corte = (CHAPA.h - this.lado * f.linhas) / 2;
     this.revelar();
@@ -101,12 +101,18 @@ export class RaioXScene extends CenaMinigame {
     const borda = this.add.graphics();
     borda.lineStyle(5, 0xffffff, 0.95).strokeRoundedRect(-l / 2 + 2.5, -l / 2 + 2.5, l - 5, l - 5, 10);
     c.add([this.add.image(0, 0, TEX, `p${certa}`), borda]);
+    if (this.r.casas[casa].queimada) {
+      // chapa queimada: só aparece depois de mexida
+      const q = this.add.graphics();
+      q.fillStyle(0x15182c, 1).fillRect(-l / 2, -l / 2, l, l).fillStyle(0x3b4162, 1).fillEllipse(-l * 0.1, -l * 0.05, l * 0.62, l * 0.5).fillStyle(0x565e88, 1).fillEllipse(-l * 0.16, -l * 0.1, l * 0.34, l * 0.26);
+      c.add([q, outlinedText(this, 0, 0, '?', Math.round(l * 0.4), '#ffffff', '#15182c')]).setData('queimada', true);
+    }
     return c;
   }
 
   private contar() {
     const certas = this.r.casas.filter((_, i) => this.r.presa(i)).length;
-    this.conta.setText(`${certas} de ${this.r.casas.length} peças   ${this.r.movimentos} ${this.r.movimentos === 1 ? 'movimento' : 'movimentos'}`);
+    this.contarLimite(this.conta, this.r.limite, this.r.movimentos, `   ${certas} de ${this.r.casas.length} peças`);
   }
 
   protected comecar() {
@@ -120,7 +126,7 @@ export class RaioXScene extends CenaMinigame {
   }
 
   private arrastar(p: { x: number; y: number }, momento: 'desce' | 'move' | 'sobe') {
-    if (this.escolhendo) return;
+    if (this.escolhendo || !this.jogando) return;
     const casa = this.casaEm(p);
     if (momento === 'desce') {
       if (casa < 0 || this.r.presa(casa)) return;
@@ -186,6 +192,13 @@ export class RaioXScene extends CenaMinigame {
   private conferir(casas: number[]) {
     this.contar();
     for (const c of casas) {
+      const q = this.pecasG[c];
+      if (!q.getData('queimada')) continue;
+      q.setData('queimada', false);
+      const tampa = q.list.slice(2);
+      this.tweens.add({ targets: tampa, alpha: 0, duration: 260, onComplete: () => tampa.forEach((o) => o.destroy()) });
+    }
+    for (const c of casas) {
       if (!this.r.presa(c)) continue;
       const g = this.pecasG[c];
       const borda = g.list[1] as Phaser.GameObjects.Graphics | undefined;
@@ -197,6 +210,10 @@ export class RaioXScene extends CenaMinigame {
       g.setDepth(9).remove(borda, true);
     }
     if (this.r.pronto && !this.escolhendo) this.perguntar();
+    else if (this.r.perdeu) {
+      const falta = this.r.casas.filter((_, i) => !this.r.presa(i)).length;
+      this.semMovimentos(this.r.limite, `Acabaram os movimentos com ${falta} peças fora do lugar. Leve cada peça direto para a casa dela!`, () => this.contar());
+    }
   }
 
   private perguntar() {
@@ -204,11 +221,13 @@ export class RaioXScene extends CenaMinigame {
     som('entregar');
     this.anuncio('Chapa montada!', 420, '#ffffff', 700);
     confettiFx(this, W / 2, 420, 24, 50);
-    const lista = opcoes(this.objeto, Object.keys(ENGOLIDOS), OPCOES_DO_RAIOX);
+    const lista = opcoes(this.objeto, Object.keys(ENGOLIDOS), faseDoRaioX(this.grau).opcoes);
+    const passo = lista.length > 3 ? 134 : 206;
+    const lado = lista.length > 3 ? 124 : 188;
     lista.forEach((o, k) => {
-      const c = this.add.container(W / 2 + (k - 1) * 206, 1360).setDepth(30);
-      c.add([caixa(this, 0, 0, 188, 168, 0xfff8ec, COR.ciano, 30), encaixada(this, 0, 0, `mg-engoliu-${o}`, 130)]);
-      c.setSize(188, 168).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.palpite(o, c));
+      const c = this.add.container(W / 2 + (k - (lista.length - 1) / 2) * passo, 1360).setDepth(30);
+      c.add([caixa(this, 0, 0, lado, 168, 0xfff8ec, COR.ciano, 30), encaixada(this, 0, 0, `mg-engoliu-${o}`, lado * 0.72)]);
+      c.setSize(lado, 168).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.palpite(o, c));
       this.tweens.add({ targets: c, y: 1154, delay: 500 + k * 90, duration: 320, ease: 'Back.Out' });
     });
   }

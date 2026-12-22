@@ -41,9 +41,16 @@ export const ACHE = {
   mostra: [0.3, 0.58], // parte dele que precisa aparecer
   erro: 3, // segundos perdidos por toque errado
   dica: 8, // segundos que a dica custa
+  intruso: 6, // segundos perdidos por tocar num bichinho que não está na lista
+  muda: 7, // de quantos em quantos segundos o fujão troca de esconderijo
 };
 
 export function faseDoAche(n: number) {
   const bichos = Math.min(9, 4 + Math.floor(n / 2));
-  return { bichos, segundos: Math.round(bichos * Math.max(6.5, 13 - n * 0.4) + 10) };
+  return {
+    bichos,
+    segundos: Math.round(bichos * Math.max(4.6, 9 - n * 0.25) + 7),
+    fujoes: n < 3 ? 0 : n < 12 ? 1 : 2,
+    intrusos: n < 4 ? 0 : Math.min(4, 1 + Math.floor(n / 6)),
+  };
 }

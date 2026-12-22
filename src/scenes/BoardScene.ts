@@ -1527,8 +1527,9 @@ export class BoardScene extends Phaser.Scene {
     card.add([glow, ic]);
     card.add(outlinedText(this, 0, 6, `+${BALANCE.energyPack} de energia`, 40, '#ffffff', TXT.roxoEscuro));
     card.add(plainText(this, 0, 76, secs > 0 ? `A Fabrine recupera 1 de energia a cada ${this.g.segundosPorEnergia()} segundos, até ${this.g.energiaMax()}.\nA próxima chega em ${relogio(secs)}.` : 'A energia está cheia, mas um lanche extra nunca é demais.', 23, TXT.suave, 520));
-    const pode = this.g.state.coins >= BALANCE.energyPackPrice;
-    const btn = button(this, 0, 210, 360, 92, `Lanche   ${BALANCE.energyPackPrice}`, pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3, () => {
+    const preco = this.g.precoDaEnergia();
+    const pode = this.g.state.coins >= preco;
+    const btn = button(this, 0, 210, 360, 92, `Lanche   ${preco}`, pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3, () => {
       if (!this.g.buyEnergy()) {
         this.toast('Moedas insuficientes');
         return;

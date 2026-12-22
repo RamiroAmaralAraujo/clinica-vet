@@ -20,8 +20,11 @@ export const CANTORES: Cantor[] = [
 export const CORAL = {
   vidas: 2, // no primeiro erro a música toca de novo; no segundo, acaba
   comeca: 2, // notas da primeira rodada
-  metas: [3, 6, 10], // rodadas completas para cada estrela
+  metas: [4, 7, 11], // rodadas completas para cada estrela
+  contrario: { desde: 5, cada: 3 }, // rodadas em que se repete de trás para a frente
 };
 
 /** Segundos entre uma nota e outra na rodada `r`. */
 export const ritmo = (r: number) => Math.max(0.34, 0.68 - r * 0.025);
+/** Segundos para tocar a próxima nota, na rodada `r`: demorou, errou. */
+export const paciencia = (r: number) => Math.max(1.8, 4.2 - r * 0.2);

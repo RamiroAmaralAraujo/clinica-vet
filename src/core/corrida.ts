@@ -10,7 +10,7 @@ export interface NaPista {
   alto: number;
 }
 
-export type Acontecimento = { tipo: 'osso' | 'coracao' | 'tropeco' | 'fim'; id: number };
+export type Acontecimento = { tipo: 'osso' | 'coracao' | 'tropeco' | 'escapou' | 'fim'; id: number };
 
 export class Corrida {
   x = 0; // quanto já correu, em px
@@ -19,6 +19,9 @@ export class Corrida {
   pulos = 0; // pulos dados desde que saiu do chão
   vidas = CORRIDA.vidas;
   ossos = 0;
+  /** Ossinhos pegos sem deixar passar nenhum. */
+  seguidos = 0;
+  private doces = 0; // pontos dos ossinhos, já multiplicados
   protegido = 0;
   tempo = 0;
   acabou = false;
@@ -39,7 +42,12 @@ export class Corrida {
   }
 
   get pontos(): number {
-    return this.metros + this.ossos * CORRIDA.osso;
+    return this.metros + this.doces;
+  }
+
+  /** Quanto cada ossinho vale agora: 1, 2 ou 3 vezes. */
+  get vezes(): number {
+    return 1 + CORRIDA.seguidos.filter((n) => this.seguidos >= n).length;
   }
 
   estrelas(): number {
@@ -62,10 +70,13 @@ export class Corrida {
       const jeitos = OBSTACULOS.filter((o) => m >= o.desde);
       const o = jeitos[Math.floor(this.rng() * jeitos.length)];
       const x = this.sorteado;
-      this.por(o.tipo, x, 0, o.larg, o.alto);
+      this.por(o.tipo, x, o.voa ?? 0, o.larg, o.alto);
       const vao = this.vao();
       const r = this.rng();
-      if (r < 0.45) {
+      if (o.voa) {
+        // ossinhos no chão: quem não pula passa por baixo e ainda ganha
+        for (let k = -1; k <= 1; k++) this.por('osso', x + k * 62, 14, 44, 40);
+      } else if (r < 0.45) {
         // arco de ossinhos por cima do obstáculo: o caminho do pulo certo
         for (let k = -2; k <= 2; k++) this.por('osso', x + (k * vao) / 5.5, o.alto + 62 - k * k * 14, 44, 40);
       }
@@ -107,6 +118,11 @@ export class Corrida {
     const { larg, alto } = CORRIDA.corpo;
     for (let i = this.pista.length - 1; i >= 0; i--) {
       const p = this.pista[i];
+      if (p.tipo === 'osso' && p.x < this.x - 90 && p.larg) {
+        p.larg = 0; // ficou para trás: a sequência acaba
+        if (this.seguidos >= CORRIDA.seguidos[0]) out.push({ tipo: 'escapou', id: p.id });
+        this.seguidos = 0;
+      }
       if (p.x < this.x - 500) {
         this.pista.splice(i, 1);
         continue;
@@ -114,11 +130,16 @@ export class Corrida {
       if (Math.abs(p.x - this.x) >= (p.larg + larg) / 2 || this.y >= p.y + p.alto || this.y + alto <= p.y) continue;
       if (p.tipo === 'osso' || p.tipo === 'coracao') {
         this.pista.splice(i, 1);
-        if (p.tipo === 'osso') this.ossos++;
+        if (p.tipo === 'osso') {
+          this.ossos++;
+          this.seguidos++;
+          this.doces += CORRIDA.osso * this.vezes;
+        }
         else this.vidas = Math.min(CORRIDA.vidas, this.vidas + 1);
         out.push({ tipo: p.tipo, id: p.id });
       } else if (this.protegido <= 0) {
         this.vidas--;
+        this.seguidos = 0;
         this.protegido = CORRIDA.protegido;
         out.push({ tipo: 'tropeco', id: p.id });
         if (this.vidas <= 0) {
@@ -129,5 +150,12 @@ export class Corrida {
       }
     }
     return out;
+  }
+
+  /** Segunda chance: volta com um coração e um tempo de proteção. */
+  voltar() {
+    this.vidas = 1;
+    this.acabou = false;
+    this.protegido = CORRIDA.protegido * 1.5;
   }
 }

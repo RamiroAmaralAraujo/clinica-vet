@@ -1,4 +1,4 @@
-import type { SaveMinigames } from './minigames';
+import type { SaveDesafio, SaveMinigames } from './minigames';
 import type { BauId } from '../data/baus';
 import type { ChainId } from '../data/chains';
 import type { Giro } from '../data/construcao';
@@ -46,6 +46,7 @@ export interface SaveData {
   ordersCompleted: number;
   seenChapters: string[]; // capítulos da história já mostrados (lore futura)
   combina: ProgressoCombina; // minigame de combinar 3
+  desafio: SaveDesafio; // sequência de vitórias, baús de estrelas e compras de energia do dia (src/core/minigames.ts)
   minigames: SaveMinigames; // minigames da cidade (src/core/minigames.ts)
   patinhas: number; // moeda da reforma, ganha nos pedidos
   reforma: string[]; // tarefas de reforma feitas (ids, em ordem)

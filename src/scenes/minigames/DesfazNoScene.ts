@@ -41,7 +41,7 @@ export class DesfazNoScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { pontos: [], mao: -1, tempo: 0, fim: false });
-    this.n = new DesfazNo(faseDoNo(this.fase), this.fase);
+    this.n = new DesfazNo(faseDoNo(this.grau), this.fase);
     this.tensos = this.n.tensos();
     panel(this, 60, 96, W - 120, 96, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
     this.recado = outlinedText(this, W / 2, 126, '', 28, '#ffffff', TXT.roxoEscuro).setDepth(41);

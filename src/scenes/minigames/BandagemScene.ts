@@ -40,7 +40,7 @@ export class BandagemScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { marcas: [], ultima: -1, fim: false });
-    const cfg = faseDaBandagem(this.fase);
+    const cfg = faseDaBandagem(this.grau);
     this.b = new Bandagem(cfg, this.fase);
     this.espelho = this.fase % 2 === 0;
     const { colunas, linhas } = this.b;

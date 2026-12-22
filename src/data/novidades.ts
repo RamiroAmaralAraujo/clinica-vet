@@ -8,9 +8,10 @@ export interface NovidadeDef {
   desdeCapitulo: number;
 }
 
-export const EDICAO = 5;
+export const EDICAO = 6;
 
 export const NOVIDADES: NovidadeDef[] = [
+  { icone: 'hud-energia', nome: 'Minigames com desafio', texto: 'Fases difíceis, sequência de vitórias e baú de estrelas. Cada partida usa 10 de energia; a primeira de cada jogo é grátis!', desdeCapitulo: 2 },
   { icone: 'pet-corgi', nome: '30 raças novas', texto: 'Corgi, husky, shih tzu e muito mais. Conheça em Prêmios, Pacientes amigos.', desdeCapitulo: 1 },
   { icone: 'mg-esteira', nome: 'Fisioterapia animal', texto: '10 jogos novos: esteira aquática, laser, massagem... No mapa ou em Diversão, Minigames.', desdeCapitulo: 2 },
   { icone: 'mg-corrida', nome: 'Minigames da cidade', texto: 'Banho, corrida, raio-X e mais. Procure os ícones no mapa: os primeiros já estão abertos.', desdeCapitulo: 2 },

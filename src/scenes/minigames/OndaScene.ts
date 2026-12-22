@@ -47,7 +47,7 @@ export class OndaScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { botoes: [], dedo: null, degrau: 0, corre: 0, fim: false });
-    this.o = new OndaCerta(faseDaOnda(this.fase), this.fase);
+    this.o = new OndaCerta(faseDaOnda(this.grau), this.fase);
     panel(this, 60, 96, W - 120, 84, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
     this.areas = this.add.graphics().setDepth(41);
 

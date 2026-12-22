@@ -1,5 +1,5 @@
 // Regras da Hora da ração (sem Phaser): segurar o dedo despeja, soltar para, e ainda cai um restinho.
-import { FOME, RACAO, type Jorro } from '../data/racao';
+import { FOME, RACAO, type Jorro, type Truque } from '../data/racao';
 
 export type Medida = 'perfeito' | 'bom' | 'completou' | 'falta' | 'passou';
 
@@ -7,6 +7,7 @@ export interface Pedido {
   bicho: string;
   alvo: number;
   jorro: Jorro;
+  truque: Truque;
 }
 
 export class Racao {
@@ -16,22 +17,41 @@ export class Racao {
   servindo = false;
   pontos = 0;
   perfeitos = 0;
+  erros = 0;
+  private relogio = 0; // da faixa que balança
+  private espera = 0; // segundos até medir o pote furado
   private caindo = 0; // segundos de restinho
   private tempo = 0; // segundos despejando neste pote
   private tentativas = 0;
 
-  constructor(readonly cfg: { pacientes: number; faixa: number; vazao: number; jorros: Jorro[] }, rng: () => number = Math.random) {
+  constructor(readonly cfg: { pacientes: number; faixa: number; vazao: number; jorros: Jorro[]; truques: Truque[]; enrolados: number }, rng: () => number = Math.random) {
     const nomes: string[] = [];
     this.fila = Array.from({ length: cfg.pacientes }, () => {
       if (!nomes.length) nomes.push(...Object.keys(FOME));
       const bicho = nomes.splice(Math.floor(rng() * nomes.length), 1)[0];
       const [min, max] = FOME[bicho];
-      return { bicho, alvo: min + rng() * (max - min), jorro: cfg.jorros[Math.floor(rng() * cfg.jorros.length)] };
+      const truque = cfg.truques.length && rng() < cfg.enrolados ? cfg.truques[Math.floor(rng() * cfg.truques.length)] : 'nenhum';
+      return { bicho, alvo: min + rng() * (max - min), jorro: cfg.jorros[Math.floor(rng() * cfg.jorros.length)], truque };
     });
   }
 
   get pedido(): Pedido {
     return this.fila[Math.min(this.vez, this.fila.length - 1)];
+  }
+
+  /** Meio da faixa certa neste instante, ou daqui a `s` segundos. */
+  alvo(s = 0): number {
+    const { alvo, truque } = this.pedido;
+    return truque === 'balanca' ? alvo + RACAO.balanco.quanto * Math.sin((this.relogio + s) * RACAO.balanco.ritmo) : alvo;
+  }
+
+  get perdeu(): boolean {
+    return this.erros >= RACAO.erros;
+  }
+
+  /** Segunda chance: perdoa um pote. */
+  perdoar() {
+    this.erros = RACAO.erros - 1;
   }
 
   get acabou(): boolean {
@@ -50,8 +70,13 @@ export class Racao {
     return this.servindo || this.caindo > 0;
   }
 
+  /** Parou de cair, mas o pote furado ainda está vazando. */
+  get vazando(): boolean {
+    return this.espera > 0;
+  }
+
   segurar() {
-    if (this.acabou || this.caiu) return;
+    if (this.acabou || this.perdeu || this.caiu || this.vazando) return;
     this.servindo = true;
     this.tentativas++;
   }
@@ -64,6 +89,12 @@ export class Racao {
 
   /** Avança o tempo; devolve a medida quando a ração para de cair. */
   passar(s: number): Medida | null {
+    this.relogio += s;
+    if (this.vazando) {
+      this.nivel = Math.max(0, this.nivel - RACAO.furo.vaza * Math.min(s, this.espera));
+      this.espera = Math.max(0, this.espera - s);
+      return this.espera > 0 ? null : this.medir();
+    }
     if (!this.caiu) return null;
     const v = this.vazao;
     if (this.servindo) {
@@ -80,11 +111,14 @@ export class Racao {
     this.caindo = Math.max(0, antes - s);
     // o restinho vai rareando até parar
     this.nivel = Math.min(1, this.nivel + v * (antes - this.caindo) * (antes / RACAO.resto));
-    return this.caindo > 0 ? null : this.medir();
+    if (this.caindo > 0) return null;
+    if (this.pedido.truque !== 'furado') return this.medir();
+    this.espera = RACAO.furo.espera;
+    return null;
   }
 
   private medir(): Medida {
-    const erro = this.nivel - this.pedido.alvo;
+    const erro = this.nivel - this.alvo();
     if (erro > this.cfg.faixa) return 'passou';
     if (erro < -this.cfg.faixa) return 'falta';
     if (this.tentativas > 1) return 'completou';
@@ -94,7 +128,8 @@ export class Racao {
   /** Entrega o pote e chama o próximo. */
   entregar(m: Medida) {
     if (m === 'falta') return;
-    if (m !== 'passou') this.pontos += RACAO.pontos[m];
+    if (m === 'passou') this.erros++;
+    else this.pontos += RACAO.pontos[m];
     if (m === 'perfeito') this.perfeitos++;
     this.vez++;
     Object.assign(this, { nivel: 0, servindo: false, caindo: 0, tempo: 0, tentativas: 0 });
@@ -102,6 +137,6 @@ export class Racao {
 
   estrelas(): number {
     const parte = this.pontos / (this.fila.length * RACAO.pontos.bom);
-    return this.acabou ? RACAO.metas.filter((m) => parte >= m).length : 0;
+    return this.acabou && !this.perdeu ? Math.max(1, RACAO.metas.filter((m) => parte >= m).length) : 0;
   }
 }

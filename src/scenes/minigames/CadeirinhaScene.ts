@@ -49,7 +49,7 @@ export class CadeirinhaScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { chapas: [], parafusos: [], caixas: [null, null], dentro: [[], []], cadeira: [], fila: [], espera: 0, montadas: 0, cheias: 0, fim: false });
-    this.c = new Cadeirinha(faseDaCadeirinha(this.fase), this.fase);
+    this.c = new Cadeirinha(faseDaCadeirinha(this.grau), this.fase);
 
     // o mascote e a cadeirinha, que ganha uma peça de cada vez
     panel(this, 24, 92, 310, 250, COR.fundo, COR.lavandaBorda, 30).setDepth(2);

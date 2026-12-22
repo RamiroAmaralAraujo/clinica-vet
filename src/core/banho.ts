@@ -21,8 +21,10 @@ export class Banho {
   segundos = 0;
   acertouLaco = false;
   private sacudiu = false;
+  private extra = 0;
+  private sujeira = 0;
 
-  constructor(lugares: { x: number; y: number }[], private cfg: { manchas: number; pulgas: number; sacode: boolean; tempo: number }, private rng: () => number = Math.random) {
+  constructor(lugares: { x: number; y: number }[], private cfg: { manchas: number; pulgas: number; sacode: boolean; tempo: number; limite: number }, private rng: () => number = Math.random) {
     this.pontos = lugares.map((p) => ({ ...p, sujo: false, carga: 0, pronto: false }));
     const livres = [...this.pontos];
     for (let k = 0; k < cfg.manchas && livres.length; k++) livres.splice(Math.floor(rng() * livres.length), 1)[0].sujo = true;
@@ -30,8 +32,32 @@ export class Banho {
     this.pedido = LACOS[Math.floor(rng() * LACOS.length)];
   }
 
-  passarTempo(s: number) {
-    if (this.etapa !== 'fim') this.segundos += s;
+  /** Avança o relógio. Devolve o ponto que uma pulga acabou de sujar, ou -1. */
+  passarTempo(s: number): number {
+    if (this.etapa === 'fim') return -1;
+    this.segundos += s;
+    if (this.etapa !== 'ensaboar' || !this.pulgas) return -1;
+    this.sujeira += s * this.pulgas;
+    if (this.sujeira < BANHO.suja) return -1;
+    this.sujeira = 0;
+    const limpos = this.pontos.map((_, i) => i).filter((i) => this.pontos[i].pronto);
+    if (!limpos.length) return -1;
+    const i = limpos[Math.floor(this.rng() * limpos.length)];
+    Object.assign(this.pontos[i], { pronto: false, sujo: true, carga: 0 });
+    return i;
+  }
+
+  /** Segundos de água que restam. */
+  get resta(): number {
+    return Math.max(0, this.cfg.limite + this.extra - this.segundos);
+  }
+
+  get perdeu(): boolean {
+    return this.etapa !== 'fim' && this.resta <= 0;
+  }
+
+  maisTempo(s: number) {
+    this.extra += s;
   }
 
   /** Parte do pelo pronta na etapa atual (0 a 1). */

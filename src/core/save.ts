@@ -169,6 +169,8 @@ export function migrate(data: any): SaveData | undefined {
   // v12 -> v13: as cartas do bairro já lidas (também de diversaoNova)
   // v17 -> v18: os minigames da cidade
   out.minigames = arrumarMinigames(out.minigames);
+  // v18 -> v19: energia por partida, sequência de vitórias e baús de estrelas
+  out.desafio = { ...fresh.desafio, ...out.desafio };
   // v16 -> v17: o cantinho da adoção
   out.adocao = { ...fresh.adocao, ...out.adocao };
   // v15 -> v16: os ajudantes

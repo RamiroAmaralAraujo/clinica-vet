@@ -21,6 +21,8 @@ import {
 import { SEGUNDOS_EXTRAS } from '../data/combina';
 import type { Game } from '../core/Game';
 import { writeSave } from '../core/save';
+import { PARTIDA } from '../data/desafio';
+import { rotuloDeEnergia, semEnergia } from '../ui/energia';
 import { COLUNAS, ELOGIOS, FASES, FERRAMENTAS, LINHAS, MAIS_JOGADAS, NOVELO, PECAS, REFORCOS, moedasDaFase, patinhasDaFase, type FerramentaId } from '../data/combina';
 import { MASCOTE_AJUDA } from '../data/diversao';
 import { PATIENTS, PET_NAMES } from '../data/patients';
@@ -78,6 +80,7 @@ export class CombinaScene extends Phaser.Scene {
   private reforcos = new Set<Especial>();
   private dicasDitas = new Set<string>();
   private abrirComMapa = false;
+  private pagou = false; // esta fase gastou energia
   private emJogo = false; // já fez uma jogada e ainda não venceu: sair agora conta como derrota
   /** Relógio das fases com tempo: só corre durante o jogo (não nos cartões). */
   private cronometro = false;
@@ -116,7 +119,7 @@ export class CombinaScene extends Phaser.Scene {
     this.modo = null;
     this.botoesFerramenta = new Map();
     this.reforcos = new Set();
-    this.emJogo = false;
+    this.emJogo = this.pagou = false;
   }
 
   private lugarDaFase() {
@@ -2110,6 +2113,25 @@ export class CombinaScene extends Phaser.Scene {
     });
   }
 
+  /** Energia para jogar a fase: a primeira de todas e a fase do dia são grátis. */
+  private custo() {
+    return this.dia || !this.g.state.combina.estrelas.length ? 0 : PARTIDA.custo;
+  }
+
+  private botaoJogar(aoPagar: () => void) {
+    const custo = this.custo();
+    const pagar = () => {
+      if (this.g.gastarEnergia(custo)) return aoPagar();
+      semEnergia(this, this.g, custo, pagar, () => {}, () => goTo(this, 'mundo', { diversao: true }));
+    };
+    const b = button(this, 0, 402, 320, 84, custo ? '' : 'Jogar grátis', COR.verde, COR.verdeEscuro, pagar, 36);
+    if (!custo) return b;
+    this.g.tickEnergy();
+    // o saldo, ao lado do botão
+    b.add([this.add.image(202, -10, 'hud-energia').setDisplaySize(44, 44), outlinedText(this, 246, -10, String(this.g.state.energy), 24, '#ffffff', TXT.roxoEscuro)]);
+    return rotuloDeEnergia(this, b, 'Jogar', custo, 36);
+  }
+
   private popupInicio() {
     const def = this.fase.def;
     const pac = PATIENTS.find((p) => p.id === def.paciente) ?? PATIENTS[0];
@@ -2181,7 +2203,9 @@ export class CombinaScene extends Phaser.Scene {
       c.add(b);
     });
     c.add(
-      button(this, 0, 402, 300, 84, 'Jogar', COR.verde, COR.verdeEscuro, () => {
+      this.botaoJogar(() => {
+        this.pagou = this.custo() > 0;
+        writeSave(this.g.state);
         this.tweens.add({
           targets: layer,
           alpha: 0,
@@ -2194,7 +2218,7 @@ export class CombinaScene extends Phaser.Scene {
             this.liberar();
           },
         });
-      }, 36),
+      }),
     );
     // escolher outra fase já liberada
     const liberada = Math.min(this.g.state.combina.nivel, FASES.length);
@@ -2361,13 +2385,15 @@ export class CombinaScene extends Phaser.Scene {
     if (!this.dia) s.combina = progressoAposVitoria(s.combina, this.fase.def.numero, estrelas, FASES.length);
     s.coins += moedas;
     s.patinhas += patinhas;
+    const energia = this.pagou && estrelas >= 3 ? PARTIDA.devolve : 0;
+    s.energy += energia;
     this.g.premios.aoJogarFase(true);
     writeSave(s);
-    this.popupVitoria(estrelas, pontos, moedas, patinhas);
+    this.popupVitoria(estrelas, pontos, moedas, patinhas, energia);
     if (doDia) mostrarGanho(this, doDia, 'Fase do dia vencida!');
   }
 
-  private popupVitoria(estrelas: number, pontos: number, moedas: number, patinhas: number) {
+  private popupVitoria(estrelas: number, pontos: number, moedas: number, patinhas: number, energia: number) {
     const layer = this.camada();
     const raios = this.add.image(W / 2, 470, 'raios').setDisplaySize(900, 900).setAlpha(0.8);
     layer.add(raios);
@@ -2400,6 +2426,7 @@ export class CombinaScene extends Phaser.Scene {
     c.add([moeda, outlinedText(this, mx + 85, 50, `+${moedas}`, 44, TXT.dourado, TXT.contorno)]);
     // patinhas da reforma: só na primeira vitória
     if (patinhas) c.add([this.add.image(75, 50, 'combina-patinha').setDisplaySize(66, 66), outlinedText(this, 145, 50, `+${patinhas}`, 44, TXT.dourado, TXT.contorno)]);
+    if (energia) c.add([this.add.image(-74, 126, 'hud-energia').setDisplaySize(40, 40), outlinedText(this, 24, 126, `+${energia} de energia`, 26, '#ffffff', TXT.roxoEscuro)]);
     this.voarMoedas(W / 2 + mx, 680 + 50, moedas, 400 + estrelas * 350 + 300);
     if (this.dia) {
       c.add(button(this, 0, 210, 300, 84, 'Continuar', COR.verde, COR.verdeEscuro, () => this.voltarAoMapa(), 32));

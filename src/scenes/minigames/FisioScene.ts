@@ -32,6 +32,7 @@ export class FisioScene extends CenaMinigame {
   private controle = 0;
   private inclina: number | null = null;
   private visto = -1;
+  private achata = 0;
 
   constructor() {
     super('fisio');
@@ -46,8 +47,8 @@ export class FisioScene extends CenaMinigame {
   }
 
   protected montar() {
-    Object.assign(this, { controle: 0, inclina: null, visto: -1 });
-    this.e = new Equilibrio(faseDaFisio(this.fase));
+    Object.assign(this, { controle: 0, inclina: null, visto: -1, achata: 0 });
+    this.e = new Equilibrio(faseDaFisio(this.grau));
     this.sombra = this.add.ellipse(W / 2, CHAO + 6, 300, 44, 0x3a2560, 0.3).setDepth(5);
     this.bola = this.add.image(W / 2, CHAO - RAIO, 'mg-bola-fisio').setDepth(10);
     this.bola.setScale((RAIO * 2) / this.bola.width);
@@ -105,9 +106,12 @@ export class FisioScene extends CenaMinigame {
   private posicionar() {
     const a = this.e.angulo;
     const bx = W / 2 + a * 70; // a bola rola um pouco para o lado da queda
-    this.bola.setX(bx).setRotation(a * 1.1);
+    // murcha, a bola achata; cheia, volta a ser redonda
+    this.achata = Phaser.Math.Linear(this.achata, this.e.murcha > 0 ? 1 : 0, 0.12);
+    const e = (RAIO * 2) / this.bola.width;
+    this.bola.setX(bx).setRotation(a * (1.1 - this.achata)).setScale(e * (1 + this.achata * 0.07), e * (1 - this.achata * 0.1)).setY(CHAO - RAIO * (1 - this.achata * 0.1));
     this.sombra.setX(bx);
-    if (this.e.subindo <= 0) this.cao.setPosition(bx + Math.sin(a) * (RAIO - 6), CHAO - RAIO - Math.cos(a) * (RAIO - 6)).setRotation(a);
+    if (this.e.subindo <= 0) this.cao.setPosition(bx + Math.sin(a) * (RAIO - 6), CHAO - RAIO - Math.cos(a) * (RAIO - 6) + this.achata * RAIO * 0.18).setRotation(a);
     this.puxador.x = W / 2 + this.lerControle() * 230;
   }
 
@@ -154,6 +158,13 @@ export class FisioScene extends CenaMinigame {
     } else if (ev === 'esbarrao') {
       som('gerar');
       this.tweens.add({ targets: this.aviso, x: W / 2, alpha: 0, duration: 220, onComplete: () => this.aviso.setVisible(false) });
+    } else if (ev === 'murchou') {
+      som('vento');
+      vibrar(25);
+      this.anuncio('A bola murchou!', 420, '#ffd0d8', 800);
+    } else if (ev === 'encheu') {
+      som('juntar', 3);
+      floatText(this, W / 2, 470, 'Bola cheia!', '#ffffff', 95);
     } else if (ev === 'petisco') {
       som('moeda');
       vibrar(12);
@@ -179,7 +190,12 @@ export class FisioScene extends CenaMinigame {
         heartsFx(this, this.cao.x, this.cao.y - 240, 8);
       }
       const petiscos = `${this.e.pegos} de ${this.e.cfg.petiscos} petiscos`;
-      this.terminar({ estrelas: est, texto: est ? `Sessão completa: ${petiscos}${this.e.quedas ? '' : ' e nenhuma queda'}!` : 'Ele cansou de escorregar. Puxe aos poucos, sempre para o lado contrário!' });
+      this.terminar({ estrelas: est, texto: est ? `Sessão completa: ${petiscos}${this.e.quedas ? '' : ' e nenhuma queda'}!` : this.e.quedas >= FISIO.quedas ? 'Ele cansou de escorregar. Puxe aos poucos, sempre para o lado contrário!' : `Ele comeu só ${petiscos}: precisa de metade. Incline até eles!`,
+        socorro: { da: this.e.quedas >= FISIO.quedas ? '+1 coração' : '+12 segundos', usar: () => {
+          this.e.voltar();
+          this.visto = -1;
+          this.cao.play('mg-equilibrio');
+        } } });
     }
   }
 }

@@ -34,7 +34,7 @@ export class VacinaScene extends CenaMinigame {
   }
 
   private lista() {
-    const n = faseDaVacina(this.fase).pacientes;
+    const n = faseDaVacina(this.grau).pacientes;
     return Array.from({ length: n }, (_, k) => PACIENTES_DA_VACINA[(this.fase + k) % PACIENTES_DA_VACINA.length]);
   }
 
@@ -44,7 +44,7 @@ export class VacinaScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { desejoVisto: -1, pausa: false, calmaVista: -1, tremendo: 0 });
-    this.v = new Vacina(faseDaVacina(this.fase));
+    this.v = new Vacina(faseDaVacina(this.grau));
     this.pet = this.add.image(M.x, MESA, '').setOrigin(0.5, 1).setDepth(10);
     this.porPaciente(false);
     this.balao = this.add.container(590, 420).setDepth(20);
@@ -102,6 +102,10 @@ export class VacinaScene extends CenaMinigame {
     // área verde e o meio perfeito
     this.area.clear();
     const arco = (meia: number, cor: number) => this.area.lineStyle(46, cor, 1).beginPath().arc(M.x, M.y, M.r - 16, anguloDe(Math.max(-1, v.alvo - meia)), anguloDe(Math.min(1, v.alvo + meia))).strokePath();
+    if (v.cfg.perigo) {
+      const [a, b] = [v.alvo + v.lado * v.area, v.alvo + v.lado * (v.area + v.cfg.perigo)].map((q) => Phaser.Math.Clamp(q, -1, 1));
+      this.area.lineStyle(46, 0xa3122c, 1).beginPath().arc(M.x, M.y, M.r - 16, anguloDe(Math.min(a, b)), anguloDe(Math.max(a, b))).strokePath();
+    }
     arco(v.area, 0x35d06f);
     arco(v.area * VACINA.perfeito, 0xffe14d);
     this.agulha.setRotation(v.ponteiro * ABRE);
@@ -120,8 +124,9 @@ export class VacinaScene extends CenaMinigame {
     this.topoG.removeAll(true);
     const n = v.cfg.pacientes;
     this.lista().forEach((p, k) => {
-      const x = W / 2 + (k - (n - 1) / 2) * 66 - 60;
-      const im = this.add.image(x, 132, `pet-${p}`).setDisplaySize(54, 54);
+      const passo = Math.min(66, 440 / n);
+      const x = 296 + (k - (n - 1) / 2) * passo;
+      const im = this.add.image(x, 132, `pet-${p}`).setDisplaySize(Math.min(54, passo), Math.min(54, passo));
       if (k > v.atendidos) im.setAlpha(0.45);
       this.topoG.add(im);
       if (k < v.atendidos) this.topoG.add(visto(this, x + 16, 148, 11));
@@ -145,15 +150,25 @@ export class VacinaScene extends CenaMinigame {
 
   private aplicar() {
     if (!this.jogando || this.pausa) return;
+    const antes = this.v.sustos;
     const r = this.v.aplicar();
+    if (this.v.sustos < antes) this.time.delayedCall(420, () => {
+      som('premio');
+      floatText(this, 600, 170, '+1 coração!', '#ffb3c8', 95);
+    });
+    if (this.v.serie > 1) floatText(this, M.x, 300, `${this.v.serie} perfeitas seguidas!`, TXT.dourado, 95);
     this.calmaVista = -1;
-    if (r === 'susto') {
+    if (r === 'susto' || r === 'dor') {
       som('erro');
-      vibrar(40);
+      vibrar(r === 'dor' ? 80 : 40);
+      if (r === 'dor') this.cameras.main.shake(160, 0.008);
       this.tremendo = 0.5;
-      floatText(this, M.x, MESA - ALTO - 10, 'Ai, que susto!', '#ffd0d8', 95);
+      floatText(this, M.x, MESA - ALTO - 10, r === 'dor' ? 'Aí não! Dois sustos!' : 'Ai, que susto!', '#ffd0d8', 95);
       this.tweens.add({ targets: this.pet, y: MESA - 40, duration: 110, yoyo: true, ease: 'Quad.Out' });
-      if (this.v.perdeu) this.terminar({ estrelas: 0, texto: 'Eles ficaram nervosos demais. Ofereça o mimo do balão para acalmar.' });
+      if (this.v.perdeu) this.terminar({ estrelas: 0, texto: `Eles ficaram nervosos demais: faltaram ${this.v.cfg.pacientes - this.v.atendidos} na fila. Ofereça o mimo do balão para acalmar.`, socorro: { da: '+1 coração', usar: () => {
+        this.v.voltar();
+        this.calmaVista = -1;
+      } } });
       return;
     }
     this.pausa = true;

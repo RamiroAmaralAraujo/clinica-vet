@@ -35,6 +35,7 @@ export class BanhoScene extends CenaMinigame {
   private etapas!: Phaser.GameObjects.Container;
   private trocando = false;
   private barulho = 0;
+  private relogio!: (resta: number, total: number) => void;
   private balao!: Phaser.GameObjects.Container;
 
   constructor() {
@@ -42,11 +43,11 @@ export class BanhoScene extends CenaMinigame {
   }
 
   protected pecas() {
-    return ['esponja', 'chuveirinho', 'secador', 'banheira', ...LACOS.map((c) => `laco-${c}`), `paciente-${faseDoBanho(this.fase).fregues.sprite}`];
+    return ['esponja', 'chuveirinho', 'secador', 'banheira', ...LACOS.map((c) => `laco-${c}`), `paciente-${faseDoBanho(this.grau).fregues.sprite}`];
   }
 
   protected montar() {
-    const cfg = faseDoBanho(this.fase);
+    const cfg = faseDoBanho(this.grau);
     const f = cfg.fregues;
     Object.assign(this, { dedo: null, trocando: false, pulgas: [], espumas: [], gotas: [], manchas: [], barulho: 0 });
     this.texturas();
@@ -71,6 +72,8 @@ export class BanhoScene extends CenaMinigame {
     panel(this, 40, 96, W - 80, 112, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
     this.etapas = this.add.container(0, 0).setDepth(41);
     this.barra = this.add.graphics().setDepth(41);
+    this.relogio = this.criarRelogio(118, 262);
+    this.relogio(cfg.limite, cfg.limite);
     this.ferramenta = this.add.image(W - 120, 1130, 'mg-esponja').setDepth(30);
     this.trocarFerramenta();
     this.pintarTopo();
@@ -129,7 +132,7 @@ export class BanhoScene extends CenaMinigame {
 
   protected comecar() {
     this.anuncio(ETAPAS[0].fala, 640);
-    this.time.delayedCall(3200, () => {
+    this.time.delayedCall(faseDoBanho(this.grau).mostra * 1000, () => {
       const l = this.balao.getData('laco') as Phaser.GameObjects.Image;
       const q = outlinedText(this, 0, 0, '?', 96, '#ffffff', TXT.roxo).setAlpha(0);
       this.balao.add(q);
@@ -208,7 +211,18 @@ export class BanhoScene extends CenaMinigame {
   }
 
   protected passo(s: number) {
-    this.banho.passarTempo(s);
+    const suja = this.banho.passarTempo(s);
+    if (suja >= 0) this.sujou(suja);
+    this.relogio(this.banho.resta, faseDoBanho(this.grau).limite);
+    if (this.banho.perdeu && !this.trocando) {
+      this.dedo = null;
+      const falta = ETAPAS.length - ETAPAS.findIndex((q) => q.id === this.banho.etapa);
+      this.terminar({
+        estrelas: 0, texto: `A água acabou com ${Math.round(this.banho.parte() * 100)}% da etapa pronta. ${falta > 1 ? `Faltavam ${falta} etapas!` : 'Faltava só o laço!'}`,
+        socorro: { da: '+15 segundos', usar: () => this.banho.maisTempo(15) },
+      });
+      return;
+    }
     if (!this.dedo || this.trocando) return;
     const e = this.banho.etapa;
     this.barulho -= s;
@@ -276,6 +290,21 @@ export class BanhoScene extends CenaMinigame {
     this.conferir();
   }
 
+  /** Uma pulga sujou de novo um pedaço que já tinha espuma. */
+  private sujou(i: number) {
+    const p = this.banho.pontos[i];
+    const e = this.espumas[i];
+    this.espumas[i] = undefined;
+    if (e) this.tweens.add({ targets: e, alpha: 0, scale: 0.1, duration: 200, onComplete: () => e.destroy() });
+    const m = this.add.image(p.x - W / 2, p.y - PE, 'banho-lama').setAngle(Phaser.Math.Between(0, 360)).setScale(0.1).setAlpha(0.9);
+    this.bicho.add(m);
+    this.manchas[i] = m;
+    this.tweens.add({ targets: m, scale: 0.58, duration: 240, ease: 'Back.Out' });
+    som('erro');
+    floatText(this, p.x, p.y - 20, 'A pulga sujou!', '#ffd0d8', 95);
+    this.pintarTopo();
+  }
+
   private sacudida(caem: number[]) {
     this.trocando = true;
     som('agua');
@@ -331,7 +360,7 @@ export class BanhoScene extends CenaMinigame {
   private porLaco(cor: CorDoLaco, de: Phaser.GameObjects.Container) {
     if (this.banho.etapa !== 'laco') return;
     const certo = this.banho.escolherLaco(cor);
-    const { laco } = faseDoBanho(this.fase).fregues;
+    const { laco } = faseDoBanho(this.grau).fregues;
     const im = encaixada(this, de.x - W / 2, de.y - PE, `mg-laco-${cor}`, 130);
     this.bicho.add(im);
     this.tweens.add({
@@ -348,7 +377,7 @@ export class BanhoScene extends CenaMinigame {
         this.time.delayedCall(900, () => {
           const e = this.banho.estrelas();
           const s = Math.round(this.banho.segundos);
-          this.terminar({ estrelas: e, texto: `${faseDoBanho(this.fase).fregues.nome} ficou brilhando em ${s} segundos${certo ? ' e amou o laço!' : ', mas queria outro laço.'}` });
+          this.terminar({ estrelas: e, texto: `${faseDoBanho(this.grau).fregues.nome} ficou brilhando em ${s} segundos${certo ? ' e amou o laço!' : ', mas queria outro laço.'}` });
         });
       },
     });

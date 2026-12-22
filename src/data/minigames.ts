@@ -23,43 +23,43 @@ export interface MinigameDef {
 export const MINIGAMES: MinigameDef[] = [
   {
     id: 'banho', nome: 'Banho e tosa', icone: 'mg-esponja', desdeCapitulo: 2, lugar: { x: 650, y: 335 }, fundo: 'fundo-banho',
-    como: 'Esfregue até sumir a sujeira, enxágue, seque e escolha o laço que o bichinho pediu.',
+    como: 'Dê o banho antes de a água acabar. Guarde na memória o laço que ele pediu e pegue logo as pulgas: elas sujam tudo de novo!',
   },
   {
     id: 'corrida', nome: 'Corrida do mascote', icone: 'mg-corrida', desdeCapitulo: 2, lugar: { x: 640, y: 1020 }, fundo: 'fundo-bairro', recorde: true,
-    como: 'Toque para pular poças e cones, e de novo no ar para pular mais alto. Pegue os ossinhos!',
+    como: 'Toque para pular; de novo no ar, pula mais alto. Do passarinho, não pule! Ossinhos sem deixar nenhum para trás valem até o triplo.',
   },
   {
     id: 'vacina', nome: 'Vacina na hora certa', icone: 'remedios-6', desdeCapitulo: 2, lugar: { x: 415, y: 1220 }, fundo: 'fundo-consultorio',
-    como: 'Toque na seringa quando o ponteiro passar no verde. O mimo do balão deixa o paciente calmo!',
+    como: 'Toque na seringa quando o ponteiro passar no verde. O mimo do balão acalma. Cuidado: o vermelho-escuro vale dois sustos!',
   },
   {
     id: 'fisio', nome: 'Fisioterapia na bola', icone: 'mg-fisio', desdeCapitulo: 2, lugar: { x: 1660, y: 640 }, fundo: 'fundo-fisio',
-    como: 'Arraste para os lados e não deixe o mascote escorregar. Incline até os petiscos para ele comer!',
+    como: 'Arraste para os lados e não deixe o mascote escorregar. Pegue ao menos metade dos petiscos, e atenção quando a bola murchar!',
   },
   {
     id: 'raiox', nome: 'Raio-X misterioso', icone: 'mg-raiox', desdeCapitulo: 3, lugar: { x: 1180, y: 1190 }, fundo: 'fundo-raiox',
-    como: 'Arraste as peças para montar a radiografia e descubra o que o bichinho engoliu!',
+    como: 'Monte a radiografia antes de acabarem os movimentos e descubra o que ele engoliu. A peça queimada só aparece depois de mexida!',
   },
   {
     id: 'ambulancia', nome: 'Ambulância no trânsito', icone: 'mg-ambulancia', desdeCapitulo: 3, lugar: { x: 1330, y: 660 }, fundo: 'fundo-bairro',
-    como: 'Cada carro só anda na própria rua. Deslize todos até abrir caminho para a ambulância!',
+    como: 'Cada carro só anda na própria rua. Abra caminho para a ambulância antes de acabarem os movimentos!',
   },
   {
     id: 'sala', nome: 'Sala de espera', icone: 'mg-sala', desdeCapitulo: 3, lugar: { x: 215, y: 620 }, fundo: 'fundo-espera',
-    como: 'Coração: vizinhos, do lado ou na frente. Placa vermelha: separados. Sol: na fileira da janela!',
+    como: 'Coração: vizinhos. Placa vermelha: separados. Sol: fileira da janela. Seta azul: mesma fileira. Bolinhas: num canto da sala.',
   },
   {
     id: 'ache', nome: 'Ache o bichinho', icone: 'mg-ache', desdeCapitulo: 4, lugar: { x: 1540, y: 860 }, fundo: 'fundo-parque',
-    como: 'Os pacientes fugiram! Arraste a cena, procure atrás das coisas e toque em cada um antes do tempo acabar.',
+    como: 'Arraste a cena e ache só os da lista antes de o tempo acabar. Tem fujão que troca de esconderijo!',
   },
   {
     id: 'racao', nome: 'Hora da ração', icone: 'mg-racao', desdeCapitulo: 4, lugar: { x: 415, y: 345 }, fundo: 'fundo-cozinha',
-    como: 'Segure o dedo para despejar a ração e solte na faixa verde. Sempre cai mais um restinho!',
+    como: 'Segure o dedo para despejar a ração e solte na faixa verde. Sempre cai mais um restinho. Três potes errados e acabou!',
   },
   {
     id: 'coral', nome: 'Coral dos bichos', icone: 'mg-coral', desdeCapitulo: 4, lugar: { x: 1330, y: 960 }, fundo: 'fundo-coral', recorde: true,
-    como: 'Ouça a música do coral e toque nos bichos na mesma ordem. A cada rodada entra mais uma nota!',
+    como: 'Ouça a música do coral e toque nos bichos na mesma ordem. Não demore! Em algumas rodadas, é de trás para a frente.',
   },
   {
     id: 'trilha', fisio: true, nome: 'Trilha de voltagem', icone: 'mg-trilha', desdeCapitulo: 2, lugar: { x: 1150, y: 335 }, fundo: 'fundo-consultorio',

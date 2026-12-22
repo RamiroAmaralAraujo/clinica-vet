@@ -289,6 +289,10 @@
       "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (two tails, genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
       "largura": 832,
       "altura": 832
+    },
+    "passarinho": {
+      "prompt": "side view of a single small round chubby blue bird flying to the left, profile, both wings raised up, tiny orange beak, cream belly, short tail, whole body visible, centered, plain light gray background",
+      "negativo": "branch, tree, sky, clouds, front view, long neck, realistic feathers"
     }
   },
   "estilo_fim": "centered, (plain solid white background:1.2), high quality",

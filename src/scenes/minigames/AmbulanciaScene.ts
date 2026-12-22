@@ -1,8 +1,9 @@
 // Ambulância no trânsito: deslizar os carros para abrir caminho até a clínica. Regras em src/core/ambulancia.ts.
 import * as Phaser from 'phaser';
 import { LADO_DA_RUA, Transito } from '../../core/ambulancia';
-import { CARROS_CURTOS, CARROS_LONGOS, faseDaAmbulancia } from '../../data/ambulancia';
-import { confettiFx, smokeFx } from '../../ui/fx';
+import { CARROS_CURTOS, CARROS_LONGOS, DESFAZER, faseDaAmbulancia, PULA_FASES } from '../../data/ambulancia';
+import { folga } from '../../data/desafio';
+import { confettiFx, floatText, smokeFx } from '../../ui/fx';
 import { button, outlinedText, panel } from '../../ui/kit';
 import { COR, TXT } from '../../ui/paleta';
 import { som, vibrar } from '../../ui/som';
@@ -23,6 +24,7 @@ export class AmbulanciaScene extends CenaMinigame {
   private limites: [number, number] = [0, 0];
   private conta!: Phaser.GameObjects.Text;
   private saindo = false;
+  private botao!: Phaser.GameObjects.Container;
   private sirene?: Phaser.GameObjects.Image;
 
   constructor() {
@@ -30,7 +32,7 @@ export class AmbulanciaScene extends CenaMinigame {
   }
 
   private nomes() {
-    const [, texto] = faseDaAmbulancia(this.fase);
+    const [, texto] = faseDaAmbulancia(this.grau + PULA_FASES);
     let curto = this.fase;
     let longo = this.fase;
     return texto.split(' ').map((c, i) => `transito-${i === 0 ? 'ambulancia' : c[3] === '3' ? CARROS_LONGOS[longo++ % CARROS_LONGOS.length] : CARROS_CURTOS[curto++ % CARROS_CURTOS.length]}-${c[0] === 'h' ? 'deitado' : 'empe'}`);
@@ -42,7 +44,7 @@ export class AmbulanciaScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { carros: [], pega: -1, saindo: false, sirene: undefined });
-    this.t = new Transito(...faseDaAmbulancia(this.fase));
+    this.t = new Transito(...faseDaAmbulancia(this.grau + PULA_FASES), folga(this.grau, 2.3, 1.6));
     this.rua();
     panel(this, 60, 96, W - 120, 84, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
     outlinedText(this, W / 2, 122, 'Leve a ambulância até a saída', 28, '#ffffff', TXT.roxoEscuro).setDepth(41);
@@ -63,10 +65,7 @@ export class AmbulanciaScene extends CenaMinigame {
       this.carros.push(g);
       this.por(i);
     });
-    button(this, W / 2 - 148, 1146, 264, 80, 'Desfazer', COR.ciano, COR.cianoEscuro, () => this.desfazer(), 30).setDepth(30);
-    button(this, W / 2 + 148, 1146, 264, 80, 'Recomeçar', COR.roxo, COR.roxoBorda, () => {
-      if (this.jogando && !this.saindo) this.scene.restart({ fase: this.fase, direto: true });
-    }, 30).setDepth(30);
+    this.botao = button(this, W / 2, 1146, 330, 80, '', COR.ciano, COR.cianoEscuro, () => this.desfazer(), 30).setDepth(30);
     this.contar();
     this.aoArrastar((p, momento) => this.arrastar(p, momento));
   }
@@ -112,8 +111,10 @@ export class AmbulanciaScene extends CenaMinigame {
   }
 
   private contar() {
-    const m = this.t.movimentos;
-    this.conta.setText(`${m} ${m === 1 ? 'movimento' : 'movimentos'}   dá para sair em ${this.t.ideal}`);
+    this.contarLimite(this.conta, this.t.limite, this.t.movimentos, `   dá para sair em ${this.t.ideal}`);
+    const n = DESFAZER - this.t.desfeitas;
+    (this.botao.list[1] as Phaser.GameObjects.Text).setText(`Desfazer (${n})`);
+    this.botao.setAlpha(n ? 1 : 0.5);
   }
 
   protected comecar() {
@@ -121,7 +122,7 @@ export class AmbulanciaScene extends CenaMinigame {
   }
 
   private arrastar(p: { x: number; y: number }, momento: 'desce' | 'move' | 'sobe') {
-    if (this.saindo) return;
+    if (this.saindo || !this.jogando) return;
     if (momento === 'desce') {
       const col = Math.floor((p.x - X0) / L);
       const lin = Math.floor((p.y - Y0) / L);
@@ -149,6 +150,7 @@ export class AmbulanciaScene extends CenaMinigame {
     som('juntar', 1);
     this.contar();
     if (this.t.livre) this.partir();
+    else if (this.t.perdeu) this.semMovimentos(this.t.limite, `O trânsito travou! Dá para sair em ${this.t.ideal} movimentos: olhe o caminho antes de mexer.`, () => this.contar());
   }
 
   private encaixar(i: number) {
@@ -158,7 +160,11 @@ export class AmbulanciaScene extends CenaMinigame {
   private desfazer() {
     if (!this.jogando || this.saindo) return;
     const i = this.t.desfazer();
-    if (i < 0) return;
+    if (i < 0) {
+      som('erro');
+      if (this.t.desfeitas >= DESFAZER) floatText(this, W / 2, 1080, 'Acabaram!', '#ffd0d8', 95);
+      return;
+    }
     som('desfazer');
     this.encaixar(i);
     this.contar();

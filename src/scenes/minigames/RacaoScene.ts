@@ -5,6 +5,7 @@ import { faseDaRacao, FOME, RACAO } from '../../data/racao';
 import { confettiFx, floatText, heartsFx } from '../../ui/fx';
 import { outlinedText, panel } from '../../ui/kit';
 import { COR, TXT } from '../../ui/paleta';
+import { encaixada } from '../../ui/premio';
 import { visto } from '../../ui/quadros';
 import { som, vibrar } from '../../ui/som';
 import { ALTURA, W } from '../../ui/tela';
@@ -30,6 +31,8 @@ export class RacaoScene extends CenaMinigame {
   private pinga = 0;
   private barulho = 0;
   private notas: Medida[] = [];
+  private furo!: Phaser.GameObjects.Graphics;
+  private coracoes!: Phaser.GameObjects.Container;
 
   constructor() {
     super('racao');
@@ -41,7 +44,7 @@ export class RacaoScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { crista: [], graos: [], livres: [], pausa: false, pinga: 0, barulho: 0, notas: [] });
-    this.r = new Racao(faseDaRacao(this.fase));
+    this.r = new Racao(faseDaRacao(this.grau));
     this.texturas();
     this.pet = this.add.image(PET_X, MESA + 6, '').setOrigin(0.5, 1).setDepth(6);
     // bancada de madeira
@@ -62,6 +65,9 @@ export class RacaoScene extends CenaMinigame {
     frente.fillStyle(0x8a6fb0, 0.85);
     for (let k = 1; k < 10; k++) frente.fillRoundedRect(x + w / 2 - (k % 5 ? 22 : 38), base - (k / 10) * h - 2, k % 5 ? 22 : 38, 4, 2);
     this.faixa = this.add.graphics().setDepth(11);
+    this.furo = this.add.graphics().setDepth(10.5).setVisible(false);
+    this.furo.fillStyle(0x3a2560, 0.9).fillEllipse(x - w / 2 + 6, base - 34, 26, 34).fillStyle(0x1a0f2e, 1).fillEllipse(x - w / 2 + 3, base - 34, 15, 22);
+    this.coracoes = this.add.container(0, 0).setDepth(41);
     this.saco = this.add.image(x + 96, 392, 'mg-saco-racao').setDepth(12);
     this.saco.setScale(270 / this.saco.height).setAngle(-62);
     panel(this, 60, 96, W - 120, 84, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
@@ -113,10 +119,12 @@ export class RacaoScene extends CenaMinigame {
     this.tweens.add({ targets: im, scaleY: e * 1.02, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.marcar(1);
     this.fila();
+    const aviso = { nenhum: '', balanca: 'A faixa balança!', furado: 'Pote furado: ponha um pouco a mais!', some: 'Guarde a faixa na memória!' }[this.r.pedido.truque];
+    if (aviso && anda) this.anuncio(aviso, 300, TXT.dourado, 1100);
   }
 
   private marcar(alfa: number) {
-    const { alvo } = this.r.pedido;
+    const alvo = this.r.alvo();
     const { x, w, h, base } = POTE;
     const meia = this.r.cfg.faixa;
     const y = (n: number) => base - 4 - n * (h - 8);
@@ -126,7 +134,16 @@ export class RacaoScene extends CenaMinigame {
     this.faixa.fillStyle(0x1f9b4d, 1).fillTriangle(x - w / 2 - 44, y(alvo) - 20, x - w / 2 - 44, y(alvo) + 20, x - w / 2 - 12, y(alvo));
   }
 
+  /** Grãos escapando pelo furo do pote. */
+  private vazar() {
+    const g = this.add.image(POTE.x - POTE.w / 2, POTE.base - 34, 'racao-grao').setScale(0.7).setDepth(12);
+    this.tweens.add({ targets: g, x: g.x - Phaser.Math.Between(30, 80), y: MESA, angle: 200, duration: 260, ease: 'Quad.In', onComplete: () => g.destroy() });
+  }
+
   private fila() {
+    this.coracoes.removeAll(true);
+    for (let k = 0; k < RACAO.erros; k++) this.coracoes.add(encaixada(this, W / 2 + (k - 1) * 48, 214, 'combina-coracao', 40).setAlpha(k < RACAO.erros - this.r.erros ? 1 : 0.2));
+    this.aperto(this.r.erros === RACAO.erros - 1 ? 0 : 1);
     this.topoG.removeAll(true);
     const n = this.r.fila.length;
     this.r.fila.forEach((p, k) => {
@@ -188,7 +205,11 @@ export class RacaoScene extends CenaMinigame {
     const m = this.pausa ? null : this.r.passar(s);
     this.derramar(s);
     this.encher();
-    if (faseDaRacao(this.fase).some && this.r.nivel > 0.06 && !this.pausa) this.faixa.setAlpha(Math.max(0, this.faixa.alpha - s * 3));
+    const { truque } = this.r.pedido;
+    if (truque === 'balanca' && !this.pausa) this.marcar(1);
+    if (truque === 'some' && this.r.nivel > 0.06 && !this.pausa) this.faixa.setAlpha(Math.max(0, this.faixa.alpha - s * 3));
+    this.furo.setVisible(truque === 'furado');
+    if (truque === 'furado' && this.r.vazando && Math.random() < s * 26) this.vazar();
     if (m) this.medida(m);
   }
 
@@ -220,16 +241,29 @@ export class RacaoScene extends CenaMinigame {
     this.time.delayedCall(1050, () => {
       this.r.entregar(m);
       this.fila();
-      if (this.r.acabou) {
-        const p = this.r.perfeitos;
-        const bons = this.notas.filter((q) => q !== 'passou').length;
-        this.terminar({ estrelas: this.r.estrelas(), texto: `${bons} de ${this.notas.length} potes no ponto${p ? `, ${p} na medida exata` : ''}.` });
+      if (this.r.perdeu) {
+        this.terminar({ estrelas: 0, texto: `Três potes passaram da conta. Faltavam ${this.r.fila.length - this.r.vez} na fila. Solte um pouco antes da faixa!`, socorro: { da: '+1 coração', usar: () => {
+          this.r.perdoar();
+          this.fila();
+          this.seguir();
+        } } });
         return;
       }
-      this.tweens.add({ targets: this.pet, x: -240, duration: 260, ease: 'Quad.In', onComplete: () => {
-        this.chegar(true);
-        this.pausa = false;
-      } });
+      this.seguir();
     });
+  }
+
+  /** Próximo da fila, ou o fim. */
+  private seguir() {
+    if (this.r.acabou) {
+      const p = this.r.perfeitos;
+      const bons = this.notas.filter((q) => q !== 'passou').length;
+      this.terminar({ estrelas: this.r.estrelas(), texto: `${bons} de ${this.notas.length} potes no ponto${p ? `, ${p} na medida exata` : ''}.` });
+      return;
+    }
+    this.tweens.add({ targets: this.pet, x: -240, duration: 260, ease: 'Quad.In', onComplete: () => {
+      this.chegar(true);
+      this.pausa = false;
+    } });
   }
 }

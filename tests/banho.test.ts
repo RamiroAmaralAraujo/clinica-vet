@@ -3,7 +3,7 @@ import { Banho } from '../src/core/banho';
 import { BANHO, faseDoBanho, LACOS } from '../src/data/banho';
 
 const malha = Array.from({ length: 40 }, (_, i) => ({ x: (i % 8) * 60, y: Math.floor(i / 8) * 60 }));
-const cfg = { manchas: 6, pulgas: 0, sacode: false, tempo: 50 };
+const cfg = { manchas: 6, pulgas: 0, sacode: false, tempo: 50, limite: 70 };
 const lavar = (b: Banho, forca: number) => malha.forEach((p) => b.usar(p.x, p.y, forca));
 
 describe('Banho e tosa', () => {
@@ -59,11 +59,30 @@ describe('Banho e tosa', () => {
     expect(b.sacudir()).toEqual([]);
   });
 
+  it('a pulga solta suja de novo o que já estava limpo', () => {
+    const b = new Banho(malha, { ...cfg, manchas: 0, pulgas: 1 }, () => 0);
+    expect(b.passarTempo(BANHO.suja)).toBe(-1); // nada limpo ainda
+    lavar(b, 999);
+    const i = b.passarTempo(BANHO.suja);
+    expect(b.pontos[i]).toMatchObject({ sujo: true, pronto: false });
+    b.pegarPulga();
+    expect(b.passarTempo(BANHO.suja * 3)).toBe(-1);
+  });
+
+  it('a água acaba, e a segunda chance dá mais um pouco', () => {
+    const b = new Banho(malha, cfg, () => 0);
+    b.passarTempo(cfg.limite);
+    expect(b.perdeu).toBe(true);
+    b.maisTempo(15);
+    expect([b.perdeu, b.resta]).toEqual([false, 15]);
+  });
+
   it('as fases ficam mais difíceis sem passar do limite', () => {
     expect(faseDoBanho(1).pulgas).toBe(0);
     for (let n = 2; n < 60; n++) {
       expect(faseDoBanho(n).manchas).toBeGreaterThanOrEqual(faseDoBanho(n - 1).manchas);
       expect(faseDoBanho(n).tempo).toBeGreaterThanOrEqual(26);
+      expect(faseDoBanho(n).limite).toBeGreaterThan(faseDoBanho(n).tempo + 5);
     }
   });
 });

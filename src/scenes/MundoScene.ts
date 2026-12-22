@@ -106,6 +106,7 @@ export class MundoScene extends Phaser.Scene {
   private construir!: Phaser.GameObjects.Container;
   private modoEdicao = false;
   private modoFoto = false;
+  private abrirDiversao = false; // veio do "acabou a energia": abre os jogos rápidos ao chegar
   private inicioCamera?: { x: number; y: number };
   private andando = false;
   private indo = false; // a caminho de um minigame, do toque no ícone até a tela trocar
@@ -123,7 +124,8 @@ export class MundoScene extends Phaser.Scene {
     super('mundo');
   }
 
-  init(dados: { editar?: boolean; foto?: boolean; camera?: { x: number; y: number } } = {}) {
+  init(dados: { editar?: boolean; foto?: boolean; camera?: { x: number; y: number }; diversao?: boolean } = {}) {
+    this.abrirDiversao = !!dados.diversao;
     this.modoEdicao = !!dados.editar;
     this.modoFoto = !!dados.foto;
     this.inicioCamera = dados.camera;
@@ -214,6 +216,7 @@ export class MundoScene extends Phaser.Scene {
       this.falar(FALAS[this.g.chapter() - 1]);
     }
     this.time.addEvent({ delay: 1000, loop: true, callback: () => this.oferecerPremio() });
+    if (this.abrirDiversao) this.time.delayedCall(320, () => abrirDiversao(this));
     const aoVoltar = () => {
       this.atualizarHud();
       this.vizinhoNaCalcada();

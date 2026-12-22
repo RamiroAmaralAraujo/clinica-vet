@@ -42,7 +42,7 @@ export class QuenteFrioScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { potes: [], escolhido: -1, virando: false, fim: false });
-    this.q = new QuenteFrio(faseDoGel(this.fase), this.fase);
+    this.q = new QuenteFrio(faseDoGel(this.grau), this.fase);
     panel(this, 60, 96, W - 120, 96, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
     this.recado = outlinedText(this, W / 2, 126, '', 28, '#ffffff', TXT.roxoEscuro).setDepth(41);
     this.conta = outlinedText(this, W / 2, 165, '', 23, '#ffffff', TXT.roxoEscuro).setDepth(41);

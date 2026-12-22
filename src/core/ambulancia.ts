@@ -1,5 +1,8 @@
 // Regras da Ambulância no trânsito (sem Phaser): carros que só andam na própria rua, até a ambulância sair pela direita.
 
+import { DESFAZER } from '../data/ambulancia';
+import { Limite } from './limite';
+
 export const LADO_DA_RUA = 6;
 
 export interface Carro {
@@ -16,9 +19,12 @@ export function lerFase(texto: string): Carro[] {
 export class Transito {
   readonly carros: Carro[];
   movimentos = 0;
+  desfeitas = 0;
+  readonly limite: Limite;
   private feitos: { i: number; de: number }[] = [];
 
-  constructor(readonly ideal: number, texto: string) {
+  constructor(readonly ideal: number, texto: string, folga = 2) {
+    this.limite = new Limite(ideal, folga, 3);
     this.carros = lerFase(texto);
   }
 
@@ -52,10 +58,12 @@ export class Transito {
   }
 
   desfazer(): number {
+    if (this.desfeitas >= DESFAZER) return -1;
     const f = this.feitos.pop();
     if (!f) return -1;
     this.carros[f.i].casa = f.de;
     this.movimentos--;
+    this.desfeitas++;
     return f.i;
   }
 
@@ -63,9 +71,12 @@ export class Transito {
     return this.carros[0].casa === LADO_DA_RUA - this.carros[0].tamanho;
   }
 
+  get perdeu(): boolean {
+    return !this.livre && this.limite.resta(this.movimentos) <= 0;
+  }
+
   estrelas(): number {
-    if (!this.livre) return 0;
-    return this.movimentos <= this.ideal * 1.25 + 1 ? 3 : this.movimentos <= this.ideal * 1.9 + 3 ? 2 : 1;
+    return this.livre ? this.limite.estrelas(this.movimentos) : 0;
   }
 }
 

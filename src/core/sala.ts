@@ -1,9 +1,10 @@
 // Regras da Sala de espera (sem Phaser): cada paciente numa poltrona, com todos os pedidos atendidos.
 import { PACIENTES_DA_SALA, type CfgSala } from '../data/sala';
+import { Limite } from './limite';
 import { seeded } from './rng';
 
-/** longe: não são vizinhos; perto: são vizinhos; sol: quer a fileira da janela. Quem aparece é o índice do paciente. */
-export type Pedido = { tipo: 'longe' | 'perto'; a: number; b: number } | { tipo: 'sol'; a: number };
+/** longe: não são vizinhos; perto: são vizinhos; sol: quer a fileira da janela; fileira: na mesma fileira; canto: numa ponta da sala. Quem aparece é o índice do paciente. */
+export type Pedido = { tipo: 'longe' | 'perto' | 'fileira'; a: number; b: number } | { tipo: 'sol'; a: number } | { tipo: 'canto'; a: number };
 export type Estado = 'espera' | 'certo' | 'errado';
 
 /** Vizinho é quem está do lado, na frente ou atrás. */
@@ -13,12 +14,16 @@ export function vizinhos(x: number, y: number, colunas: number): boolean {
   return dl + dc === 1;
 }
 
+const canto = (x: number, colunas: number, linhas: number) => [0, colunas - 1].includes(x % colunas) && [0, linhas - 1].includes(Math.floor(x / colunas));
+
 /** `lugar[i]`: poltrona do paciente i, ou -1 se ele ainda não sentou. */
-export function atende(p: Pedido, lugar: number[], colunas: number): Estado {
+export function atende(p: Pedido, lugar: number[], colunas: number, linhas = 2): Estado {
   const a = lugar[p.a];
   if (p.tipo === 'sol') return a < 0 ? 'espera' : a < colunas ? 'certo' : 'errado';
+  if (p.tipo === 'canto') return a < 0 ? 'espera' : canto(a, colunas, linhas) ? 'certo' : 'errado';
   const b = lugar[p.b];
   if (a < 0 || b < 0) return 'espera';
+  if (p.tipo === 'fileira') return Math.floor(a / colunas) === Math.floor(b / colunas) ? 'certo' : 'errado';
   return vizinhos(a, b, colunas) === (p.tipo === 'perto') ? 'certo' : 'errado';
 }
 
@@ -37,9 +42,11 @@ export class Sala {
   readonly solucoes: number;
   readonly lugar: number[];
   movimentos = 0;
+  readonly limite: Limite;
 
   constructor(readonly cfg: CfgSala, semente: number) {
     const rng = seeded(semente * 7919 + 13);
+    this.limite = new Limite(cfg.pacientes, cfg.folga, 1);
     const sortear = <T>(l: T[]) => l.splice(Math.floor(rng() * l.length), 1)[0];
     const nomes = [...PACIENTES_DA_SALA];
     this.pacientes = Array.from({ length: cfg.pacientes }, () => sortear(nomes));
@@ -52,11 +59,15 @@ export class Sala {
     const todos: Pedido[] = [];
     for (let a = 0; a < cfg.pacientes; a++) {
       if (secreta[a] < c) todos.push({ tipo: 'sol', a });
-      for (let b = a + 1; b < cfg.pacientes; b++) todos.push({ tipo: vizinhos(secreta[a], secreta[b], c) ? 'perto' : 'longe', a, b });
+      if (cfg.novos && cfg.colunas > 2 && canto(secreta[a], c, cfg.linhas)) todos.push({ tipo: 'canto', a });
+      for (let b = a + 1; b < cfg.pacientes; b++) {
+        todos.push({ tipo: vizinhos(secreta[a], secreta[b], c) ? 'perto' : 'longe', a, b });
+        if (cfg.novos && cfg.colunas > 2 && Math.floor(secreta[a] / c) === Math.floor(secreta[b] / c)) todos.push({ tipo: 'fileira', a, b });
+      }
     }
     while (this.pedidos.length < cfg.pedidos && todos.length) {
       const provas = Array.from({ length: Math.min(4, todos.length) }, () => sortear(todos));
-      const restam = provas.map((p) => jeitos.filter((l) => atende(p, l, c) === 'certo'));
+      const restam = provas.map((p) => jeitos.filter((l) => atende(p, l, c, cfg.linhas) === 'certo'));
       let m = 0;
       restam.forEach((r, i) => { if (r.length < restam[m].length) m = i; });
       provas.forEach((p, i) => { if (i !== m) todos.push(p); });
@@ -81,16 +92,18 @@ export class Sala {
   }
 
   estado(p: Pedido): Estado {
-    return atende(p, this.lugar, this.cfg.colunas);
+    return atende(p, this.lugar, this.cfg.colunas, this.cfg.linhas);
   }
 
   get pronta(): boolean {
     return this.lugar.every((l) => l >= 0) && this.pedidos.every((p) => this.estado(p) === 'certo');
   }
 
+  get perdeu(): boolean {
+    return !this.pronta && this.limite.resta(this.movimentos) <= 0;
+  }
+
   estrelas(): number {
-    if (!this.pronta) return 0;
-    const n = this.pacientes.length;
-    return this.movimentos <= n + 2 ? 3 : this.movimentos <= n * 2 + 3 ? 2 : 1;
+    return this.pronta ? this.limite.estrelas(this.movimentos) : 0;
   }
 }

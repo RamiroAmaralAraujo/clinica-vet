@@ -30,16 +30,20 @@ export const BANHO = {
   sujeira: 2.2, // mancha pede tantas vezes mais
   agua: 0.2, // segundos de água num ponto
   vento: 0.2, // segundos de secador num ponto
+  suja: 5.5, // segundos que cada pulga leva para sujar um pedaço limpo
 };
 
 /** Manchas, pulgas, sacudidas e o tempo da estrela em cada fase. */
 export function faseDoBanho(n: number) {
-  const pulgas = n < 2 ? 0 : Math.min(6, 1 + Math.floor(n / 2));
+  const pulgas = n < 2 ? 0 : Math.min(7, 1 + Math.floor(n / 2));
+  const tempo = Math.max(26, 42 - n) + pulgas * 2;
   return {
     fregues: FREGUESES[(n - 1) % FREGUESES.length],
-    manchas: Math.min(26, 6 + n * 2),
+    manchas: Math.min(34, 6 + n * 2),
     pulgas,
     sacode: n >= 4, // no meio da espuma ele se sacode e perde um pouco dela
-    tempo: Math.max(26, 42 - n) + pulgas * 2,
+    tempo, // para a estrela da rapidez
+    limite: Math.round(tempo * Math.max(1.2, 1.5 - n * 0.012)), // a água acaba
+    mostra: Math.max(1.4, 3.2 - n * 0.12), // segundos com o laço pedido à vista
   };
 }

@@ -1,7 +1,7 @@
 // Coral dos bichos: ouvir a música e repetir tocando nos cantores, na mesma ordem. Regras em src/core/coral.ts.
 import * as Phaser from 'phaser';
-import { Coral } from '../../core/coral';
-import { CANTORES, CORAL, ritmo } from '../../data/coral';
+import { Coral, type Resposta } from '../../core/coral';
+import { CANTORES, CORAL, paciencia, ritmo } from '../../data/coral';
 import { confettiFx, floatText } from '../../ui/fx';
 import { outlinedText, panel } from '../../ui/kit';
 import { COR, TXT } from '../../ui/paleta';
@@ -20,6 +20,7 @@ export class CoralScene extends CenaMinigame {
   private vez = false; // o jogador pode tocar
   private topoG!: Phaser.GameObjects.Container;
   private aviso!: Phaser.GameObjects.Text;
+  private espera!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super('coral');
@@ -34,6 +35,7 @@ export class CoralScene extends CenaMinigame {
     this.c = new Coral();
     panel(this, 60, 96, W - 120, 108, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
     this.topoG = this.add.container(0, 0).setDepth(41);
+    this.espera = this.add.graphics().setDepth(41);
     this.aviso = outlinedText(this, W / 2, 262, '', 46, '#ffffff', TXT.roxoEscuro).setDepth(41);
     CANTORES.forEach((q, i) => {
       const [x, y] = LUGARES[i];
@@ -74,14 +76,14 @@ export class CoralScene extends CenaMinigame {
     if (!this.jogando) return;
     this.vez = false;
     this.painel();
-    this.aviso.setText('Ouça...');
+    this.aviso.setText(this.c.contrario ? 'Ouça: vai ser ao contrário!' : 'Ouça...').setColor(this.c.contrario ? TXT.dourado : '#ffffff');
     const r = ritmo(this.c.rodada) * 1000;
     const notas = [...this.c.sequencia];
     notas.forEach((i, k) => this.time.delayedCall(350 + k * r, () => this.jogando && this.soar(i, r)));
     this.time.delayedCall(350 + notas.length * r + 80, () => {
       if (!this.jogando) return;
       this.vez = true;
-      this.aviso.setText('Sua vez!');
+      this.aviso.setText(this.c.contrario ? 'De trás para a frente!' : 'Sua vez!').setColor(this.c.contrario ? TXT.dourado : '#ffffff');
       this.tweens.add({ targets: this.aviso, scale: 1.15, duration: 140, yoyo: true });
     });
   }
@@ -104,6 +106,20 @@ export class CoralScene extends CenaMinigame {
     const r = this.c.cantar(i);
     this.soar(i);
     vibrar(10);
+    this.responder(r);
+  }
+
+  /** O tempo para tocar a próxima nota só corre na vez do jogador. */
+  protected passo(s: number) {
+    this.espera.clear();
+    if (!this.vez) return;
+    const r = this.c.esperar(s);
+    const parte = Math.max(0, this.c.resta / paciencia(this.c.rodada));
+    this.espera.fillStyle(0x3a2560, 0.35).fillRoundedRect(130, 214, W - 260, 14, 7).fillStyle(parte < 0.35 ? 0xff5a6e : COR.verde, 1).fillRoundedRect(130, 214, Math.max(14, (W - 260) * parte), 14, 7);
+    if (r) this.responder(r, true);
+  }
+
+  private responder(r: Resposta, demorou = false) {
     if (r === 'certo') {
       this.painel();
       return;
@@ -130,7 +146,7 @@ export class CoralScene extends CenaMinigame {
     this.cameras.main.shake(130, 0.006);
     this.painel();
     if (r === 'errou') {
-      this.aviso.setText('Quase! De novo...');
+      this.aviso.setText(demorou ? 'Demorou! De novo...' : 'Errou! De novo...');
       this.time.delayedCall(1100, () => this.apresentar());
       return;
     }
@@ -140,6 +156,10 @@ export class CoralScene extends CenaMinigame {
     this.time.delayedCall(500, () => this.terminar({
       estrelas: this.c.estrelas(), pontos: n,
       texto: `${n === 1 ? '1 rodada completa' : `${n} rodadas completas`}.${falta ? ` A próxima estrela vem com ${falta}.` : ' O bairro inteiro aplaudiu!'}`,
+      socorro: { da: '+1 coração', usar: () => {
+        this.c.voltar();
+        this.apresentar();
+      } },
     }));
   }
 

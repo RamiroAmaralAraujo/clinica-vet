@@ -53,6 +53,11 @@ export const FASES_AMBULANCIA: [number, string][] = [
 export const CARROS_CURTOS = ['carro-vermelho', 'carro-turquesa', 'carro-amarelo', 'carro-roxo', 'carro-azul'];
 export const CARROS_LONGOS = ['onibus', 'caminhao'];
 
+/** Quantas vezes dá para desfazer numa partida. */
+export const DESFAZER = 3;
+/** A primeira fase do jogo já começa daqui na lista: as anteriores são passeio. */
+export const PULA_FASES = 4;
+
 /** Passou da última fase, recomeça da metade para a frente. */
 export function faseDaAmbulancia(n: number): [number, string] {
   const t = FASES_AMBULANCIA.length;

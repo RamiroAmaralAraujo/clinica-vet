@@ -22,6 +22,7 @@ const ARTE: Record<string, { tex: string; lado: number; desce?: number }> = {
   caixas: { tex: 'mg-caixas', lado: 136 },
   arbusto: { tex: 'mg-rua-arbusto', lado: 116 },
   poca: { tex: 'corrida-poca', lado: 136 },
+  passaro: { tex: 'mg-passarinho', lado: 96 },
   osso: { tex: 'combina-osso', lado: 58 },
   coracao: { tex: 'combina-coracao', lado: 60 },
 };
@@ -44,6 +45,8 @@ export class CorridaScene extends CenaMinigame {
   private carro!: Phaser.GameObjects.Image;
   private placar!: Phaser.GameObjects.Text;
   private ossos!: Phaser.GameObjects.Text;
+  private selo!: Phaser.GameObjects.Text;
+  private vezes = 1;
   private vidas: Phaser.GameObjects.Image[] = [];
   private estrelas = 0;
 
@@ -52,7 +55,7 @@ export class CorridaScene extends CenaMinigame {
   }
 
   protected pecas() {
-    return ['cone', 'hidrante', 'lixeira', 'caixas', 'rua-arvore', 'rua-arvore-alta', 'rua-poste', 'rua-arbusto', 'rua-banco', 'rua-carro-vermelho', 'rua-carro-turquesa', ...CASAS];
+    return ['passarinho', 'cone', 'hidrante', 'lixeira', 'caixas', 'rua-arvore', 'rua-arvore-alta', 'rua-poste', 'rua-arbusto', 'rua-banco', 'rua-carro-vermelho', 'rua-carro-turquesa', ...CASAS];
   }
 
   protected carregar() {
@@ -60,7 +63,7 @@ export class CorridaScene extends CenaMinigame {
   }
 
   protected montar() {
-    Object.assign(this, { faixas: [], vistos: new Map(), vidas: [], estrelas: 0 });
+    Object.assign(this, { faixas: [], vistos: new Map(), vidas: [], estrelas: 0, vezes: 1 });
     this.c = new Corrida();
     this.texturas();
     const topo = -FOLGA;
@@ -141,6 +144,7 @@ export class CorridaScene extends CenaMinigame {
     this.placar = outlinedText(this, W / 2, 137, '0', 48, '#ffffff', TXT.roxoEscuro).setDepth(41);
     encaixada(this, 556, 137, 'combina-osso', 50).setDepth(41);
     this.ossos = outlinedText(this, 626, 137, '0', 34, '#ffffff', TXT.roxoEscuro).setDepth(41);
+    this.selo = outlinedText(this, 610, 214, '', 38, TXT.dourado, '#8a4500').setDepth(41);
   }
 
   protected comecar() {
@@ -160,7 +164,7 @@ export class CorridaScene extends CenaMinigame {
     const a = ARTE[p.tipo];
     const im = this.add.image(0, 0, a.tex).setDepth(p.tipo === 'poca' ? 8 : 11);
     im.setScale(a.lado / Math.max(im.width, im.height));
-    im.setOrigin(0.5, p.tipo === 'osso' || p.tipo === 'coracao' ? 0.5 : p.tipo === 'poca' ? 0.35 : 1);
+    im.setOrigin(0.5, p.tipo === 'osso' || p.tipo === 'coracao' ? 0.5 : p.tipo === 'poca' ? 0.35 : p.tipo === 'passaro' ? 0.5 : 1);
     this.vistos.set(p.id, im);
     return im;
   }
@@ -180,6 +184,9 @@ export class CorridaScene extends CenaMinigame {
         vibrar(40);
         this.cameras.main.shake(140, 0.008);
         floatText(this, CAO_X + 30, CHAO - 150, 'Opa!', '#ffd0d8', 95);
+      } else if (e.tipo === 'escapou') {
+        som('desfazer');
+        floatText(this, CAO_X + 20, CHAO - 150, 'Escapou um!', '#ffd0d8', 95);
       } else this.acabar();
     }
     const dx = this.c.x - antes;
@@ -198,10 +205,10 @@ export class CorridaScene extends CenaMinigame {
     const vivos = new Set<number>();
     for (const p of this.c.pista) {
       const x = CAO_X + p.x - this.c.x;
-      if (x > W + 120) continue;
+      if (x > W + 120) continue; // ainda fora da tela
       vivos.add(p.id);
       const im = this.vistos.get(p.id) ?? this.desenho(p);
-      const solto = p.tipo === 'osso' || p.tipo === 'coracao';
+      const solto = p.tipo === 'osso' || p.tipo === 'coracao' || p.tipo === 'passaro';
       im.setPosition(x, solto ? CHAO - p.y - p.alto / 2 + Math.sin(this.c.tempo * 5 + p.id) * 4 : CHAO + 8);
     }
     for (const [id, im] of this.vistos) if (!vivos.has(id)) {
@@ -210,6 +217,16 @@ export class CorridaScene extends CenaMinigame {
     }
     this.placar.setText(`${this.c.pontos}`);
     this.ossos.setText(String(this.c.ossos));
+    if (this.c.vezes !== this.vezes) {
+      if (this.c.vezes > this.vezes) {
+        som('juntar', this.c.vezes * 3);
+        floatText(this, CAO_X + 60, CHAO - 210, `Ossinhos x${this.c.vezes}!`, TXT.dourado, 95);
+      }
+      this.vezes = this.c.vezes;
+      this.selo.setText(this.vezes > 1 ? `x${this.vezes}` : '');
+      if (this.vezes > 1) this.tweens.add({ targets: this.selo, scale: { from: 1.7, to: 1 }, duration: 260, ease: 'Back.Out' });
+    }
+    this.aperto(this.c.vidas > 1 ? 1 : 0);
     this.vidas.forEach((v, k) => v.setAlpha(k < this.c.vidas ? 1 : 0.2));
     const e = this.c.estrelas();
     if (e > this.estrelas) {
@@ -238,6 +255,9 @@ export class CorridaScene extends CenaMinigame {
     this.tweens.add({ targets: this.cao, y: CHAO + 6, duration: 200 });
     const falta = CORRIDA.metas.find((m) => this.c.pontos < m);
     const conta = `${this.c.metros} metros e ${this.c.ossos} ${this.c.ossos === 1 ? 'ossinho' : 'ossinhos'}: ${this.c.pontos} pontos.`;
-    this.terminar({ estrelas: this.c.estrelas(), pontos: this.c.pontos, texto: falta ? `${conta} A próxima estrela vem com ${falta}.` : conta });
+    this.terminar({ estrelas: this.c.estrelas(), pontos: this.c.pontos, texto: falta ? `${conta} A próxima estrela vem com ${falta}.` : conta, socorro: { da: '+1 coração', usar: () => {
+      this.c.voltar();
+      this.cao.play('mg-galope');
+    } } });
   }
 }

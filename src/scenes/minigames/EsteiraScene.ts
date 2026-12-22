@@ -50,7 +50,7 @@ export class EsteiraScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { patos: [], registros: null, segura: false, nivel: NIVEIS[1], rola: 0, onda: 0, pingo: 0 });
-    const cfg = faseDaEsteira(this.fase);
+    const cfg = faseDaEsteira(this.grau);
     this.e = new Esteira(cfg, this.fase);
 
     // topo: relógio e quanto da sessão já valeu, com a marca de cada estrela

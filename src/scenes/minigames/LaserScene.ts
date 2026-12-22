@@ -42,7 +42,7 @@ export class LaserScene extends CenaMinigame {
 
   protected montar() {
     Object.assign(this, { espelhos: [], dores: [], tempo: 0, fim: false });
-    const cfg = faseDoLaser(this.fase);
+    const cfg = faseDoLaser(this.grau);
     this.l = new Laser(cfg, this.fase);
     this.L = Math.min(108, Math.floor(610 / cfg.colunas), Math.floor(770 / cfg.linhas));
     const L = this.L;

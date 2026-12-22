@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LADO_DA_RUA, lerFase, resolver, Transito } from '../src/core/ambulancia';
-import { faseDaAmbulancia, FASES_AMBULANCIA } from '../src/data/ambulancia';
+import { DESFAZER, faseDaAmbulancia, FASES_AMBULANCIA } from '../src/data/ambulancia';
 
 describe('Ambulância no trânsito', () => {
   it('toda fase tem saída, no número de movimentos anotado, e cada vez mais longa', () => {
@@ -35,6 +35,14 @@ describe('Ambulância no trânsito', () => {
     expect(u.mover(1, 4)).toBe(true);
     expect(u.desfazer()).toBe(1);
     expect([u.movimentos, u.carros[1].casa, u.desfazer()]).toEqual([0, 1, -1]);
+    for (let k = 1; k < DESFAZER; k++) {
+      u.mover(1, 4);
+      expect(u.desfazer()).toBe(1);
+    }
+    u.mover(1, 4);
+    expect(u.desfazer()).toBe(-1); // acabaram
+    u.movimentos = u.limite.total;
+    expect(u.perdeu).toBe(true);
   });
 
   it('depois da última fase continua com as mais difíceis', () => {

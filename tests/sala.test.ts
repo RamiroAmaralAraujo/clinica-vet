@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { atende, Sala, vizinhos } from '../src/core/sala';
+import { dureza } from '../src/data/desafio';
 import { faseDaSala } from '../src/data/sala';
 
 /** Senta um por um, voltando atrás quando um pedido quebra. */
@@ -10,7 +11,7 @@ function resolver(s: Sala, i = 0, lugar = s.pacientes.map(() => -1)): number[] |
     if (s.vasos.includes(p) || lugar.includes(p)) continue;
     const l = [...lugar];
     l[i] = p;
-    if (s.pedidos.some((q) => atende(q, l, colunas) === 'errado')) continue;
+    if (s.pedidos.some((q) => atende(q, l, colunas, linhas) === 'errado')) continue;
     const r = resolver(s, i + 1, l);
     if (r) return r;
   }
@@ -19,8 +20,10 @@ function resolver(s: Sala, i = 0, lugar = s.pacientes.map(() => -1)): number[] |
 
 describe('Sala de espera', () => {
   it('toda fase tem solução, com poucos jeitos certos', () => {
+    const tipos = new Set<string>();
     for (let n = 1; n <= 40; n++) {
-      const s = new Sala(faseDaSala(n), n);
+      const s = new Sala(faseDaSala(dureza(n)), n);
+      for (const p of s.pedidos) tipos.add(p.tipo);
       const r = resolver(s);
       expect(r, `fase ${n}`).not.toBeNull();
       expect(s.pedidos.length).toBeGreaterThanOrEqual(2);
@@ -30,6 +33,17 @@ describe('Sala de espera', () => {
       expect(s.pronta).toBe(true);
       expect(s.estrelas()).toBe(3);
     }
+    expect([...tipos].sort()).toEqual(['canto', 'fileira', 'longe', 'perto', 'sol']);
+  });
+
+  it('canto é ponta da sala, fileira é a mesma linha, e trocar demais perde', () => {
+    const e = (tipo: 'canto', a: number) => atende({ tipo, a: 0 }, [a], 3, 3);
+    expect([0, 1, 2, 3, 4, 8].map((a) => e('canto', a))).toEqual(['certo', 'errado', 'certo', 'errado', 'errado', 'certo']);
+    expect(atende({ tipo: 'fileira', a: 0, b: 1 }, [0, 2], 3)).toBe('certo');
+    expect(atende({ tipo: 'fileira', a: 0, b: 1 }, [0, 3], 3)).toBe('errado');
+    const s = new Sala(faseDaSala(4), 4);
+    s.movimentos = s.limite.total;
+    expect(s.perdeu).toBe(true);
   });
 
   it('a mesma fase é sempre igual', () => {
