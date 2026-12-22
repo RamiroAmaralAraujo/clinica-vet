@@ -3,6 +3,7 @@ import { BALANCE, LOCKED_CELLS, PULGAS, START_WRAPPED } from '../data/balance';
 import { BAUS, type BauId } from '../data/baus';
 import { caso, casosDoCapitulo, ULTIMO_CAPITULO, metaDeAtendimentos, type CasoDef } from '../data/casos';
 import { CHAINS, MAX_LEVEL, type ChainId } from '../data/chains';
+import { Adocao, adocaoNova } from './adocao';
 import { Ajudantes } from './ajudantes';
 import { GENERATORS, GENERATOR_MAX_LEVEL, GENERATOR_UPGRADES, type GeneratorDef, type GeneratorUpgrade } from '../data/generators';
 import { PATIENTS, PET_NAMES } from '../data/patients';
@@ -22,7 +23,7 @@ import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -73,6 +74,7 @@ export class Game {
   readonly diversao: Diversao;
   readonly festas: Festas;
   readonly cartas: Cartas;
+  readonly adocao: Adocao;
   readonly ajudantes: Ajudantes;
   readonly construcao: Construcao;
   private rng: Rng;
@@ -87,6 +89,7 @@ export class Game {
     this.diversao = new Diversao(this, rng);
     this.festas = new Festas(this);
     this.cartas = new Cartas(this);
+    this.adocao = new Adocao(this);
     this.ajudantes = new Ajudantes(this);
     this.construcao = new Construcao(this);
     this.relocateFromLocked();
@@ -125,6 +128,7 @@ export class Game {
       mundoVisto: 0,
       turbo: false,
       proximoRelampago: 0,
+      adocao: adocaoNova(),
       ajudantes: {},
       historia: { capitulo: 1, atendidos: 0, casos: [], semanas: 0, naSemana: 0 },
       pedidosNaAbertura: 0,

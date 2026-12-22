@@ -18,7 +18,7 @@ import type { Order, OrderItem, SaveData, SaveDiversao } from './types';
 
 export type PainelDiversao =
   | 'cavar' | 'receita' | 'memoria' | 'pesca' | 'pergunta' | 'ladeira' | 'fasedodia' | 'bingo' | 'van' | 'lojinha'
-  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa' | 'carteirinha' | 'cartas' | 'plantao' | 'ajudantes' | 'prontuarios' | 'guia';
+  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa' | 'carteirinha' | 'cartas' | 'plantao' | 'ajudantes' | 'prontuarios' | 'guia' | 'adocao';
 
 export type Dica = 'certo' | 'lugar' | 'nao';
 
@@ -344,7 +344,7 @@ export class Diversao {
     return PREMIO_FASE_DO_DIA;
   }
 
-  // ---------- entregas com itens do tabuleiro (bingo e van) ----------
+  // ---------- entregas com itens do tabuleiro (bingo, van e adoção) ----------
 
   private sortearItem(menos: number): OrderItem {
     const lv = levelDef(this.todo.level);
@@ -360,7 +360,7 @@ export class Diversao {
     return this.casaDoItem(it) >= 0;
   }
 
-  private entregarItem(it: OrderItem, porValor: number): number | null {
+  entregarItem(it: OrderItem, porValor: number): number | null {
     const casa = this.casaDoItem(it);
     if (casa < 0) return null;
     this.game.tirarDoTabuleiro(casa);
@@ -579,6 +579,7 @@ export class Diversao {
   pendentes(now = Date.now()): PainelDiversao[] {
     if (!this.aberta()) return [];
     const out: PainelDiversao[] = [];
+    if (this.game.adocao.pendente()) out.push('adocao');
     if (prontuarioParaGuardar(this.game)) out.push('prontuarios');
     if (this.podeMemoria(now)) out.push('memoria');
     if (this.podeResponder(now)) out.push('pergunta');

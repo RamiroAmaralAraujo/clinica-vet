@@ -56,6 +56,7 @@ export interface SaveData {
   mundoVisto: number; // quantas tarefas de reforma o mini mundo já mostrou acontecendo
   turbo: boolean; // geradores no modo turbo (2 de energia, item um nível acima)
   proximoRelampago: number; // epoch ms a partir de quando pode surgir outro presente-relâmpago
+  adocao: SaveAdocao; // cantinho da adoção (src/core/adocao.ts)
   ajudantes: Record<string, number>; // nível de cada ajudante (src/core/ajudantes.ts)
   historia: ProgressoHistoria; // capítulo, atendimentos nele e casos especiais
   pedidosNaAbertura: number; // pedidos atendidos quando a clínica foi inaugurada (a loja do modo construção conta daí)
@@ -116,6 +117,12 @@ export interface SavePremios {
   corrida: { eu: number; jogadoMs: number; rivais: number[]; lugar: number | null } | null;
   corridaLivreEm: number;
   ausencia: { vistoEm: number; moedas: number; horas: number };
+}
+
+export interface SaveAdocao {
+  feitas: string[]; // bichinhos que já têm família
+  cuidados: number[]; // cuidados já dados ao que está na clínica
+  erradas: number[]; // famílias que já se mostraram erradas para ele
 }
 
 export interface SaveDiversao {

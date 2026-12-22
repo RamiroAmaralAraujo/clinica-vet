@@ -33,3 +33,4 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Casos com fisioterapia | Os casos difíceis dos capítulos 5 a 10 agora também pedem itens da Fisioterapia | No ar |
 | Sem energia? Jogue | A tela de energia mostra quantos ingressos você tem e leva direto para a Diversão | No ar |
 | Guia da clínica | Botão de bússola na cidade com 12 convites em três etapas (Dona Lurdes, Téo e Bia). Cada tela nova experimentada rende um presente, e o botão "Ir" leva direto para ela. Some quando termina | No ar |
+| Cantinho da adoção | A partir do capítulo 4, doze bichinhos sem dono chegam à clínica. A Fabrine cuida deles com itens e moedas e escolhe, pelas pistas, qual das três famílias combina. Cada um tem começo e final de história | No ar |
