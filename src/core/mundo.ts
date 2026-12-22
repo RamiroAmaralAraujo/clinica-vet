@@ -52,7 +52,7 @@ export function pontosDeInteresse(e: EstadoMundo): PontoDeInteresse[] {
 /** Onde fica o martelinho de cada tarefa e até onde a Fabrine anda para fazê-la. */
 const ANCORA_DA_TAREFA: Record<string, string> = {
   terreno: 'icone-terreno', banco: 'icone-banco', casinha: 'icone-casinha', parquinho: 'icone-terreno',
-  piscina: 'icone-piscina', jardim: 'icone-jardim', fachada: 'icone-clinica',
+  piscina: 'icone-piscina', jardim: 'trilha-dir-1', fachada: 'icone-clinica',
 };
 const DESTINO_DA_TAREFA: Record<string, string> = {
   terreno: 'parquinho', banco: 'banco', casinha: 'parquinho', parquinho: 'parquinho',

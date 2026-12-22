@@ -63,6 +63,7 @@ export class MundoScene extends Phaser.Scene {
   private modoEdicao = false;
   private inicioCamera?: { x: number; y: number };
   private andando = false;
+  private indo = false; // a caminho de um minigame, do toque no ícone até a tela trocar
   private balaoAberto = false;
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
@@ -80,6 +81,7 @@ export class MundoScene extends Phaser.Scene {
     this.camadas = new Map();
     this.icones = [];
     this.andando = false;
+    this.indo = false;
     this.balaoAberto = false;
     this.arrasto = null;
     this.revelando = false;
@@ -183,7 +185,7 @@ export class MundoScene extends Phaser.Scene {
   /** Mostra sozinho o que rendeu enquanto o jogador esteve fora e, uma vez por dia, o presente diário. */
   private oferecerPremio() {
     this.atualizarHud();
-    if (this.revelando || this.andando || this.arrasto || this.g.revelacaoPendente() || this.registry.get('trocandoTela')) return;
+    if (this.revelando || this.indo || this.andando || this.arrasto || this.g.revelacaoPendente() || this.registry.get('trocandoTela')) return;
     const pr = this.g.premios;
     if (this.g.state.premios.ausencia.moedas > 0) return abrirPremios(this, 'fora');
     const hoje = diaDe(Date.now());
@@ -319,7 +321,7 @@ export class MundoScene extends Phaser.Scene {
     this.destacar(this.fabrine);
     this.respirar();
     this.fabrine.setInteractive({ useHandCursor: true }).on('pointerup', () => {
-      if (this.arrasto?.moveu || this.andando) return;
+      if (this.arrasto?.moveu || this.andando || this.indo) return;
       this.acenar();
       this.falar(FALAS[this.g.chapter() - 1]);
     });
@@ -522,7 +524,7 @@ export class MundoScene extends Phaser.Scene {
     c.setScale(0);
     this.tweens.add({ targets: c, scale: 1, duration: 320, delay: 150 + k * 90, ease: 'Back.Out' });
     c.on('pointerup', () => {
-      if (this.arrasto?.moveu || this.andando || this.revelando) return;
+      if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
       som('toque');
       this.tweens.add({ targets: c, scale: 0.9, duration: 80, yoyo: true });
       this.tocar(p);
@@ -535,6 +537,7 @@ export class MundoScene extends Phaser.Scene {
       this.aviso('Novo minigame chega em breve!');
       return;
     }
+    this.indo = true;
     const alvo = p.objeto ? this.g.construcao.primeiro(p.objeto) : undefined;
     this.andarAte(alvo ? this.g.construcao.frente(alvo) : casaDoPonto(p.destino), () =>
       this.acenar(() => {
@@ -807,7 +810,7 @@ export class MundoScene extends Phaser.Scene {
     botao.add(outlinedText(this, 0, 44, 'Construir', 20, '#ffffff', aberta ? TXT.cianoEscuro : '#5d5470'));
     botao.setSize(92, 96).setInteractive({ useHandCursor: true });
     botao.on('pointerup', () => {
-      if (this.arrasto?.moveu || this.andando || this.revelando) return;
+      if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
       som('toque');
       this.arrasto = null;
       this.abrirEdicao();
@@ -832,7 +835,7 @@ export class MundoScene extends Phaser.Scene {
     botao.add([g, ic, outlinedText(this, 0, 44, 'Prêmios', 20, '#ffffff', '#8a1d4c'), alerta]);
     botao.setSize(92, 96).setInteractive({ useHandCursor: true });
     botao.on('pointerup', () => {
-      if (this.arrasto?.moveu || this.andando || this.revelando) return;
+      if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
       som('toque');
       this.arrasto = null;
       abrirPremios(this);
