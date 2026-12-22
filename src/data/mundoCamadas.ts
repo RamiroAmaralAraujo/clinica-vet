@@ -14,7 +14,7 @@ export interface Camada {
 export const TAMANHO_MAPA = { w: 1840, h: 1540 };
 
 /** Região do mapa que a câmera pode mostrar (px lógicos); a cidade continua além dela por todos os lados. */
-export const AREA_CAMERA = { x: 120, y: 120, w: 1600, h: 1300 };
+export const AREA_CAMERA = { x: 120, y: 0, w: 1600, h: 1420 };
 
 export const CAMADAS: Record<string, Camada> = {
   'cidade-casa-1': { x: 0, y: 731, w: 726, h: 509, base: 1000.9 },

@@ -185,7 +185,7 @@ export class EdicaoTerreno {
     c.add(panel(cena, 0, 0, CARTAO.w, CARTAO.h, o.liberado ? 0xffffff : 0xe4dcec, o.liberado ? COR.lavandaBorda : 0xb9aac9, 20));
     const img = cena.add.image(CARTAO.w / 2, 74, `mundo-obj-${this.terreno.arte(o.def.id, 0)}`);
     img.setScale(Math.min(116 / img.width, 92 / img.height, 0.9));
-    if (!o.liberado) img.setTint(0x6d6180).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45);
+    if (!o.liberado) img.setTint(0x5a4a78).setAlpha(0.55);
     c.add([img, plainText(cena, CARTAO.w / 2, 22, o.def.nome, 19, o.liberado ? TXT.roxoEscuro : TXT.suave)]);
     // pegada em casas
     if (o.liberado) c.add(plainText(cena, CARTAO.w / 2, 134, `${o.def.largura} x ${o.def.fundo}`, 16, TXT.suave));
@@ -236,6 +236,7 @@ export class EdicaoTerreno {
     let x = -(larg.reduce((a, b) => a + b, 0) + (botoes.length - 1) * 8) / 2;
     botoes.forEach((b, i) => {
       const bt = button(this.cena, x + larg[i] / 2, 0, larg[i], 66, b.nome, b.cor, b.borda, b.acao, 23);
+      bt.setScrollFactor(0); // dentro de um container, o toque usa a rolagem do próprio botão
       this.barra.add(bt);
       x += larg[i] + 8;
     });

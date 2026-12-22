@@ -59,6 +59,7 @@ export class MundoScene extends Phaser.Scene {
   private fabrine!: Phaser.GameObjects.Sprite;
   private fabCasa: Ponto = CALCADA;
   private terreno!: Terreno;
+  private construir!: Phaser.GameObjects.Container;
   private modoEdicao = false;
   private inicioCamera?: { x: number; y: number };
   private andando = false;
@@ -127,7 +128,8 @@ export class MundoScene extends Phaser.Scene {
     const xs = alvos.map((a) => a.x);
     const ys = alvos.map((a) => a.y);
     if (this.inicioCamera) this.rolar(this.inicioCamera.x, this.inicioCamera.y);
-    else this.rolar((Math.min(...xs) + Math.max(...xs)) / 2 - W / 2, (Math.min(...ys) + Math.max(...ys)) / 2 - H * 0.55);
+    // um pouco para a esquerda: a coluna de botões da direita não cobre os ícones
+    else this.rolar((Math.min(...xs) + Math.max(...xs)) / 2 - W / 2 + 20, (Math.min(...ys) + Math.max(...ys)) / 2 - H * 0.55);
     this.arrastar();
     this.ambiente();
     this.transito();
@@ -174,7 +176,8 @@ export class MundoScene extends Phaser.Scene {
   private ancora(p: PontoDeInteresse): Ponto {
     const o = p.objeto ? this.g.construcao.primeiro(p.objeto) : undefined;
     const a = o ? this.terreno.alto(o.id) : ponto(p.ancora);
-    return { x: a.x + (p.desvio ?? 0), y: a.y };
+    // objeto alto no fundo do terreno: o balão desce para não sumir embaixo do topo da tela
+    return { x: a.x + (p.desvio ?? 0), y: Math.max(a.y, AREA_CAMERA.y + 330) };
   }
 
   /** Mostra sozinho o que rendeu enquanto o jogador esteve fora e, uma vez por dia, o presente diário. */
@@ -350,7 +353,7 @@ export class MundoScene extends Phaser.Scene {
   private aoLadoDaPorta(): Ponto {
     const clinica = this.g.construcao.primeiro('clinica')!;
     const f = this.g.construcao.frente(clinica);
-    return clinica.giro % 2 ? { x: f.x, y: f.y - 2 } : { x: f.x + 2, y: f.y };
+    return clinica.giro % 2 ? { x: f.x, y: f.y - 3 } : { x: f.x + 2, y: f.y };
   }
 
   private profundidadeEm(p: Ponto) {
@@ -599,6 +602,9 @@ export class MundoScene extends Phaser.Scene {
           som('festa');
           confettiFx(this, cx, cy - 80, 60, ICONES + 15);
           floatText(this, Phaser.Math.Clamp(cx, cam.scrollX + 200, cam.scrollX + W - 200), Phaser.Math.Clamp(cy - 60, cam.scrollY + 260, cam.scrollY + H - 200), `${tarefa.nome}: pronto!`, '#ffe14d', ICONES + 20);
+          // a primeira tarefa destranca o modo construção
+          this.construir.destroy();
+          this.construir = this.botaoConstruir(656, 346).setScrollFactor(0).setDepth(ICONES + 100);
           if (k === 1) this.aviso('Toque em Construir para arrumar o terreno!');
           else if (tarefa.id === 'jardim') this.aviso('Mudas de presente: estão em Construir, Guardados!');
         });
@@ -765,7 +771,7 @@ export class MundoScene extends Phaser.Scene {
     fixo(iconButton(this, 668, 52, 'engrenagem', () => window.dispatchEvent(new CustomEvent('open-menu'))));
     const { botao, alerta } = this.botaoPremios(656, 218);
     fixo(botao);
-    fixo(this.botaoConstruir(656, 346));
+    this.construir = fixo(this.botaoConstruir(656, 346)) as Phaser.GameObjects.Container;
     this.carteira = { moedas, patinhas, alerta };
     this.atualizarHud();
     const cap = this.g.chapter();
