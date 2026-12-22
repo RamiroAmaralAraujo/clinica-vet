@@ -12,6 +12,7 @@ import { FASES } from '../data/combina';
 import {
   BINGO, CHARME, INGREDIENTES, LADEIRA, MEMORIA, MUTIRAO, PASSEIOS, PESCA, PREMIO_FASE_DO_DIA, PREMIO_PESCA_COMPLETA, TEMAS, VAN,
 } from '../data/diversao';
+import { FESTA } from '../data/festas';
 import { CENAS, PERSONAGENS, type CenaDef } from '../data/historia';
 import type { Premio } from '../data/premios';
 import { tocarCena } from '../ui/dialogo';
@@ -21,7 +22,7 @@ import { COR, TXT } from '../ui/paleta';
 import { encaixada, fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
 import { barra, botao, caixa, prazo, visto } from '../ui/quadros';
 import { som, vibrar } from '../ui/som';
-import { H, prepararCamera, W } from '../ui/tela';
+import { ALTURA, cobrir, FOLGA, H, prepararCamera, W } from '../ui/tela';
 
 const QUADROS: { id: PainelDiversao; nome: string; icone: string }[] = [
   { id: 'cavar', nome: 'Escavação', icone: 'pa' },
@@ -78,11 +79,11 @@ export class DiversaoScene extends Phaser.Scene {
     this.scene.bringToTop();
     this.cameras.main.fadeIn(180, 26, 15, 46);
     const direto = this.painel ?? this.achado;
-    this.add.rectangle(W / 2, H / 2, W, H, COR.noite, direto ? 0.55 : 1).setInteractive();
+    this.add.rectangle(W / 2, H / 2, W, ALTURA, COR.noite, direto ? 0.55 : 1).setInteractive();
     if (!direto) {
-      this.add.image(W / 2, H / 2, this.textures.exists('fundo-parque') ? 'fundo-parque' : 'fundo-bairro').setDisplaySize(W, H);
+      cobrir(this.add.image(0, 0, this.textures.exists('fundo-parque') ? 'fundo-parque' : 'fundo-bairro'));
       const veu = this.add.graphics();
-      veu.fillGradientStyle(COR.noite, COR.noite, COR.noite, COR.noite, 0.3, 0.3, 0.72, 0.72).fillRect(0, 0, W, H);
+      veu.fillGradientStyle(COR.noite, COR.noite, COR.noite, COR.noite, 0.3, 0.3, 0.72, 0.72).fillRect(0, -FOLGA, W, ALTURA);
     }
     this.grade = this.add.container(0, 0);
     const conta = (x: number, w: number, icone: string) => {
@@ -209,6 +210,7 @@ export class DiversaoScene extends Phaser.Scene {
       case 'temas': return d.tema().nome;
       case 'historias': return `${this.cenasVistas().length} cenas`;
       case 'foto': return 'Sorria!';
+      case 'festa': return ''; // tem o próprio botão na cidade
     }
   }
 
@@ -230,6 +232,7 @@ export class DiversaoScene extends Phaser.Scene {
       temas: () => this.telaTemas(),
       historias: () => this.telaHistorias(),
       foto: () => this.irPara('mundo', { foto: true }),
+      festa: () => this.telaFesta(),
     };
     telas[id]();
   }
@@ -825,6 +828,35 @@ export class DiversaoScene extends Phaser.Scene {
       const premio = d.pegarMarco(pronto);
       if (premio) this.ganhou(premio, p, () => this.telaMutirao(), 'O bairro agradece!');
     }, 32));
+  }
+
+  // --------------------------------------------------------------- festa da época
+
+  private telaFesta() {
+    const f = this.g.festas.placar();
+    if (!f) return this.sair();
+    const p = this.quadro(f.def.nome, 960);
+    const { card } = p;
+    const giro = this.add.image(0, -286, 'raios').setDisplaySize(330, 330).setAlpha(0.5).setTint(f.def.cordao.cores[0]);
+    this.tweens.add({ targets: giro, angle: 360, duration: 14000, repeat: -1 });
+    const ic = encaixada(this, 0, -286, f.def.icone, 150);
+    this.tweens.add({ targets: ic, angle: { from: -7, to: 7 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    card.add([giro, ic, plainText(this, 0, -164, f.def.texto, 23, TXT.texto, 580)]);
+    card.add([barra(this, 0, -94, 560, 40, f.enfeites / f.total, f.def.cordao.cores[0]), outlinedText(this, 0, -94, `${Math.min(f.enfeites, f.total)} / ${f.total}`, 25, '#ffffff', TXT.contorno)]);
+    FESTA.marcos.forEach((m, i) => {
+      const y = -22 + i * 84;
+      const pego = f.pegos.includes(i);
+      const pronto = this.g.festas.pronto(i);
+      card.add([caixa(this, 0, y, 610, 76, pego ? 0xe3dcea : pronto ? 0xe6f9a8 : 0xf3e7fe, pronto ? 0x5fa52c : 0xcdb8e6, 22), encaixada(this, -272, y, f.def.icone, 44).setAlpha(pego ? 0.4 : 1), outlinedText(this, -222, y, String(m.em), 28, TXT.texto, '#ffffff')]);
+      const premio = fileiraDePremio(this, -40, y - 6, m.premio, 42, 76);
+      card.add(Array.isArray(premio) ? premio.map((x) => x.setAlpha(pego ? 0.4 : 1)) : premio);
+      if (pego) card.add(visto(this, 222, y, 20));
+      else card.add(botao(this, 222, y, 140, 56, pronto ? 'Pegar' : `faltam ${m.em - f.enfeites}`, pronto, () => {
+        const ganho = this.g.festas.pegar(i);
+        if (ganho) this.ganhou(ganho, p, () => this.telaFesta(), 'Viva a festa!');
+      }, pronto ? 26 : 19));
+    });
+    card.add(plainText(this, 0, 402, `Paciente vale ${FESTA.porPedido}, caso especial ${FESTA.porCaso} e fase vencida ${FESTA.porFase}. Termina em ${prazo(f.fim - Date.now())}.`, 19, TXT.suave, 580));
   }
 
   // --------------------------------------------------------------- lojinha

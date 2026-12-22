@@ -5,8 +5,10 @@ nos quatro sentidos da rota.
 
 Uso (dentro de arte/blender; roda com o Blender ou com `pip install bpy`):
     python domicilio.py                       # tudo
-    python domicilio.py -- cenario            # só o cenário (ou só o carro)
+    python domicilio.py -- cenario            # só o cenário (ou só o carro, ou só as margens)
     DOMICILIO_AMOSTRAS=8 DOMICILIO_ESCALA=1 python domicilio.py   # prévia rápida
+
+As margens são as faixas de cima e de baixo que só os celulares mais altos que 9:16 mostram.
 
 Saída: arte/renders/mundo/domicilio/. Depois: python3 arte/scripts/domicilio_jogo.py
 """
@@ -35,6 +37,7 @@ mc.AMOSTRAS = int(os.environ.get('DOMICILIO_AMOSTRAS', '40'))
 mc.PPU = 27.0
 mc.CENTRO = (23.6, 23.0)
 
+MARGEM = 160  # px lógicos acima e abaixo da tela de 1280
 LARG_RUA = 3.6
 # esquinas da rota, de baixo para cima na tela (a rua continua além das duas pontas)
 ESQUINAS = [(-14, 0), (20, 0), (20, 28), (40, 28), (40, 84)]
@@ -112,6 +115,20 @@ def cenario():
             postos.append((x, y, folga))
             mm.importar(tipo, x, y, rnd.uniform(*faixa), eixo=eixo, giro=rnd.uniform(0, 360), rotulo=f'{tipo}{feitos}')
             feitos += 1
+    # as margens: outro sorteio, para não mexer no que já existia. As copas não chegam na área de 1280 px
+    rnd = random.Random(11)
+    for tipo, qtd, folga, faixa, eixo, baixo in (('arvore-redonda', 9, 1.5, (3.4, 4.7), 'altura', 1420), ('arvore-alta', 7, 1.1, (3.8, 5.2), 'altura', 1430), ('arbusto-flores', 16, 0.7, (1.1, 1.6), 'largura', 1335)):
+        for lado in ((-MARGEM - 60, -90), (baixo, 1280 + MARGEM + 110)):
+            feitos = 0
+            for _ in range(600):
+                if feitos >= qtd:
+                    break
+                x, y = do_mapa(rnd.uniform(-60, 780), rnd.uniform(*lado))
+                if not livre(x, y, folga):
+                    continue
+                postos.append((x, y, folga))
+                mm.importar(tipo, x, y, rnd.uniform(*faixa), eixo=eixo, giro=rnd.uniform(0, 360), rotulo=f'{tipo}m{lado[0]}{feitos}')
+                feitos += 1
     for i, (x, y) in enumerate([(4, 2.7), (17.2, 11), (22.8, 23), (31.6, 30.7), (42.8, 35), (16, -2.7)]):
         mm.importar('poste-luz', x, y, 3.8, eixo='altura', rotulo=f'poste{i}')
 
@@ -119,7 +136,7 @@ def cenario():
 def do_mapa(sx, sy):
     """Ponto do chão que cai em (sx, sy) da tela."""
     ux, uy = (0.8192 * mc.PPU, -0.2868 * mc.PPU), (-0.5736 * mc.PPU, -0.4096 * mc.PPU)
-    dx, dy = sx - mc.LARG / 2, sy - mc.ALT / 2
+    dx, dy = sx - mc.LARG / 2, sy - 1280 / 2
     det = ux[0] * uy[1] - uy[0] * ux[1]
     return mc.CENTRO[0] + (dx * uy[1] - uy[0] * dy) / det, mc.CENTRO[1] + (ux[0] * dy - dx * ux[1]) / det
 
@@ -185,6 +202,21 @@ if __name__ == '__main__':
         bpy.context.scene.cycles.adaptive_threshold = 0.03
         bpy.context.scene.render.filepath = os.path.join(PASTA, 'cenario.png')
         bpy.ops.render.render(write_still=True)
+    if not args or 'margens' in args:
+        lib.limpar()
+        lib._cache.clear()
+        cenario()
+        alt, mc.ALT = mc.ALT, mc.ALT + 2 * MARGEM
+        mc.preparar((cam_dados[0], cam_dados[1], mc.ALT / mc.PPU), [])
+        sc = bpy.context.scene
+        sc.cycles.adaptive_threshold = 0.03
+        sc.render.use_border = sc.render.use_crop_to_border = True
+        for nome, y0, y1 in (('cima', 1 - MARGEM / mc.ALT, 1), ('baixo', 0, MARGEM / mc.ALT)):
+            sc.render.border_min_x, sc.render.border_max_x = 0, 1
+            sc.render.border_min_y, sc.render.border_max_y = y0, y1
+            sc.render.filepath = os.path.join(PASTA, f'margem-{nome}.png')
+            bpy.ops.render.render(write_still=True)
+        mc.ALT = alt
     if not args or 'carro' in args:
         for s in ('+x', '-x', '+y', '-y'):
             carro(s, cam_dados)

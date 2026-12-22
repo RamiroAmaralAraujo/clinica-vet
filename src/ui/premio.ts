@@ -5,7 +5,7 @@ import { confettiFx } from './fx';
 import { outlinedText } from './kit';
 import { COR, TXT } from './paleta';
 import { som, vibrar } from './som';
-import { H, W } from './tela';
+import { ALTURA, H, W } from './tela';
 
 /** Encaixa a imagem num quadrado sem distorcer. */
 export function encaixada(scene: Phaser.Scene, x: number, y: number, textura: string, lado: number) {
@@ -47,7 +47,7 @@ export function mostrarGanho(scene: Phaser.Scene, p: Premio, titulo = 'Você gan
   som('premio');
   vibrar(25);
   const layer = scene.add.container(0, 0).setDepth(320);
-  const dim = scene.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.78).setInteractive();
+  const dim = scene.add.rectangle(W / 2, H / 2, W, ALTURA, COR.noite, 0.78).setInteractive();
   const raios = scene.add.image(W / 2, 600, 'raios').setDisplaySize(900, 900).setAlpha(0.8);
   scene.tweens.add({ targets: raios, angle: 360, duration: 12000, repeat: -1 });
   const t = outlinedText(scene, W / 2, 380, titulo, 56, TXT.dourado, TXT.roxoEscuro).setScale(0);

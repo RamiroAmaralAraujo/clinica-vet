@@ -133,5 +133,6 @@ export interface SaveDiversao {
   charmePego: number; // estrelas de charme com prêmio já pego
   perdido: string; // dia em que achou o bichinho perdido
   mutirao: { semana: string; eu: number; pegos: number[] };
+  festa: { chave: string; enfeites: number; pegos: number[] }; // festa da época (src/core/Festas.ts)
   passeio: { id: string; ate: number } | null; // o mascote volta nessa hora
 }

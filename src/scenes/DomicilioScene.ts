@@ -8,19 +8,20 @@ import { writeSave } from '../core/save';
 import { casosDoCapitulo } from '../data/casos';
 import { PARADAS } from '../data/domicilio';
 import { CAPITULOS, PERSONAGENS } from '../data/historia';
-import { ESCALA_ARTE, FOLHAS } from '../data/mundoCamadas';
+import { ESCALA_ARTE } from '../data/mundoCamadas';
 import { balaoDoMapa, botaoPremios } from '../ui/botoes';
 import { FONT, goTo, hudPill, iconButton, mostrarMoedas, outlinedText, preloadAssets, ribbon } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
+import { animarPersonagens, carregarPersonagens, ESCALA_FABRINE, tocar } from '../ui/personagens';
 import { som } from '../ui/som';
-import { H, W, prepararCamera } from '../ui/tela';
+import { FOLGA, H, W, prepararCamera } from '../ui/tela';
 import { abrirPremios } from './PremiosScene';
 
 type Parada = keyof typeof PARADAS;
 const NOMES = Object.keys(PARADAS) as Parada[];
 const LADO_CARRO = 220; // lado da imagem do carro na tela (o chão embaixo dele é o centro)
 const VELOCIDADE_CARRO = 330; // px por segundo
-const ALTURA_FABRINE = 118;
+const ESCALA = ESCALA_FABRINE * 0.79; // menor que na cidade
 
 const FALAS = [
   'Primeira parada: Dona Lurdes!', 'A coelha do Téo precisa de mim.', 'Cheiro de pão... é a padaria!',
@@ -64,10 +65,7 @@ export class DomicilioScene extends Phaser.Scene {
     const base = 'assets/mundo/';
     this.load.image('domicilio', `${base}domicilio.webp`);
     for (const k of ['x-mais', 'y-mais']) this.load.image(`carro-prata-${k}`, `${base}carro-prata-${k}.webp`);
-    for (const n of ['fabrine-parada', 'fabrine-acenando']) {
-      const f = FOLHAS[n];
-      if (!this.textures.exists(`mundo-${n}`)) this.load.spritesheet(`mundo-${n}`, `${base}${n}.webp`, { frameWidth: f.w, frameHeight: f.h });
-    }
+    carregarPersonagens(this, ['fabrine-parada', 'fabrine-acenando']);
   }
 
   create() {
@@ -125,8 +123,8 @@ export class DomicilioScene extends Phaser.Scene {
     this.registry.set('paradaVista', k);
     const alvo = PARADAS[NOMES[k]];
     this.carro = this.add.image(alvo.carro.x, alvo.carro.y, 'carro-prata-x-mais').setDisplaySize(LADO_CARRO, LADO_CARRO);
-    this.fabrine = this.add.sprite(0, 0, 'mundo-fabrine-parada').setOrigin(0.5, 1).setVisible(false);
-    if (!this.anims.exists('fabrine-acenando')) this.anims.create({ key: 'fabrine-acenando', frames: this.anims.generateFrameNumbers('mundo-fabrine-acenando', {}), frameRate: 10, repeat: 0 });
+    this.fabrine = this.add.sprite(0, 0, 'mundo-fabrine-parada').setScale(ESCALA).setVisible(false);
+    animarPersonagens(this);
     const trechos = caminhoDoCarro(antes < 0 ? null : PARADAS[NOMES[Math.min(antes, k)]].carro, alvo.carro);
     const ultimo = trechos.at(-1);
     if (antes === k || !ultimo) {
@@ -199,13 +197,10 @@ export class DomicilioScene extends Phaser.Scene {
 
   private acenar(depois?: () => void) {
     this.tweens.killTweensOf(this.fabrine);
-    this.fabrine.setAlpha(1).setScale(ALTURA_FABRINE / FOLHAS['fabrine-acenando'].h).play('fabrine-acenando');
-    this.fabrine.once('animationcomplete', () => {
-      const s = ALTURA_FABRINE / FOLHAS['fabrine-parada'].h;
-      this.fabrine.setTexture('mundo-fabrine-parada').setScale(s);
-      this.tweens.add({ targets: this.fabrine, scaleY: s * 1.02, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      depois?.();
-    });
+    tocar(this.fabrine.setAlpha(1), 'fabrine-acenando');
+    this.fabrine.once('animationcomplete-fabrine-acenando', () => tocar(this.fabrine, 'fabrine-parada'));
+    // quem vai para outra tela não espera o aceno terminar
+    if (depois) this.time.delayedCall(850, depois);
   }
 
   private falar(texto: string) {
@@ -236,11 +231,12 @@ export class DomicilioScene extends Phaser.Scene {
 
   private criarHud(k: number) {
     const d = 200;
-    hudPill(this, 52, 52, 170).setDepth(d);
-    this.add.image(42, 52, 'hud-moeda').setDisplaySize(62, 62).setDepth(d);
-    this.moedas = outlinedText(this, 126, 52, '', 28, TXT.texto, '#ffffff').setDepth(d);
-    iconButton(this, 668, 52, 'engrenagem', () => window.dispatchEvent(new CustomEvent('open-menu'))).setDepth(d);
-    const { botao, alerta } = botaoPremios(this, 656, 178, () => {
+    const y = 52 - FOLGA; // no alto de verdade, mesmo no celular mais comprido
+    hudPill(this, 52, y, 170).setDepth(d);
+    this.add.image(42, y, 'hud-moeda').setDisplaySize(62, 62).setDepth(d);
+    this.moedas = outlinedText(this, 126, y, '', 28, TXT.texto, '#ffffff').setDepth(d);
+    iconButton(this, 668, y, 'engrenagem', () => window.dispatchEvent(new CustomEvent('open-menu'))).setDepth(d);
+    const { botao, alerta } = botaoPremios(this, 656, y + 126, () => {
       if (this.indo) return;
       som('toque');
       abrirPremios(this);
@@ -248,7 +244,7 @@ export class DomicilioScene extends Phaser.Scene {
     botao.setDepth(d);
     this.alerta = alerta;
     // capítulo e quanto falta para a próxima parada
-    const faixa = this.add.container(W / 2 - 40, 134).setDepth(d);
+    const faixa = this.add.container(W / 2 - 40, y + 82).setDepth(d);
     faixa.add([ribbon(this, 440, 50, COR.ciano, COR.cianoEscuro), outlinedText(this, 0, -2, `Capítulo 1: ${CAPITULOS[0].titulo}`, 25, '#ffffff', TXT.cianoEscuro)]);
     const { done, goal } = this.g.chapterProgress();
     const larg = 340;

@@ -60,6 +60,10 @@ export const botaoPremios = (scene: Phaser.Scene, x: number, y: number, aoTocar:
 export const botaoDiversao = (scene: Phaser.Scene, x: number, y: number, aoTocar: () => void) =>
   botaoDeCanto(scene, x, y, { icone: 'ingresso', nome: 'Diversão', cor: 0x9b6be0, borda: 0x6a3fa0, traco: '#4a2d78' }, aoTocar);
 
+/** Enfeite da época no canto: abre a festa do bairro. */
+export const botaoFesta = (scene: Phaser.Scene, x: number, y: number, icone: string, cor: number, aoTocar: () => void) =>
+  botaoDeCanto(scene, x, y, { icone, nome: 'Festa', cor: 0xfff1d6, borda: cor, traco: '#4a2d78' }, aoTocar);
+
 /** Botão quadrado com nome embaixo. A bolinha vermelha avisa que tem algo para pegar. */
 function botaoDeCanto(scene: Phaser.Scene, x: number, y: number, v: { icone: string; nome: string; cor: number; borda: number; traco: string }, aoTocar: () => void) {
   const botao = scene.add.container(x, y);

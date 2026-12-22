@@ -19,6 +19,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 | Combina Pet (combinar 3) | `src/scenes/CombinaScene.ts` | `src/core/combina.ts` | `src/data/combina.ts` |
 | Central de prêmios (abre por cima do mapa ou do tabuleiro) | `src/scenes/PremiosScene.ts` | `src/core/Premios.ts` | `src/data/premios.ts` |
 | Central de diversão: jogos com ingresso, desafios, lojinha, passeio | `src/scenes/DiversaoScene.ts` | `src/core/Diversao.ts` | `src/data/diversao.ts` |
+| Festas do bairro (Natal, carnaval, junina...): entram sozinhas pela data | `src/scenes/MundoScene.ts` e painel em `DiversaoScene.ts` | `src/core/Festas.ts` | `src/data/festas.ts` |
 
 - Um único `Game` (estado e save) é criado em `main.ts` e fica no `registry` do Phaser; todas as telas leem dele. As moedas são uma carteira só para todos os minigames.
 - Cada minigame guarda o próprio progresso dentro do save (`SaveData.combina` para o Combina Pet).
@@ -133,3 +134,8 @@ Pedido atendido ──► moedas + XP + patinhas ──► sobe de nível ──
 | Evento de tempo limitado | tabuleiro e prêmios próprios |
 | Mais minigames (banho e tosa, vacina...) | uma cena por minigame + um ponto em `pontosDeInteresse` (`src/core/mundo.ts`) |
 | Piscina como minigame | hoje o ícone da piscina mostra "Em breve" |
+
+
+## Tamanho da tela
+
+As posições usam 720 x 1280 (`W` e `H` em `src/ui/tela.ts`). Celular mais alto ganha `FOLGA` em cima e embaixo: a área de 1280 fica no meio e os fundos cobrem `ALTURA`. A cidade é a exceção e usa a altura toda, com o topo em 0.

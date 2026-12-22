@@ -18,7 +18,7 @@ import { COR, TXT } from '../ui/paleta';
 import { encaixada, fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
 import { barra, botao, caixa, prazo, visto } from '../ui/quadros';
 import { som } from '../ui/som';
-import { H, W, prepararCamera } from '../ui/tela';
+import { ALTURA, cobrir, FOLGA, H, prepararCamera, W } from '../ui/tela';
 
 export type PainelPremios = Painel | 'fora';
 
@@ -68,12 +68,12 @@ export class PremiosScene extends Phaser.Scene {
     this.scene.bringToTop();
     this.cameras.main.fadeIn(180, 26, 15, 46);
     const direto = this.painel;
-    this.add.rectangle(W / 2, H / 2, W, H, COR.noite, direto ? 0.55 : 1).setInteractive();
+    this.add.rectangle(W / 2, H / 2, W, ALTURA, COR.noite, direto ? 0.55 : 1).setInteractive();
     if (!direto) {
       const fundo = this.textures.exists('fundo-praca-festa') ? 'fundo-praca-festa' : 'fundo-bairro';
-      this.add.image(W / 2, H / 2, fundo).setDisplaySize(W, H);
+      cobrir(this.add.image(0, 0, fundo));
       const veu = this.add.graphics();
-      veu.fillGradientStyle(COR.noite, COR.noite, COR.noite, COR.noite, 0.25, 0.25, 0.7, 0.7).fillRect(0, 0, W, H);
+      veu.fillGradientStyle(COR.noite, COR.noite, COR.noite, COR.noite, 0.25, 0.25, 0.7, 0.7).fillRect(0, -FOLGA, W, ALTURA);
     }
     this.grade = this.add.container(0, 0);
     // carteira no alto, para ver o prêmio entrando
@@ -91,7 +91,7 @@ export class PremiosScene extends Phaser.Scene {
       this.montarGrade();
       // os jogos rápidos e os desafios ficam na outra central
       if (this.g.diversao.aberta()) {
-        const b = botao(this, W / 2, 1226, 380, 74, '    Ir para a Diversão', true, () => {
+        const b = botao(this, W / 2, 1238 + FOLGA / 2, 380, 70, '    Ir para a Diversão', true, () => {
           writeSave(this.g.state);
           this.scene.start('diversao', { de: this.de });
         }, 28);
@@ -493,7 +493,7 @@ export class PremiosScene extends Phaser.Scene {
   private revelar(lista: { id: string; nova: boolean }[], fim: () => void) {
     writeSave(this.g.state);
     const layer = this.add.container(0, 0).setDepth(320);
-    const dim = this.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.82).setInteractive();
+    const dim = this.add.rectangle(W / 2, H / 2, W, ALTURA, COR.noite, 0.82).setInteractive();
     const pacote = encaixada(this, W / 2, 620, 'hud-figurinhas', 320);
     layer.add([dim, pacote]);
     this.tweens.add({ targets: pacote, angle: { from: -7, to: 7 }, duration: 80, yoyo: true, repeat: 4, onComplete: () => {

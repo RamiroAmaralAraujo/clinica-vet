@@ -3,8 +3,9 @@
 - Recorta cada camada de arte/renders/mundo/camadas (sobra transparente fora) e salva em WebP em public/assets/mundo/.
   Os renders saem em 2x (ESCALA_ARTE px de textura por px lógico do mapa); posições e tamanhos no .ts ficam em px lógicos.
 - Dá mais cor a tudo (saturação e contraste), como pede o guia de estilo: cores vivas e alegres.
-- Monta as folhas de animação: Fabrine (com contorno branco, para se destacar no cenário) e mascote, a partir das
-  prévias da Meshy; pedestres, passeios com cães e carros, a partir de arte/blender/cidade_sprites.py.
+- Fecha os furos das malhas simplificadas (telhados de laje e paredes que saem pretos).
+- Monta as folhas de animação dos pedestres, passeios com cães e carros, a partir de arte/blender/cidade_sprites.py.
+  As da Fabrine e do mascote ficam em personagens_folhas.py.
 - Gera src/data/mundoCamadas.ts com camadas, pontos, folhas, área da câmera e as pontas da guia.
 
 Uso: py -3 arte/scripts/mundo_jogo.py
@@ -12,6 +13,7 @@ Uso: py -3 arte/scripts/mundo_jogo.py
 import json
 import os
 
+import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -27,20 +29,10 @@ CONTRASTE = 1.06
 MAX_LADO = 4096  # maior textura que o iPhone aceita
 
 # Alturas das folhas em px de textura (o jogo divide por ESCALA_ARTE)
-ALTURA_FABRINE = 300
-ALTURA_MASCOTE = 220
 CONTORNO_FABRINE = 6  # px de textura (3 px na tela)
 ALTURA_PEDESTRE = 150  # adulto de referência (pedestre-2); os outros guardam a proporção do Blender
 ESCALA_CARRO = 0.71    # carros um pouco menores que a escala dos pedestres: cabem na faixa da rua do mapa
 
-FOLHAS = {
-    'fabrine-parada': (['fabrine-parada.png'], 'fabrine'),
-    'fabrine-andando': ([f'fabrine-andando-{i:02d}.png' for i in range(1, 9)], 'fabrine'),
-    'fabrine-acenando': ([f'fabrine-acenando-{i:02d}.png' for i in range(1, 9)], 'fabrine'),
-    'mascote-bola': (['mascote-com-bola.png'], 'mascote'),
-    'mascote-abanando': ([f'mascote-abanando-{i:02d}.png' for i in range(1, 9)], 'mascote'),
-    'mascote-andando': ([f'mascote-andando-{i:02d}.png' for i in range(1, 9)], 'mascote'),
-}
 # Personagens da cidade: (nome, é carro?)
 CIDADE_NOMES = [('pedestre-1', False), ('pedestre-2', False), ('pedestre-3', False), ('pedestre-4', False),
                 ('passeio-1-pessoa', False), ('passeio-1-cao', False), ('passeio-2-pessoa', False), ('passeio-2-cao', False),
@@ -56,6 +48,28 @@ def colorir(im):
     out = rgb.convert('RGBA')
     out.putalpha(a)
     return out
+
+
+def tapar_furos(im):
+    """Pinta os buracos pretos com a cor do que está em volta, um pouco mais escura (parece laje na sombra)."""
+    a = np.asarray(im).astype(np.float32)
+    rgb, alfa = a[..., :3], a[..., 3]
+    furo = Image.fromarray(((rgb.max(axis=2) < 14) & (alfa > 200)).astype(np.uint8) * 255)
+    # abre e fecha: só buraco de verdade, não fresta nem contorno de janela
+    furo = furo.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(9))
+    if not furo.getbbox():
+        return im
+    m = np.asarray(furo.filter(ImageFilter.GaussianBlur(1))).astype(np.float32)[..., None] / 255
+    peso = Image.fromarray(((m[..., 0] < 0.05) & (alfa > 200)).astype(np.uint8) * 255)
+    borra = ImageFilter.GaussianBlur(45)
+    p = np.asarray(peso.filter(borra)).astype(np.float32)[..., None] / 255 + 1e-3
+    base = np.asarray(peso)[..., None] / 255
+    cor = np.dstack([np.asarray(Image.fromarray((rgb[..., k] * base[..., 0]).astype(np.uint8)).filter(borra)) for k in range(3)]) / p
+    r, g, b = cor[..., 0:1], cor[..., 1:2], cor[..., 2:3]
+    m = m * ((b > 0.5 * g) | (r > 1.15 * g))  # no meio do verde é sombra de árvore, não furo
+    out = a.copy()
+    out[..., :3] = rgb * (1 - m) + np.clip(cor * 0.8, 0, 255) * m
+    return Image.fromarray(out.astype(np.uint8), 'RGBA')
 
 
 def contorno(im, px):
@@ -80,7 +94,7 @@ def camadas():
         bb = im.getbbox()
         # recorte em múltiplos da escala: a posição em px lógicos fica inteira
         bb = (bb[0] // e * e, bb[1] // e * e, -(-bb[2] // e) * e, -(-bb[3] // e) * e)
-        im = colorir(im.crop(bb))
+        im = colorir(tapar_furos(im.crop(bb)))
         assert max(im.size) <= MAX_LADO, f'{nome} passou de {MAX_LADO} px: {im.size}'
         im.save(os.path.join(SAIDA, f'{nome}.webp'), 'WEBP', quality=QUALIDADE, alpha_quality=90, method=5)
         c = {'x': info['x'] + bb[0] // e, 'y': info['y'] + bb[1] // e, 'w': im.width // e, 'h': im.height // e}
@@ -88,37 +102,6 @@ def camadas():
             c['base'] = info['base']
         out[nome] = c
     return dados['tamanho'], dados['pontos'], out, e, dados.get('area_camera')
-
-
-def folhas():
-    grupos = {}
-    for nome, (arqs, grupo) in FOLHAS.items():
-        grupos.setdefault(grupo, []).extend((nome, a) for a in arqs)
-    meta = {}
-    for grupo, itens in grupos.items():
-        ims = {a: Image.open(os.path.join(PREVIAS, a)).convert('RGBA') for _, a in itens}
-        # o mesmo recorte para todos os quadros do personagem: o pé fica sempre no mesmo lugar
-        caixas = [im.getbbox() for im in ims.values()]
-        x0, y0 = min(b[0] for b in caixas), min(b[1] for b in caixas)
-        x1, y1 = max(b[2] for b in caixas), max(b[3] for b in caixas)
-        borda = CONTORNO_FABRINE + 2 if grupo == 'fabrine' else 0
-        alt = (ALTURA_FABRINE if grupo == 'fabrine' else ALTURA_MASCOTE) - 2 * borda
-        esc = alt / (y1 - y0)
-        fw, fh = round((x1 - x0) * esc) + 2 * borda, alt + 2 * borda
-        for nome, (arqs, g) in FOLHAS.items():
-            if g != grupo:
-                continue
-            folha = Image.new('RGBA', (fw * len(arqs), fh))
-            for i, a in enumerate(arqs):
-                q = colorir(ims[a].crop((x0, y0, x1, y1)).resize((fw - 2 * borda, fh - 2 * borda), Image.LANCZOS))
-                if borda:
-                    q2 = Image.new('RGBA', (fw, fh))
-                    q2.alpha_composite(q, (borda, borda))
-                    q = contorno(q2, CONTORNO_FABRINE)
-                folha.alpha_composite(q, (i * fw, 0))
-            folha.save(os.path.join(SAIDA, f'{nome}.webp'), 'WEBP', quality=90, alpha_quality=95, method=5)
-            meta[nome] = {'w': fw, 'h': fh, 'quadros': len(arqs)}
-    return meta
 
 
 def _quadros(nome, sentido, carro):
@@ -182,9 +165,7 @@ def icones():
 def main():
     os.makedirs(SAIDA, exist_ok=True)
     tam, pontos, cam, escala, area = camadas()
-    meta = folhas()
-    meta_c, guia, origem = folhas_cidade()
-    meta.update(meta_c)
+    meta, guia, origem = folhas_cidade()
     icones()
     linhas = [
         '// Gerado por arte/scripts/mundo_jogo.py a partir dos renders do Blender (arte/blender/mundo_camadas.py). Não edite à mão.',

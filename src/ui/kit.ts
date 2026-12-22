@@ -8,7 +8,8 @@ import { FUNDOS, HUMORES, PERSONAGENS } from '../data/historia';
 import { FIGURINHAS, VALOR_MOEDA } from '../data/premios';
 import { COR, TXT } from './paleta';
 import { som } from './som';
-import { W, H } from './tela';
+import { FESTAS } from '../data/festas';
+import { ALTURA, W, H } from './tela';
 
 export const FONT = '"Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif';
 
@@ -21,7 +22,7 @@ export function preloadAssets(scene: Phaser.Scene) {
   }
   for (const k of ['item-tesoura', 'item-coringa']) scene.load.image(k, `${base}itens/${k}.png`);
   for (let lv = 1; lv <= VALOR_MOEDA.length; lv++) scene.load.image(`moedas-${lv}`, `${base}itens/moedas-${lv}.png`);
-  for (const k of ['ingresso', 'foto', 'livro', 'paleta', 'bingo', 'pa', 'pergunta', 'memoria']) scene.load.image(k, `${base}diversao/${k}.png`);
+  for (const k of ['ingresso', 'foto', 'livro', 'paleta', 'bingo', 'pa', 'pergunta', 'memoria', ...FESTAS.flatMap((f) => (f.peca ? [f.icone, f.peca] : [f.icone]))]) scene.load.image(k, `${base}diversao/${k}.png`);
   scene.load.image('pulga', `${base}combina/pulga.png`);
   scene.load.image('gerador-cesta', `${base}geradores/gerador-cesta.png`);
   for (const f of FIGURINHAS) if (f.textura.startsWith('fig-')) scene.load.image(f.textura, `${base}figurinhas/${f.textura}.webp`);
@@ -190,7 +191,7 @@ export interface Popup {
  */
 export function popupFrame(scene: Phaser.Scene, title: string, w: number, h: number, onClosed: () => void, opts: { closable?: boolean; cy?: number; fill?: number; edge?: number } = {}): Popup {
   const layer = scene.add.container(0, 0).setDepth(200);
-  const dim = scene.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.72).setInteractive();
+  const dim = scene.add.rectangle(W / 2, H / 2, W, ALTURA, COR.noite, 0.72).setInteractive();
   const card = scene.add.container(W / 2, opts.cy ?? H / 2);
   layer.add([dim, card]);
   const g = scene.add.graphics();
