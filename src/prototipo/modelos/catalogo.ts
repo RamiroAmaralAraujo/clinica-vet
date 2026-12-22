@@ -20,7 +20,10 @@ export interface Entidade {
   rotY?: number;
 }
 
-export const CADEIA_MODELOS: Record<ChainId, (() => THREE.Object3D)[]> = {
+/** O protótipo parou nas três primeiras cadeias; a de fisioterapia só existe no jogo. */
+type CadeiaDoPrototipo = Exclude<ChainId, 'fisio'>;
+
+export const CADEIA_MODELOS: Record<CadeiaDoPrototipo, (() => THREE.Object3D)[]> = {
   curativos: [cur.algodao, cur.gaze, cur.esparadrapo, cur.curativoAdesivo, cur.atadura, cur.tala, cur.colarElizabetano, cur.kitSutura],
   remedios: [rem.comprimido, rem.cartela, rem.gotas, rem.xarope, rem.pomada, rem.seringa, rem.vacina, rem.bolsaSoro],
   petshop: [pet.petisco, pet.saquinho, pet.poteRacao, pet.bolinha, pet.coleira, pet.caminha, pet.arranhador, pet.casinha],
@@ -32,15 +35,15 @@ export const GERADOR_MODELOS: Record<string, () => THREE.Object3D> = {
   prateleira_petshop: ger.prateleiraPetshop,
 };
 
-const NOMES: Record<ChainId, string[]> = {
+const NOMES: Record<CadeiaDoPrototipo, string[]> = {
   curativos: ['Algodão', 'Gaze', 'Esparadrapo', 'Curativo adesivo', 'Atadura', 'Tala', 'Colar elizabetano', 'Kit de sutura'],
   remedios: ['Comprimido', 'Cartela de comprimidos', 'Gotas', 'Xarope', 'Pomada', 'Seringa', 'Vacina', 'Bolsa de soro'],
   petshop: ['Petisco', 'Saquinho de ração', 'Pote de ração', 'Bolinha', 'Coleira', 'Caminha', 'Arranhador', 'Casinha'],
 };
-const GRUPO: Record<ChainId, Grupo> = { curativos: 'Curativos', remedios: 'Remédios', petshop: 'Pet shop' };
+const GRUPO: Record<CadeiaDoPrototipo, Grupo> = { curativos: 'Curativos', remedios: 'Remédios', petshop: 'Pet shop' };
 
 export const ENTIDADES: Entidade[] = [
-  ...(Object.keys(CADEIA_MODELOS) as ChainId[]).flatMap((c) =>
+  ...(Object.keys(CADEIA_MODELOS) as CadeiaDoPrototipo[]).flatMap((c) =>
     CADEIA_MODELOS[c].map((build, i) => ({ id: `${c}-${i + 1}`, nome: `${NOMES[c][i]} (nv ${i + 1})`, grupo: GRUPO[c], build })),
   ),
   { id: 'gerador-armario', nome: 'Armário de curativos', grupo: 'Geradores', build: ger.armarioCurativos },

@@ -1499,15 +1499,15 @@ export class BoardScene extends Phaser.Scene {
 
   /** Livro de coleção: tudo o que já foi descoberto em cada cadeia. Item brilhando tem prêmio para pegar. */
   private showCollection() {
-    const p = popupFrame(this, 'Coleção', 680, 860, () => this.nextPopup(), { cy: 640 });
+    const p = popupFrame(this, 'Coleção', 680, 1010, () => this.nextPopup(), { cy: 640 });
     const { card } = p;
     const chains = Object.keys(CHAINS) as ChainId[];
     const total = chains.length * MAX_LEVEL;
-    card.add(plainText(this, 0, -350, `${this.g.state.discovered.length} de ${total} itens descobertos`, 24, TXT.suave));
+    card.add(plainText(this, 0, -425, `${this.g.state.discovered.length} de ${total} itens descobertos`, 24, TXT.suave));
     const passo = 76;
     const x0 = -((MAX_LEVEL - 1) * passo) / 2;
     chains.forEach((chain, r) => {
-      const cy = -230 + r * 200;
+      const cy = -308 + r * 194;
       card.add(outlinedText(this, 0, cy - 62, CHAINS[chain].name, 30, '#ffffff', TXT.roxo));
       const fg = this.add.graphics();
       fg.fillStyle(0xe9dcf8, 1).fillRoundedRect(x0 - 44, cy - 38, (MAX_LEVEL - 1) * passo + 88, 96, 24);
@@ -1542,7 +1542,7 @@ export class BoardScene extends Phaser.Scene {
         });
       }
     });
-    card.add(plainText(this, 0, 350, 'Toque nos itens dourados para pegar o prêmio.', 22, TXT.roxoEscuro, 560));
+    card.add(plainText(this, 0, 412, 'Toque nos itens dourados para pegar o prêmio.', 22, TXT.roxoEscuro, 560));
   }
 
   /** Ficha de um item pedido: a trilha até ele, de onde sai e quanto já existe no tabuleiro. */

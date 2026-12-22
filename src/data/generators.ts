@@ -43,6 +43,16 @@ export const GENERATORS: GeneratorDef[] = [
     unlockLevel: 4,
     sprite: 'gerador-petshop',
   },
+  {
+    id: 'armario_fisio',
+    name: 'Armário da fisioterapia',
+    short: 'FISIO',
+    chain: 'fisio',
+    energyCost: 1,
+    drops: [{ level: 1, chance: 0.85 }, { level: 2, chance: 0.15 }],
+    unlockLevel: 12,
+    sprite: 'gerador-fisio',
+  },
 ];
 
 /**

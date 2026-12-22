@@ -26,7 +26,7 @@ export const LEVELS: LevelDef[] = [
   { level: 9, xpToNext: 780, minOrderLevel: 3, maxOrderLevel: 6, maxItemsPerOrder: 3, unlockChains: [], reward: { coins: 180, energy: 35 } },
   { level: 10, xpToNext: 1000, minOrderLevel: 4, maxOrderLevel: 6, maxItemsPerOrder: 3, unlockChains: [], reward: { coins: 220, energy: 40 } },
   { level: 11, xpToNext: 1250, minOrderLevel: 4, maxOrderLevel: 7, maxItemsPerOrder: 3, unlockChains: [], reward: { coins: 260, energy: 40 } },
-  { level: 12, xpToNext: 1500, minOrderLevel: 4, maxOrderLevel: 7, maxItemsPerOrder: 3, unlockChains: [], reward: { coins: 300, energy: 45 } },
+  { level: 12, xpToNext: 1500, minOrderLevel: 4, maxOrderLevel: 7, maxItemsPerOrder: 3, unlockChains: ['fisio'], reward: { coins: 300, energy: 45 } },
   { level: 13, xpToNext: 1750, minOrderLevel: 4, maxOrderLevel: 7, maxItemsPerOrder: 3, unlockChains: [], reward: { coins: 350, energy: 50 } },
   { level: 14, xpToNext: 2000, minOrderLevel: 4, maxOrderLevel: 7, maxItemsPerOrder: 3, unlockChains: [], reward: { coins: 400, energy: 50 } },
   { level: 15, xpToNext: 2250, minOrderLevel: 4, maxOrderLevel: 8, maxItemsPerOrder: 3, unlockChains: [], reward: { coins: 500, energy: 60 } },

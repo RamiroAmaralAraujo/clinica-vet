@@ -43,6 +43,19 @@ Fonte da verdade no código: `src/data/chains.ts`.
 | 7 | Arranhador | 64 |
 | 8 | Casinha | 128 |
 
+## Fisioterapia (gerador: Armário da fisioterapia, nível 12 do jogador)
+
+| Nível | Item | Venda |
+| --- | --- | --- |
+| 1 | Elásticos | 1 |
+| 2 | Bola de massagem | 2 |
+| 3 | Faixa elástica | 4 |
+| 4 | Disco de equilíbrio | 8 |
+| 5 | Cones com barra | 16 |
+| 6 | Bola amendoim | 32 |
+| 7 | Laser terapêutico | 64 |
+| 8 | Esteira aquática | 128 |
+
 ## Ganchos para depois
 
 - **Vacina (Remédios 7)** dispara o minigame "Vacina na hora certa" quando o paciente pede vacinação.

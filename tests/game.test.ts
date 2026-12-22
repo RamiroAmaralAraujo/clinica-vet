@@ -164,3 +164,17 @@ describe('Pulguinhas no tabuleiro', () => {
     }
   });
 });
+
+describe('cadeia da fisioterapia', () => {
+  it('o armário chega no nível 12, e quem já passou dele recebe ao abrir o jogo', () => {
+    const g = new Game();
+    const tem = (x: Game) => x.state.board.some((c) => c?.kind === 'generator' && c.id === 'armario_fisio');
+    while (g.state.level < 11) g.addXp(g.xpToNext() - g.state.xp);
+    expect(tem(g)).toBe(false);
+    g.addXp(g.xpToNext() - g.state.xp);
+    expect(tem(g)).toBe(true);
+    const salvo = Game.newState();
+    salvo.level = 15;
+    expect(tem(new Game(salvo))).toBe(true);
+  });
+});
