@@ -1,7 +1,7 @@
 // Cadeias de merge. Cada cadeia tem 8 níveis: dois itens iguais do nível N viram um item do nível N+1.
 // A cor é provisória (protótipo com quadrados coloridos); "sprite" será preenchido quando a arte existir.
 
-export type ChainId = 'curativos' | 'remedios' | 'petshop';
+export type ChainId = 'curativos' | 'remedios' | 'petshop' | 'fisio';
 
 export interface ItemDef {
   level: number; // 1..8
@@ -62,6 +62,21 @@ export const CHAINS: Record<ChainId, ChainDef> = {
       { level: 6, name: 'Caminha', short: 'Cama', sellValue: 32 },
       { level: 7, name: 'Arranhador', short: 'Arran', sellValue: 64 },
       { level: 8, name: 'Casinha', short: 'Casa', sellValue: 128 },
+    ],
+  },
+  fisio: {
+    id: 'fisio',
+    name: 'Fisioterapia',
+    color: 0x8859b1,
+    items: [
+      { level: 1, name: 'Elásticos', short: 'Elást', sellValue: 1 },
+      { level: 2, name: 'Bola de massagem', short: 'Massa', sellValue: 2 },
+      { level: 3, name: 'Faixa elástica', short: 'Faixa', sellValue: 4 },
+      { level: 4, name: 'Disco de equilíbrio', short: 'Disco', sellValue: 8 },
+      { level: 5, name: 'Cones com barra', short: 'Cones', sellValue: 16 },
+      { level: 6, name: 'Bola amendoim', short: 'Amend', sellValue: 32 },
+      { level: 7, name: 'Laser terapêutico', short: 'Laser', sellValue: 64 },
+      { level: 8, name: 'Esteira aquática', short: 'Estei', sellValue: 128 },
     ],
   },
 };

@@ -303,7 +303,7 @@ function popupItemNovo(c: ChainId, n: number) {
     .join('');
   pop.innerHTML = `<div class="pop-caixa"><div class="raios"></div><div class="pop-titulo">Item novo!</div><canvas width="420" height="420"></canvas><div class="pop-nome">${nomeItem(c, n)} · nível ${n}</div><div class="trilha">${trilha}</div><button>Continuar</button></div>`;
   document.body.appendChild(pop);
-  const parar = girar(CADEIA_MODELOS[c][n - 1], pop.querySelector('canvas')!, { elev: 0.42 });
+  const parar = girar((CADEIA_MODELOS as Record<string, (() => ReturnType<typeof CADEIA_MODELOS.curativos[0]>)[]>)[c][n - 1], pop.querySelector('canvas')!, { elev: 0.42 });
   confete(innerWidth / 2, innerHeight * 0.3, 30);
   pop.querySelector('button')!.onclick = () => {
     parar();
