@@ -47,7 +47,7 @@ const COR_GELATINA = 0xff6fae;
 /** Número de fase que não vale para a ladeira (a fase do dia não é do mapa). */
 const FORA_DO_MAPA = -Infinity;
 
-const LUGARES = ['fundo-fisio', 'fundo-parque', 'fundo-hidro', 'fundo-petshop', 'fundo-sitio', 'fundo-praca-festa', 'fundo-hidro', 'fundo-parque']; // um lugar a cada 10 fases
+const LUGARES = ['fundo-fisio', 'fundo-parque', 'fundo-hidro', 'fundo-petshop', 'fundo-sitio', 'fundo-praca-festa', 'fundo-hidro', 'fundo-parque', 'fundo-estrada', 'fundo-padaria', 'fundo-petshop', 'fundo-sitio', 'fundo-praca-festa', 'fundo-hidro']; // um lugar a cada 10 fases
 
 type Vista = Phaser.GameObjects.Container;
 const espera = (cena: Phaser.Scene, ms: number) => new Promise<void>((ok) => cena.time.delayedCall(ms, () => ok()));
@@ -1935,8 +1935,9 @@ export class CombinaScene extends Phaser.Scene {
       ceu.fillStyle(Phaser.Display.Color.GetColor(cor.r, cor.g, cor.b), 1).fillRect(0, (altura / faixas) * k, W, altura / faixas + 1);
     }
     mundo.add(ceu);
-    for (let k = 0; k < 14; k++) {
-      const y = (altura / 14) * k + 60;
+    const nuvens = Math.max(14, Math.round(altura / 700));
+    for (let k = 0; k < nuvens; k++) {
+      const y = (altura / nuvens) * k + 60;
       const x = k % 2 ? 90 + (k * 37) % 80 : W - 90 - (k * 53) % 80;
       mundo.add(this.add.ellipse(x, y, 150, 46, 0xffffff, 0.55));
       mundo.add(this.add.ellipse(x + 30, y - 16, 90, 40, 0xffffff, 0.55));
@@ -1944,8 +1945,9 @@ export class CombinaScene extends Phaser.Scene {
     }
 
     // caminho: sombra, trilha clara e pontinhos
+    const PASSO = 12; // pontos do traçado entre uma fase e outra
     const curva = new Phaser.Curves.Spline(fases.map((_, i) => new Phaser.Math.Vector2(ponto(i).x, ponto(i).y)));
-    const pts = curva.getPoints(fases.length * 24);
+    const pts = curva.getPoints((fases.length - 1) * PASSO);
     const trilha = this.add.graphics();
     for (const [larg, cor, alfa] of [
       [46, 0x8859b1, 0.25],
@@ -1962,7 +1964,7 @@ export class CombinaScene extends Phaser.Scene {
     trilha.lineStyle(14, COR.ciano, 1);
     trilha.beginPath();
     trilha.moveTo(pts[0].x, pts[0].y);
-    for (const p of pts.slice(0, atualIdx * 24 + 1)) trilha.lineTo(p.x, p.y);
+    for (const p of pts.slice(0, atualIdx * PASSO + 1)) trilha.lineTo(p.x, p.y);
     trilha.strokePath();
     mundo.add(trilha);
 
@@ -1977,6 +1979,7 @@ export class CombinaScene extends Phaser.Scene {
     }
 
     // as fases
+    let vez: Phaser.GameObjects.Container | undefined;
     for (const f of fases) {
       const { x, y } = ponto(f.numero - 1);
       const no = this.add.container(x, y);
@@ -2007,6 +2010,7 @@ export class CombinaScene extends Phaser.Scene {
       }
       if (def.tempo || def.relogio) no.add(this.add.text(38, -38, def.tempo ? '⏱️' : '💣', { fontSize: '26px' }).setOrigin(0.5));
       if (f.atual) {
+        vez = no;
         this.tweens.add({ targets: no, scale: 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
         // a Fabrine fica em cima da fase da vez
         const rosto = this.add.container(0, -104);
@@ -2031,6 +2035,15 @@ export class CombinaScene extends Phaser.Scene {
       }
       mundo.add(no);
     }
+
+    if (vez) mundo.bringToTop(vez); // o retrato da Fabrine fica na frente da fase seguinte
+    // só desenha o pedaço do caminho que está na tela
+    const pecas = (mundo.list as (Phaser.GameObjects.GameObject & { y: number; visible: boolean })[]).filter((o) => o !== ceu && o !== trilha);
+    const podar = () => {
+      for (const o of pecas) o.visible = o.y + mundo.y > -FOLGA - 200 && o.y + mundo.y < ALTURA + 200;
+    };
+    this.events.on('update', podar);
+    layer.once('destroy', () => this.events.off('update', podar));
 
     // barra do topo (fixa): casa, título e total de estrelas
     const topo = this.add.container(0, 0);

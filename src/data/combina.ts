@@ -223,10 +223,39 @@ const BASES: FaseBase[] = [
   { cores: 5, objetivos: [espuma(48), pulgas(M.grandeBanho), caixas(M.grandeBanho), travas(M.grandeBanho)], paciente: 'yorkshire', mapa: M.grandeBanho },
 ];
 
-export const FASES: FaseDef[] = BASES.map(({ tempo, ...base }, i) => {
+const PRIMEIRA_VOLTA_FASES: FaseDef[] = BASES.map(({ tempo, ...base }, i) => {
   const [limite, ...estrelas] = RITMO[i] ?? [25, 3000, 6000, 9000];
   return { ...base, numero: i + 1, dificil: (i + 1) % 5 === 0, jogadas: tempo ? 0 : limite, ...(tempo && { tempo: limite }), estrelas };
 });
+
+/** Fases da primeira volta: as que têm ritmo próprio, medido pelo simulador. */
+export const PRIMEIRA_VOLTA = BASES.length;
+/** A segunda volta começa por aqui: as fases de aprender não se repetem. */
+const VOLTA_DESDE = 16;
+/** Jogadas (ou segundos) da segunda volta em relação à primeira. */
+export const APERTO_DA_VOLTA = 0.93;
+const PACIENTES_DA_VOLTA = ['gato', 'salsicha', 'cao', 'yorkshire', 'hamster', 'coelho'];
+const NO_ESPELHO: Record<string, string> = { '>': '<', '<': '>' };
+
+/** O mesmo desafio visto no espelho, com outro petisco, outro paciente e menos jogadas. */
+export function noEspelho(f: FaseDef, numero: number): FaseDef {
+  const vira = (c: number) => COLUNAS - 1 - c;
+  return {
+    ...f,
+    numero,
+    paciente: PACIENTES_DA_VOLTA[numero % PACIENTES_DA_VOLTA.length],
+    jogadas: Math.round(f.jogadas * APERTO_DA_VOLTA),
+    ...(f.tempo && { tempo: Math.round(f.tempo * APERTO_DA_VOLTA) }),
+    objetivos: f.objetivos.map((o) => (o.tipo === 'coletar' ? { ...o, cor: (o.cor + 2) % f.cores } : o)),
+    ...(f.mapa && { mapa: f.mapa.map((l) => [...l].reverse().map((x) => NO_ESPELHO[x] ?? x).join('')) }),
+    ...(f.portais && { portais: f.portais.map(({ de, para }) => ({ de: { r: de.r, c: vira(de.c) }, para: { r: para.r, c: vira(para.c) } })) }),
+  };
+}
+
+export const FASES: FaseDef[] = [
+  ...PRIMEIRA_VOLTA_FASES,
+  ...PRIMEIRA_VOLTA_FASES.slice(VOLTA_DESDE - 1).map((f, i) => noEspelho(f, PRIMEIRA_VOLTA + 1 + i)),
+];
 
 /** Moedas ganhas ao vencer uma fase: a primeira vitória paga bem, repetir paga pouco e fase difícil paga em dobro. */
 export function moedasDaFase(estrelas: number, dificil = false, primeira = true) {
