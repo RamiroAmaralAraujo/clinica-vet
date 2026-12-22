@@ -22,7 +22,7 @@ export const MEDALHAS: MedalhaDef[] = [
   { numero: 689, texto: 'Violeta, yorkshire da florista. Tinha medo de abelha e trabalhava no meio das flores.' },
   { numero: 742, texto: 'Correio, o cachorro que seguia o carteiro. Quando ele se aposentou, os dois continuaram fazendo a ronda.' },
   { numero: 871, texto: 'Nuvem Preta, gata de sorte. O dono ganhou uma rifa no dia em que ela chegou: um saco de ração.' },
-  { numero: 998, texto: 'Dedé, vira-lata. Foi a última medalha antes de a clínica fechar. O dono guardou para o dia em que ela abrisse de novo.' },
+  { numero: 998, texto: 'Dedé, vira-lata. Ganhou a medalha na última semana da clínica antiga. O dono guardou para o dia em que ela abrisse de novo.' },
 ];
 
 /** Atendimentos no capítulo 9 para cada medalha nova aparecer na rua. */

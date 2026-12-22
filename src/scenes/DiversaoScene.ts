@@ -32,6 +32,7 @@ import { boasVindas } from '../ui/boasVindas';
 import { tocarCena } from '../ui/dialogo';
 import { confettiFx, floatText } from '../ui/fx';
 import { button, closeButton, FONT, goTo, hudPill, mostrarMoedas, outlinedText, plainText, popupFrame, ribbon, type Popup } from '../ui/kit';
+import { pedirFundos } from '../ui/fundos';
 import { COR, TXT } from '../ui/paleta';
 import { encaixada, fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
 import { barra, botao, caixa, prazo, visto } from '../ui/quadros';
@@ -89,6 +90,10 @@ export class DiversaoScene extends Phaser.Scene {
     this.painel = d.painel;
     this.achado = d.achado;
     this.pagina = 0;
+  }
+
+  preload() {
+    pedirFundos(this, ['fundo-parque', 'fundo-hidro']);
   }
 
   create() {

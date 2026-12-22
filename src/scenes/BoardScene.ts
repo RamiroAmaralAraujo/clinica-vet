@@ -18,6 +18,7 @@ import { COR, TXT } from '../ui/paleta';
 import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel, plainText, popupFrame, ribbon, mostrarMoedas } from '../ui/kit';
 import { confettiFx, floatText, flyArc, heartsFx, punch, smokeFx } from '../ui/fx';
 import { tocarCena } from '../ui/dialogo';
+import { comFundo, guardarFundos, pedirFundos, soltarFundos } from '../ui/fundos';
 import { fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
 import { abrirDiversao } from './DiversaoScene';
@@ -160,7 +161,13 @@ export class BoardScene extends Phaser.Scene {
 
   /** Do capítulo 1 até a reforma dá para jogar sem passar pela cidade: garante aqui as peças dela que esta tela mostra. */
   preload() {
-    if (this.g.chapter() > 3) return;
+    if (this.g.chapter() > 3) {
+      const lugar = lugarDoTabuleiro(this.g.state.seenChapters);
+      soltarFundos(this, [lugar]);
+      pedirFundos(this, [lugar]);
+      return;
+    }
+    soltarFundos(this, []);
     for (const n of new Set([...Object.values(IMAGEM_DA_TAREFA), 'obj-clinica-nova-0'])) {
       if (!this.textures.exists(`mundo-${n}`)) this.load.image(`mundo-${n}`, `assets/mundo/${n}.webp`);
     }
@@ -172,6 +179,7 @@ export class BoardScene extends Phaser.Scene {
     const stopListening = this.g.on((e) => this.onGameEvent(e));
     this.g.tickEnergy();
     this.lastInput = this.time.now;
+    guardarFundos();
 
     this.bgLayer = this.add.container(0, 0);
     this.drawBackground();
@@ -300,7 +308,7 @@ export class BoardScene extends Phaser.Scene {
 
   private lugarAtual() {
     const lugar = lugarDoTabuleiro(this.g.state.seenChapters);
-    return this.textures.exists(lugar) ? lugar : 'fundo-clinica-dentro';
+    return this.textures.exists(lugar) ? lugar : 'fundo-clinica-dentro'; // pintura que não chegou
   }
 
   /** A clínica do mini mundo: a velha até a última tarefa da reforma, depois a nova. */
@@ -1142,7 +1150,9 @@ export class BoardScene extends Phaser.Scene {
     tocarCena(this, cena, this.storyFacade(), () => {
       const lugar = this.lugarAtual();
       this.g.markSceneSeen(cena.id);
-      if (this.lugarAtual() !== lugar) this.drawBackground();
+      comFundo(this, lugarDoTabuleiro(this.g.state.seenChapters), () => {
+        if (this.sys.isActive() && this.lugarAtual() !== lugar) this.drawBackground();
+      });
       this.save();
       this.nextPopup();
     });

@@ -17,6 +17,7 @@ import { PECAS_DA_HISTORIA, type PecaDaHistoria } from '../data/historiaCidade';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
+import { guardarFundos, soltarFundos } from '../ui/fundos';
 import { alertaVermelho, balaoDoMapa, botaoDiversao, botaoCartas, botaoFesta, botaoGuia, botaoPremios, retratoDaDoutora } from '../ui/botoes';
 import { COR, TXT } from '../ui/paleta';
 import { diaDe } from '../core/dia';
@@ -141,6 +142,7 @@ export class MundoScene extends Phaser.Scene {
       txt.destroy();
     });
     if (!this.textures.exists('hud-moeda')) preloadAssets(this);
+    soltarFundos(this, []);
     const base = 'assets/mundo/';
     // o que a reforma já tirou da cidade não volta: fica fora da memória do celular
     const feitas = Math.min(this.g.state.mundoVisto, this.g.state.reforma.length);
@@ -160,6 +162,7 @@ export class MundoScene extends Phaser.Scene {
     this.cameras.main.fadeIn(260, 243, 231, 254);
     // o mapa do capítulo 1 não aparece mais: libera a memória dele
     if (this.textures.exists('domicilio')) this.textures.remove('domicilio');
+    guardarFundos();
     this.criarAnimacoes();
     this.ceu();
     const visto = Math.min(this.g.state.mundoVisto, this.g.state.reforma.length);
