@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
-import { camadasVisiveis, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, sentido } from '../src/core/mundo';
+import { afastarIcones, camadasVisiveis, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, sentido } from '../src/core/mundo';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
 import { CHAO } from '../src/data/construcaoArte';
@@ -82,6 +82,14 @@ describe('Mini mundo', () => {
     expect(g.revelacaoPendente()).toBeNull();
     expect(Game.newState(0).mundoVisto).toBe(0);
     expect(BALANCE.clinicPrice).toBeGreaterThan(0);
+  });
+});
+
+describe('balões do mapa', () => {
+  it('afasta os que caem no mesmo lugar e deixa os outros em paz', () => {
+    const r = afastarIcones([{ x: 100, y: 100 }, { x: 100, y: 120 }, { x: 900, y: 100 }]);
+    expect(Math.abs(r[0].x - r[1].x)).toBeGreaterThanOrEqual(169);
+    expect(r[2]).toEqual({ x: 900, y: 100 });
   });
 });
 

@@ -75,7 +75,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 - Save versão 8: entram os prêmios. Quem já passou de um capítulo não recebe as cenas novas dele de uma vez.
 - No capítulo 4 o fundo do tabuleiro acompanha a história: é o lugar da última conversa vista (`lugarDoTabuleiro`).
 
-Personagens: Dra. Fabrine (normal, surpresa e pensativa), Dona Lurdes, Seu Antônio, Bia e Téo, ilustrados no PC (`arte/ia/personagens.json`). Fundos: `fundo-bairro`, `fundo-sala`, `fundo-clinica-velha`, `fundo-clinica-dentro` e os nove de dezembro de 2026: `fundo-bairro-chuva`, `-sitio`, `-parque`, `-hidro`, `-consultorio`, `-clinica-noite`, `-fisio`, `-petshop` e `-praca-festa`. As figurinhas do álbum são recortes deles (`arte/scripts/figurinhas.py`).
+Personagens: Dra. Fabrine (normal, surpresa e pensativa), Dona Lurdes, Seu Antônio, Bia e Téo, ilustrados no PC (`arte/ia/personagens.json`). Fundos: `fundo-bairro`, `fundo-sala`, `fundo-clinica-velha`, `fundo-clinica-dentro` e os nove de dezembro de 2026: `fundo-bairro-chuva`, `-sitio`, `-parque`, `-hidro`, `-consultorio`, `-clinica-noite`, `-fisio`, `-petshop` e `-praca-festa`. Enquanto um fundo não existe em `public/assets/cenario/`, a cena dele espera (`BoardScene.cenaPendente`). As figurinhas de lugares usam peças do mapa até lá; depois, recortes dos fundos (`arte/scripts/figurinhas.py`).
 
 ## Mini mundo
 

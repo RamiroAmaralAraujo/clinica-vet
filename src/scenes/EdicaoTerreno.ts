@@ -63,7 +63,7 @@ export class EdicaoTerreno {
   ) {
     this.desenharGrade();
     this.pegadaG = cena.add.graphics().setDepth(PROF_PEGADA);
-    cena.tweens.add({ targets: this.pegadaG, alpha: { from: 1, to: 0.65 }, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    cena.tweens.add({ targets: this.pegadaG, alpha: { from: 1, to: 0.75 }, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     // topo
     const fixo = <T extends Phaser.GameObjects.Container | Phaser.GameObjects.Graphics | Phaser.GameObjects.Text | Phaser.GameObjects.Image>(o: T, d = 0): T => {
@@ -120,7 +120,7 @@ export class EdicaoTerreno {
     for (let y = p.y; y < p.y + p.h; y++) {
       for (let x = p.x; x < p.x + p.w; x++) {
         const casa = losango({ x: x + 0.04, y: y + 0.04, w: 0.92, h: 0.92 });
-        g.fillStyle(cor, 0.55).fillPoints(casa, true);
+        g.fillStyle(cor, 0.78).fillPoints(casa, true);
         g.lineStyle(2, 0xffffff, 0.8).strokePoints(casa, true);
       }
     }

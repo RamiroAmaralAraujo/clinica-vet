@@ -4,7 +4,7 @@
 import * as Phaser from 'phaser';
 import type { Game } from '../core/Game';
 import { gradeDaTela, profundidadeDeQuemAnda, telaDaGrade, type Ponto } from '../core/construcao';
-import { camadasVisiveis, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
+import { afastarIcones, camadasVisiveis, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
 import { writeSave } from '../core/save';
 import { COLUNAS } from '../data/construcao';
 import { ARTE_OBJETOS, CHAO } from '../data/construcaoArte';
@@ -467,11 +467,12 @@ export class MundoScene extends Phaser.Scene {
 
   private montarIcones() {
     for (const i of this.icones) i.destroy();
-    this.icones = pontosDeInteresse(this.g.estadoMundo()).map((p, k) => this.icone(p, k));
+    const ps = pontosDeInteresse(this.g.estadoMundo());
+    const lugares = afastarIcones(ps.map((p) => this.ancora(p)));
+    this.icones = ps.map((p, k) => this.icone(p, k, lugares[k]));
   }
 
-  private icone(p: PontoDeInteresse, k: number) {
-    const a = this.ancora(p);
+  private icone(p: PontoDeInteresse, k: number, a: Ponto) {
     const c = this.add.container(a.x, a.y).setDepth(ICONES + k);
     const g = this.add.graphics();
     const r = 50;

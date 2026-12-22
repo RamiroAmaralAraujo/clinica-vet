@@ -308,6 +308,16 @@ describe('Save v8 e cenas novas', () => {
     expect(g.pendingScene()?.id).toBe('cena_consultorio');
   });
 
+  it('cena sem cenário pronto espera, e cena extra de capítulo passado não volta', () => {
+    const g = new Game(Game.newState(T0), zero, T0);
+    g.markSceneSeen('cena_intro');
+    g.state.ordersCompleted = 3;
+    expect(g.pendingScene()?.id).toBe('cena_chuva');
+    expect(g.pendingScene((c) => c.id !== 'cena_chuva')).toBeNull();
+    g.state.ordersCompleted = 5; // capítulo 2
+    expect(g.pendingScene()?.id).toBe('cena_vende_se');
+  });
+
   it('todo fundo pintado aparece em alguma cena, e o tabuleiro acompanha a última', () => {
     const usados = new Set(CENAS.flatMap((c) => [c.fundo, ...c.falas.map((f) => f.fundo)]));
     for (const f of FUNDOS) expect(usados.has(f), f).toBe(true);

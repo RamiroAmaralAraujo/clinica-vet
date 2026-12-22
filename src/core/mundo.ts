@@ -44,7 +44,7 @@ export function pontosDeInteresse(e: EstadoMundo): PontoDeInteresse[] {
   if (e.capitulo === 2 && e.podeComprar) p.push({ id: 'comprar', acao: 'comprar', icone: 'hud-chave', rotulo: 'Comprar', objeto: 'clinica', ancora: 'icone-clinica', destino: 'porta', alerta: true });
   if (e.capitulo === 3 && e.feitas < TAREFAS_REFORMA.length) {
     const t = TAREFAS_REFORMA[e.feitas];
-    p.push({ id: 'reforma', acao: 'reforma', icone: 'hud-martelo', rotulo: t.nome, ...(t.id === 'fachada' ? { objeto: 'clinica', desvio: -190 } : {}), ancora: ANCORA_DA_TAREFA[t.id], destino: DESTINO_DA_TAREFA[t.id], alerta: e.podeReformar });
+    p.push({ id: 'reforma', acao: 'reforma', icone: 'hud-martelo', rotulo: t.nome, ...(t.id === 'fachada' ? { objeto: 'clinica', desvio: -80 } : {}), ancora: ANCORA_DA_TAREFA[t.id], destino: DESTINO_DA_TAREFA[t.id], alerta: e.podeReformar });
   }
   return p;
 }
@@ -58,6 +58,27 @@ const DESTINO_DA_TAREFA: Record<string, string> = {
   terreno: 'parquinho', banco: 'banco', casinha: 'parquinho', parquinho: 'parquinho',
   piscina: 'piscina', jardim: 'trilha-dir-1', fachada: 'porta',
 };
+
+/**
+ * Os objetos mudam de lugar, então dois balões podem cair um em cima do outro: afasta para os lados
+ * os que ficarem a menos de `larg` x `alt` px.
+ */
+export function afastarIcones(ps: { x: number; y: number }[], larg = 170, alt = 170): { x: number; y: number }[] {
+  const out = ps.map((p) => ({ ...p }));
+  for (let volta = 0; volta < 20; volta++) {
+    let mexeu = false;
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+      const falta = larg - Math.abs(out[i].x - out[j].x);
+      if (falta <= 0.5 || Math.abs(out[i].y - out[j].y) >= alt) continue;
+      const lado = out[i].x <= out[j].x ? 1 : -1;
+      out[i].x -= (lado * falta) / 2;
+      out[j].x += (lado * falta) / 2;
+      mexeu = true;
+    }
+    if (!mexeu) break;
+  }
+  return out;
+}
 
 /** Ordem de desenho: quem tem a base mais embaixo na tela fica na frente. O chão fica sempre atrás. */
 export function profundidade(base: number | undefined): number {
