@@ -11,6 +11,7 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | Raio-X misterioso | Arrastar troca as peças da radiografia (da fase 7 em diante, tocar também gira); no fim, dizer o que o bichinho engoliu. | poucos movimentos; palpite errado custa uma | capítulo 3 |
 | Ambulância no trânsito | Deslizar os carros, cada um na própria rua, até a ambulância sair. Fases criadas e conferidas por `arte/scripts/fases_ambulancia.mjs`. | movimentos perto do menor possível | capítulo 3 |
 | Sala de espera | Arrastar cada paciente para uma poltrona atendendo aos pedidos (vizinhos, separados, na janela). Fases sorteadas por semente, sempre com solução. | poucas mudanças de lugar | capítulo 3 |
+| Ache o bichinho | Arrastar a cena e tocar nos pacientes escondidos antes do tempo acabar. Toque errado e dica tiram segundos. Cenas montadas por semente. | tempo que sobra | capítulo 4 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
 

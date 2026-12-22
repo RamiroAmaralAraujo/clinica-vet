@@ -95,6 +95,16 @@ def icone_da_sala():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'sala.webp'), quality=90, method=6)
 
 
+def icone_do_ache():
+    """O coelho espiando de trás do arbusto."""
+    q = Image.new('RGBA', (560, 620))
+    c = Image.open(os.path.join(DESTINO, 'paciente-coelho.webp')).convert('RGBA').resize((398, 540), Image.LANCZOS)
+    q.alpha_composite(c, (80, 0))
+    a = Image.open(os.path.join(DESTINO, 'rua-arbusto.webp')).convert('RGBA').resize((540, 330), Image.LANCZOS)
+    q.alpha_composite(a, (10, 290))
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'ache.webp'), quality=90, method=6)
+
+
 def main():
     so = set(sys.argv[1:])
     os.makedirs(DESTINO, exist_ok=True)
@@ -133,6 +143,8 @@ def main():
         carros_do_transito()
     if not so or 'sala' in so:
         icone_da_sala()
+    if not so or 'ache' in so:
+        icone_do_ache()
     print('ok')
 
 
