@@ -4,7 +4,7 @@
 import * as Phaser from 'phaser';
 import type { Game } from '../core/Game';
 import { gradeDaTela, profundidadeDeQuemAnda, telaDaGrade, type Ponto } from '../core/construcao';
-import { afastarIcones, camadasVisiveis, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
+import { afastarIcones, camadasVisiveis, choveAgora, figurantes, luzDaHora, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
 import { writeSave } from '../core/save';
 import { COLUNAS } from '../data/construcao';
 import { ARTE_OBJETOS, CHAO } from '../data/construcaoArte';
@@ -13,13 +13,17 @@ import { AREA_CAMERA, CAMADAS, ESCALA_ARTE, FOLHAS, GUIA, ORIGEM, PONTOS, TAMANH
 import { CAPITULOS } from '../data/historia';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
-import { FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
-import { balaoDoMapa, botaoPremios } from '../ui/botoes';
+import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
+import { balaoDoMapa, botaoDiversao, botaoPremios } from '../ui/botoes';
 import { COR, TXT } from '../ui/paleta';
 import { diaDe } from '../core/dia';
 import { som } from '../ui/som';
 import { Terreno } from '../ui/terreno';
 import { EdicaoTerreno } from './EdicaoTerreno';
+import { chuva } from '../ui/dialogo';
+import { tirarFoto } from '../ui/foto';
+import { PATIENTS } from '../data/patients';
+import { abrirDiversao } from './DiversaoScene';
 import { abrirPremios } from './PremiosScene';
 
 import { W, H, prepararCamera, toque } from '../ui/tela';
@@ -39,6 +43,20 @@ const FALAS = [
 ];
 
 /** Ponto do mapa em coordenadas do mundo do Phaser. */
+/** Onde fica a lâmpada dentro da imagem de um poste. */
+const LAMPADA = { x: 0.507, y: 0.25 };
+/** Cantos da cidade onde o bichinho perdido pode estar. */
+const ESCONDERIJOS = [
+  { x: 1185, y: 1070 }, // do lado do banco da praça
+  { x: 1575, y: 1010 }, // canteiro da praça
+  { x: 1440, y: 960 }, // embaixo da árvore redonda da praça
+  { x: 292, y: 470 }, // jardim do prédio
+  { x: 800, y: 345 }, // atrás da mercearia
+  { x: 470, y: 1035 }, // cerca da casa azul
+  { x: 885, y: 1325 }, // gramado da padaria
+  { x: 1690, y: 615 }, // jardim das flores
+  { x: 1355, y: 500 }, // cerca da casa amarela
+];
 const CARRO = { x: 640, y: 985 };
 const LADO_CARRO = 297; // px na tela; o meio da imagem é o chão embaixo do carro
 
@@ -70,6 +88,7 @@ export class MundoScene extends Phaser.Scene {
   private terreno!: Terreno;
   private construir!: Phaser.GameObjects.Container;
   private modoEdicao = false;
+  private modoFoto = false;
   private inicioCamera?: { x: number; y: number };
   private andando = false;
   private indo = false; // a caminho de um minigame, do toque no ícone até a tela trocar
@@ -77,14 +96,15 @@ export class MundoScene extends Phaser.Scene {
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
   private mascote?: Phaser.GameObjects.Sprite;
-  private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container };
+  private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container; diversao?: Phaser.GameObjects.Container };
 
   constructor() {
     super('mundo');
   }
 
-  init(dados: { editar?: boolean; camera?: { x: number; y: number } } = {}) {
+  init(dados: { editar?: boolean; foto?: boolean; camera?: { x: number; y: number } } = {}) {
     this.modoEdicao = !!dados.editar;
+    this.modoFoto = !!dados.foto;
     this.inicioCamera = dados.camera;
     this.g = this.registry.get('game');
     this.camadas = new Map();
@@ -133,8 +153,11 @@ export class MundoScene extends Phaser.Scene {
       return;
     }
     this.carroDaFabrine();
+    this.climaDaCidade();
     this.criarPersonagens(visto);
+    if (this.modoFoto) return this.criarFoto();
     this.criarHud();
+    this.bichinhoPerdido();
     // sem setBounds: com a câmera ampliada pela nitidez, a rolagem é limitada à mão (limitarCamera)
     // começa mostrando a Fabrine e os ícones do capítulo juntos, se couberem na tela
     const alvos = [casaNaTela(this.fabCasa), ...pontosDeInteresse(this.g.estadoMundo()).map((p) => this.ancora(p))];
@@ -209,6 +232,7 @@ export class MundoScene extends Phaser.Scene {
     mostrarMoedas(this.carteira.moedas, this.g.state.coins, 126);
     this.carteira.patinhas?.setText(String(this.g.state.patinhas));
     this.carteira.alerta.setVisible(this.g.premios.pendentes().length > 0);
+    this.carteira.diversao?.setVisible(this.g.diversao.pendentes().length > 0);
   }
 
   // =============================================================== mapa
@@ -220,6 +244,82 @@ export class MundoScene extends Phaser.Scene {
       const n = this.add.image(Phaser.Math.Between(-100, TAMANHO_MAPA.w), Phaser.Math.Between(80, H - 120), 'fumaca').setAlpha(0.75).setScale(Phaser.Math.FloatBetween(1.6, 2.6)).setDepth(-9).setScrollFactor(0.35);
       this.tweens.add({ targets: n, x: n.x + 900, duration: Phaser.Math.Between(50000, 80000), repeat: -1, onRepeat: () => (n.x = -300) });
     }
+  }
+
+  // =============================================================== hora, chuva, bichinho perdido e foto
+
+  /** A cidade acompanha o relógio do aparelho: entardecer, noite com os postes acesos e, às vezes, chuva. */
+  private climaDaCidade() {
+    const agora = Date.now();
+    const luz = luzDaHora(new Date(agora).getHours());
+    if (luz) {
+      this.add.rectangle(W / 2, H / 2, W, H, luz.cor).setScrollFactor(0).setDepth(ICONES - 2).setBlendMode(Phaser.BlendModes.MULTIPLY);
+      if (luz.postes) {
+        for (const [nome, c] of Object.entries(CAMADAS)) {
+          if (!nome.includes('poste')) continue;
+          const [x, y] = [c.x + c.w * LAMPADA.x, MAPA_Y + c.y + c.h * LAMPADA.y];
+          this.add.image(x, y, 'brilho').setDisplaySize(210, 210).setTint(0xffd98a).setAlpha(0.75).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
+          this.add.image(x, y, 'brilho').setDisplaySize(70, 70).setTint(0xfff6d8).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
+        }
+      }
+    }
+    if (choveAgora(agora, this.g.chapter())) {
+      if (!luz) this.add.rectangle(W / 2, H / 2, W, H, 0xc4cbe4).setScrollFactor(0).setDepth(ICONES - 2).setBlendMode(Phaser.BlendModes.MULTIPLY);
+      const c = chuva(this).setDepth(ICONES - 1).setAlpha(0.7);
+      c.setScrollFactor(0, 0, true);
+    }
+  }
+
+  /** Um paciente se esconde num canto diferente da cidade todo dia. */
+  private bichinhoPerdido() {
+    const k = this.g.diversao.perdidoDeHoje(ESCONDERIJOS.length);
+    if (k === null) return;
+    const e = ESCONDERIJOS[k];
+    const pet = PATIENTS[(new Date().getDate() + k) % PATIENTS.length];
+    const img = this.add.image(e.x, MAPA_Y + e.y, pet.sprite).setOrigin(0.5, 1).setDisplaySize(66, 66).setDepth(profundidade(e.y));
+    this.tweens.add({ targets: img, angle: { from: -5, to: 5 }, duration: 380, yoyo: true, repeat: -1, repeatDelay: 900, ease: 'Sine.InOut' });
+    const zona = this.add.rectangle(e.x, MAPA_Y + e.y - 34, 96, 96, 0, 0).setDepth(ICONES - 1).setInteractive({ useHandCursor: true });
+    zona.on('pointerup', () => {
+      if (this.arrasto?.moveu || this.indo || this.revelando) return;
+      const premio = this.g.diversao.acharPerdido();
+      if (!premio) return;
+      this.arrasto = null;
+      this.revelando = true; // a cidade espera o prêmio fechar
+      zona.destroy();
+      writeSave(this.g.state);
+      heartsFx(this, img.x, img.y - 60, 8);
+      this.tweens.killTweensOf(img);
+      this.tweens.add({ targets: img.setAngle(0), y: img.y - 40, duration: 180, yoyo: true, repeat: 2, ease: 'Quad.Out' });
+      this.time.delayedCall(1150, () => {
+        img.destroy();
+        abrirDiversao(this, undefined, premio);
+        this.revelando = false;
+      });
+    });
+    if (this.registry.get('avisoPerdido') === k) return;
+    this.registry.set('avisoPerdido', k);
+    this.time.delayedCall(6500, () => !this.revelando && !this.indo && this.aviso('Um bichinho se perdeu na cidade! Passeie pelo mapa e procure.'));
+  }
+
+  /** Modo foto: só a cidade, sem ícones nem botões do jogo, e um botão de tirar a foto. */
+  private criarFoto() {
+    const alvo = this.terreno.alto(this.g.construcao.primeiro('clinica')!.id);
+    this.rolar(alvo.x - W / 2, alvo.y - H * 0.34);
+    this.arrastar();
+    this.ambiente();
+    this.transito();
+    const tirar = button(this, W / 2 + 60, H - 90, 340, 96, 'Tirar foto', COR.verde, COR.verdeEscuro, () => {
+      botoes.forEach((b) => b.setVisible(false));
+      som('tique');
+      // espera um quadro sem os botões antes de copiar a tela
+      this.time.delayedCall(80, () =>
+        tirarFoto(this, `Capítulo ${this.g.chapter()}: ${CAPITULOS[this.g.chapter() - 1].titulo}`, () => botoes.forEach((b) => b.setVisible(true))),
+      );
+    }, 36);
+    const voltar = iconButton(this, 90, H - 90, 'casa', () => goTo(this, 'mundo'));
+    const dica = outlinedText(this, W / 2, 70, 'Arraste para enquadrar', 28, '#ffffff', TXT.contorno);
+    const botoes = [tirar, voltar, dica];
+    botoes.forEach((b) => b.setScrollFactor(0).setDepth(ICONES + 100));
   }
 
   /** O carro prateado da avó, parado na guia em frente à clínica. */
@@ -515,16 +615,15 @@ export class MundoScene extends Phaser.Scene {
       this.aviso('O Combina Pet abre quando a clínica for sua!');
       return;
     }
-    if (p.acao === 'em-breve') {
-      this.aviso('Novo minigame chega em breve!');
-      return;
-    }
     this.indo = true;
     const alvo = p.objeto ? this.g.construcao.primeiro(p.objeto) : undefined;
     this.andarAte(alvo ? this.g.construcao.frente(alvo) : casaDoPonto(p.destino), () =>
       this.acenar(() => {
         writeSave(this.g.state);
-        if (p.acao === 'combina') goTo(this, 'combina');
+        if (p.acao === 'pescaria') {
+          this.indo = false;
+          abrirDiversao(this, 'pesca');
+        } else if (p.acao === 'combina') goTo(this, 'combina');
         else if (p.acao === 'atendimentos') goTo(this, 'board');
         else goTo(this, 'board', { abrir: 'historia' });
       }),
@@ -762,7 +861,18 @@ export class MundoScene extends Phaser.Scene {
     });
     fixo(botao);
     this.construir = fixo(this.botaoConstruir(656, 346)) as Phaser.GameObjects.Container;
-    this.carteira = { moedas, patinhas, alerta };
+    let diversao: Phaser.GameObjects.Container | undefined;
+    if (this.g.diversao.aberta()) {
+      const d = botaoDiversao(this, 656, 474, () => {
+        if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
+        som('toque');
+        this.arrasto = null;
+        abrirDiversao(this);
+      });
+      fixo(d.botao);
+      diversao = d.alerta;
+    }
+    this.carteira = { moedas, patinhas, alerta, diversao };
     this.atualizarHud();
     const cap = this.g.chapter();
     const rotulo = `Capítulo ${cap}: ${CAPITULOS[cap - 1].titulo}`;

@@ -60,6 +60,7 @@ export interface SaveData {
   pedidosNaAbertura: number; // pedidos atendidos quando a clínica foi inaugurada (a loja do modo construção conta daí)
   teste?: { moedas: number; patinhas: number }; // saldo de antes do dinheiro de teste (src/core/teste.ts)
   construcao: SaveConstrucao; // terreno da clínica: objetos na grade e guardados (src/core/construcao.ts)
+  diversao: SaveDiversao; // jogos rápidos, desafios e cidade (src/core/Diversao.ts)
   premios: SavePremios; // ciclo de recompensas (src/core/Premios.ts)
 }
 
@@ -112,4 +113,25 @@ export interface SavePremios {
   corrida: { eu: number; jogadoMs: number; rivais: number[]; lugar: number | null } | null;
   corridaLivreEm: number;
   ausencia: { vistoEm: number; moedas: number; horas: number };
+}
+
+export interface SaveDiversao {
+  ingressos: number; // pagam as jogadas dos jogos rápidos
+  cavar: { nivel: number; semente: number; abertas: number[] };
+  receita: { acertos: number; semente: number; tentativas: number[][] };
+  memoria: string; // dia ("aaaa-mm-dd") da última partida
+  pesca: Record<string, number>; // achados na piscina
+  pescaPega: boolean; // prêmio da coleção já pego
+  pergunta: string; // dia da última resposta
+  ladeira: { passo: number; pegos: number[]; ativa: boolean }; // vitórias seguidas no desafio
+  faseDoDia: string; // dia da última vitória
+  bingo: { semana: string; itens: OrderItem[]; feitos: number[]; linhas: number[]; cheia: boolean };
+  van: { viagem: number; itens: OrderItem[]; feitos: number[]; voltaEm: number };
+  lojinha: { dia: string; comprados: string[] };
+  temas: string[]; // temas do tabuleiro comprados
+  tema: string; // tema em uso
+  charmePego: number; // estrelas de charme com prêmio já pego
+  perdido: string; // dia em que achou o bichinho perdido
+  mutirao: { semana: string; eu: number; pegos: number[] };
+  passeio: { id: string; ate: number } | null; // o mascote volta nessa hora
 }

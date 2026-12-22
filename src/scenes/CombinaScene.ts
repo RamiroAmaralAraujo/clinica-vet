@@ -22,10 +22,12 @@ import { SEGUNDOS_EXTRAS } from '../data/combina';
 import type { Game } from '../core/Game';
 import { writeSave } from '../core/save';
 import { COLUNAS, ELOGIOS, FASES, FERRAMENTAS, LINHAS, MAIS_JOGADAS, NOVELO, PECAS, REFORCOS, moedasDaFase, patinhasDaFase, type FerramentaId } from '../data/combina';
+import { MASCOTE_AJUDA } from '../data/diversao';
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { REFORCO_SEQUENCIA } from '../data/premios';
 import { FONT, button, closeButton, goTo, ribbon, hudPill, iconButton, outlinedText, panel, mostrarMoedas } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
+import { encaixada, mostrarGanho } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
 
 import { W, H, prepararCamera, toque } from '../ui/tela';
@@ -42,6 +44,9 @@ const BARRA_W = 500; // barra de pontos
 const REMEDIO_SPRITE = 'remedios-4'; // o xarope da clínica é o "remédio" que desce até o paciente
 const COR_GELATINA = 0xff6fae;
 
+/** Número de fase que não vale para a ladeira (a fase do dia não é do mapa). */
+const FORA_DO_MAPA = -Infinity;
+
 const LUGARES = ['fundo-fisio', 'fundo-parque', 'fundo-hidro'];
 
 type Vista = Phaser.GameObjects.Container;
@@ -52,6 +57,9 @@ export class CombinaScene extends Phaser.Scene {
   private motor!: Combina;
   private fase!: Fase;
   private numero = 1;
+  private dia = false; // fase do dia: não mexe no mapa nem na ladeira
+  private carga = 0; // petiscos já juntados para o mascote ajudar
+  private botaoMascote?: { c: Phaser.GameObjects.Container; anel: Phaser.GameObjects.Graphics; cao: Phaser.GameObjects.Image };
   private vistas = new Map<number, Vista>();
   private ocupado = true;
   private arraste: { pos: Pos; x: number; y: number; feito: boolean } | null = null;
@@ -88,12 +96,15 @@ export class CombinaScene extends Phaser.Scene {
     super('combina');
   }
 
-  init(data: { fase?: number; mapa?: boolean }) {
+  init(data: { fase?: number; mapa?: boolean; dia?: boolean }) {
     this.g = this.registry.get('game');
     // entrando pelo menu (sem fase escolhida) ou pelo botão "Mapa": abre o mapa de fases primeiro
     this.abrirComMapa = data?.mapa === true || data?.fase === undefined;
     const liberada = faseAtual(this.g.state.combina, FASES.length);
-    this.numero = Phaser.Math.Clamp(data?.fase ?? liberada, 1, liberada);
+    this.dia = !!data?.dia;
+    this.numero = this.dia ? data.fase! : Phaser.Math.Clamp(data?.fase ?? liberada, 1, liberada);
+    this.carga = 0;
+    this.botaoMascote = undefined;
     this.vistas = new Map();
     this.ocupado = true;
     this.arraste = null;
@@ -152,6 +163,7 @@ export class CombinaScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       if (!this.emJogo) return;
       this.g.premios.aoJogarFase(false);
+      this.g.diversao.aoJogarFase(false, this.dia ? FORA_DO_MAPA : this.numero);
       writeSave(this.g.state);
     });
 
@@ -753,7 +765,7 @@ export class CombinaScene extends Phaser.Scene {
     const topo = 52;
     iconButton(this, 48, topo, 'casa', () => this.sair()).setDepth(d);
     hudPill(this, 270, topo, 180).setDepth(d);
-    outlinedText(this, 360, topo, `Fase ${def.numero}`, 30, '#ffffff', TXT.roxoEscuro).setDepth(d);
+    outlinedText(this, 360, topo, this.dia ? 'Fase do dia' : `Fase ${def.numero}`, 30, '#ffffff', TXT.roxoEscuro).setDepth(d);
     hudPill(this, 520, topo, 170).setDepth(d);
     this.add.image(510, topo, 'hud-moeda').setDisplaySize(62, 62).setDepth(d);
     this.moedasTxt = outlinedText(this, 594, topo, String(this.g.state.coins), 28, TXT.texto, '#ffffff').setDepth(d);
@@ -846,7 +858,7 @@ export class CombinaScene extends Phaser.Scene {
   private criarFerramentas(y: number) {
     const d = 22;
     FERRAMENTAS.forEach((f, k) => {
-      const x = 200 + k * 160;
+      const x = 230 + k * 160;
       const c = this.add.container(x, y).setDepth(d);
       const g = this.add.graphics();
       g.fillStyle(0x000000, 0.18).fillCircle(0, 6, 40);
@@ -870,7 +882,67 @@ export class CombinaScene extends Phaser.Scene {
       const nome = this.add.text(x, y + 50, f.nome, { fontFamily: FONT, fontSize: '17px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(d);
       nome.setStroke(TXT.contorno, 4);
     });
+    this.criarMascote(78, y);
     this.atualizarFerramentas();
+  }
+
+  // ================================================================ ajuda do mascote
+
+  /** O mascote enche a barriga com os petiscos juntados; cheio, leva vários de uma vez quando tocado. */
+  private criarMascote(x: number, y: number) {
+    const c = this.add.container(x, y).setDepth(22);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.18).fillCircle(0, 6, 46).fillStyle(0x2a9fb6, 1).fillCircle(0, 3, 46).fillStyle(0xd8f5fb, 1).fillCircle(0, 0, 46);
+    const anel = this.add.graphics();
+    const cao = encaixada(this, 0, 0, 'fig-mascote-bola', 66);
+    c.add([g, anel, cao]).setSize(100, 100).setInteractive({ useHandCursor: true });
+    c.on('pointerup', () => void this.soltarMascote());
+    const nome = this.add.text(x, y + 56, 'Mascote', { fontFamily: FONT, fontSize: '17px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(22);
+    nome.setStroke(TXT.contorno, 4);
+    this.botaoMascote = { c, anel, cao };
+    this.carregarMascote(0);
+  }
+
+  private carregarMascote(n: number) {
+    const b = this.botaoMascote;
+    if (!b) return;
+    const antes = this.carga;
+    this.carga = Math.min(MASCOTE_AJUDA.carga, this.carga + n);
+    const parte = this.carga / MASCOTE_AJUDA.carga;
+    const cheio = parte >= 1;
+    b.anel.clear().lineStyle(9, 0x9adbe8, 1).strokeCircle(0, 0, 41);
+    if (parte > 0) b.anel.lineStyle(9, cheio ? 0xffd23f : 0x7ed957, 1).beginPath().arc(0, 0, 41, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * parte).strokePath();
+    b.cao.setAlpha(cheio ? 1 : 0.75);
+    if (!cheio || antes >= MASCOTE_AJUDA.carga) return;
+    som('premio');
+    this.tweens.add({ targets: b.c, scale: 1.12, duration: 330, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.dizerUmaVez('mascote', 'O mascote está pronto! Toque nele para levar vários petiscos de uma vez.');
+  }
+
+  private async soltarMascote() {
+    if (this.ocupado) return;
+    if (this.carga < MASCOTE_AJUDA.carga) {
+      this.dizer(`Junte mais ${MASCOTE_AJUDA.carga - this.carga} petiscos e o mascote vem ajudar!`);
+      return;
+    }
+    this.modo = null;
+    this.marcar(null);
+    this.atualizarFerramentas();
+    this.ocupado = true;
+    this.pararDica();
+    const b = this.botaoMascote!;
+    this.tweens.killTweensOf(b.c);
+    b.c.setScale(1);
+    this.carga = 0;
+    this.carregarMascote(0);
+    // ele atravessa o tabuleiro correndo antes de os petiscos sumirem
+    const cao = encaixada(this, -110, BY + 300, 'fig-mascote-bola', 190).setDepth(41);
+    this.tweens.add({ targets: cao, y: cao.y - 60, duration: 130, yoyo: true, repeat: 3, ease: 'Quad.Out' });
+    som('gerar');
+    await this.tween({ targets: cao, x: W + 130, duration: 850, ease: 'Sine.InOut' });
+    cao.destroy();
+    this.cameras.main.shake(140, 0.006);
+    await this.aplicarFerramenta(this.motor.ajudaDoMascote(MASCOTE_AJUDA.leva));
   }
 
   private atualizarFerramentas() {
@@ -1358,6 +1430,7 @@ export class CombinaScene extends Phaser.Scene {
       if (passo.cascata >= 4) this.dizerUmaVez('cascata', 'Que sequência! Cada cascata seguida multiplica os pontos: x2, x3, x4...');
     }
     this.mostrado.contar([passo]);
+    this.carregarMascote(passo.removidas.length);
     this.atualizarHud();
     await espera(this, fim);
 
@@ -1970,7 +2043,7 @@ export class CombinaScene extends Phaser.Scene {
     const pac = PATIENTS.find((p) => p.id === def.paciente) ?? PATIENTS[0];
     const nome = PET_NAMES[(def.numero - 1) % PET_NAMES.length];
     const layer = this.camada();
-    const c = this.cartao(layer, 640, 900, `Fase ${def.numero}`, () => goTo(this, 'combina', { mapa: true }));
+    const c = this.cartao(layer, 640, 900, this.dia ? 'Fase do dia' : `Fase ${def.numero}`, () => this.voltarAoMapa());
     const melhor = this.g.state.combina.estrelas[def.numero - 1] ?? 0;
     const estrelas = [0, 1, 2].map((k) =>
       this.add.image((k - 1) * 70, -228 + (k === 1 ? -10 : 0), 'hud-estrela').setDisplaySize(64, 64).setTint(k < melhor ? 0xffffff : 0x9a8aa8),
@@ -2065,6 +2138,7 @@ export class CombinaScene extends Phaser.Scene {
       s.on('pointerup', () => this.scene.restart({ fase: alvo }));
       c.add(s);
     };
+    if (this.dia) return;
     seta(-1);
     seta(1);
   }
@@ -2204,15 +2278,19 @@ export class CombinaScene extends Phaser.Scene {
     const pontos = this.fase.pontos;
     const s = this.g.state;
     const { numero, dificil } = this.fase.def;
-    const primeira = !(s.combina.estrelas[numero - 1] > 0);
-    const moedas = moedasDaFase(estrelas, dificil, primeira);
+    const primeira = !this.dia && !(s.combina.estrelas[numero - 1] > 0);
+    const moedas = moedasDaFase(estrelas, dificil, primeira) * (this.g.diversao.temBonus('fases') ? 2 : 1);
+    // antes de o mapa andar: a ladeira olha se a fase era das últimas
+    this.g.diversao.aoJogarFase(true, this.dia ? FORA_DO_MAPA : numero);
+    const doDia = this.dia ? this.g.diversao.vencerFaseDoDia() : null;
     const patinhas = primeira ? patinhasDaFase(dificil) : 0;
-    s.combina = progressoAposVitoria(s.combina, this.fase.def.numero, estrelas, FASES.length);
+    if (!this.dia) s.combina = progressoAposVitoria(s.combina, this.fase.def.numero, estrelas, FASES.length);
     s.coins += moedas;
     s.patinhas += patinhas;
     this.g.premios.aoJogarFase(true);
     writeSave(s);
     this.popupVitoria(estrelas, pontos, moedas, patinhas);
+    if (doDia) mostrarGanho(this, doDia, 'Fase do dia vencida!');
   }
 
   private popupVitoria(estrelas: number, pontos: number, moedas: number, patinhas: number) {
@@ -2220,7 +2298,7 @@ export class CombinaScene extends Phaser.Scene {
     const raios = this.add.image(W / 2, 470, 'raios').setDisplaySize(900, 900).setAlpha(0.8);
     layer.add(raios);
     this.tweens.add({ targets: raios, angle: 360, duration: 12000, repeat: -1 });
-    const c = this.cartao(layer, 680, 640, 'Muito bem!', () => goTo(this, 'combina', { mapa: true }));
+    const c = this.cartao(layer, 680, 640, 'Muito bem!', () => this.voltarAoMapa());
     [0, 1, 2].forEach((k) => {
       const x = (k - 1) * 130;
       const y = -150 + (k === 1 ? -24 : 0);
@@ -2249,6 +2327,10 @@ export class CombinaScene extends Phaser.Scene {
     // patinhas da reforma: só na primeira vitória
     if (patinhas) c.add([this.add.image(75, 50, 'combina-patinha').setDisplaySize(66, 66), outlinedText(this, 145, 50, `+${patinhas}`, 44, TXT.dourado, TXT.contorno)]);
     this.voarMoedas(W / 2 + mx, 680 + 50, moedas, 400 + estrelas * 350 + 300);
+    if (this.dia) {
+      c.add(button(this, 0, 210, 300, 84, 'Continuar', COR.verde, COR.verdeEscuro, () => this.voltarAoMapa(), 32));
+      return;
+    }
     const proxima = this.fase.def.numero < FASES.length;
     c.add(
       button(this, proxima ? -140 : 0, 210, 250, 84, 'Mapa', COR.roxo, COR.roxoEscuro, () => goTo(this, 'combina', { mapa: true }), 32),
@@ -2262,7 +2344,7 @@ export class CombinaScene extends Phaser.Scene {
     const final = this.g.state.coins;
     const inicio = final - total;
     const n = Math.min(10, Math.max(3, Math.round(total / 5)));
-    this.moedasTxt.setText(String(inicio)).setDepth(260);
+    this.moedasTxt.setText(inicio.toLocaleString('pt-BR')).setDepth(260);
     const alvo = { x: 510, y: 52 };
     const icone = this.add.image(alvo.x, alvo.y, 'hud-moeda').setDisplaySize(62, 62).setDepth(259);
     const base = icone.scale;
@@ -2284,7 +2366,7 @@ export class CombinaScene extends Phaser.Scene {
         },
         onComplete: () => {
           m.destroy();
-          this.moedasTxt.setText(String(Math.round(inicio + (total * (k + 1)) / n)));
+          this.moedasTxt.setText(Math.round(inicio + (total * (k + 1)) / n).toLocaleString('pt-BR'));
           this.tweens.killTweensOf(icone);
           this.tweens.add({ targets: icone, scale: { from: base * 1.25, to: base }, duration: 120, ease: 'Quad.Out' });
           this.faiscas.particleTint = 0xffe14d;
@@ -2305,7 +2387,7 @@ export class CombinaScene extends Phaser.Scene {
     this.dizer(estourou ? 'A bomba-relógio estourou! Vamos tentar de novo?' : 'Quase! Vamos tentar de novo?');
     const layer = this.camada();
     const titulo = estourou ? 'A bomba estourou!' : tempo ? 'Acabou o tempo' : 'Acabaram as jogadas';
-    const c = this.cartao(layer, 640, 640, titulo, () => goTo(this, 'combina', { mapa: true }));
+    const c = this.cartao(layer, 640, 640, titulo, () => this.voltarAoMapa());
     const pac = PATIENTS.find((p) => p.id === this.fase.def.paciente) ?? PATIENTS[0];
     c.add(this.add.image(0, -40, pac.sprite).setOrigin(0.5, 1).setDisplaySize(130, 130));
     c.add(this.add.text(0, 0, 'Faltou:', { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5));
@@ -2341,8 +2423,14 @@ export class CombinaScene extends Phaser.Scene {
         this.liberar();
       }, 30),
     );
-    c.add(button(this, -140, 245, 250, 84, 'Mapa', COR.roxo, COR.roxoEscuro, () => goTo(this, 'combina', { mapa: true }), 32));
-    c.add(button(this, 140, 245, 250, 84, 'De novo', COR.verde, COR.verdeEscuro, () => goTo(this, 'combina', { fase: this.fase.def.numero }), 32));
+    c.add(button(this, -140, 245, 250, 84, this.dia ? 'Cidade' : 'Mapa', COR.roxo, COR.roxoEscuro, () => this.voltarAoMapa(), 32));
+    c.add(button(this, 140, 245, 250, 84, 'De novo', COR.verde, COR.verdeEscuro, () => goTo(this, 'combina', { fase: this.fase.def.numero, dia: this.dia }), 32));
+  }
+
+  /** Fecha a fase: volta ao mapa de fases, ou à cidade quando era a fase do dia. */
+  private voltarAoMapa() {
+    if (this.dia) goTo(this, 'mundo');
+    else goTo(this, 'combina', { mapa: true });
   }
 
   private sair() {

@@ -1,4 +1,6 @@
 // Regras do mini mundo (sem Phaser): o que aparece no mapa, os ícones que dá para tocar e o caminho da Fabrine.
+import { diaDe } from './dia';
+import { semente } from './Diversao';
 import { REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
 import { ESQUINAS } from '../data/domicilio';
 import { TAREFAS_REFORMA } from '../data/reforma';
@@ -30,6 +32,20 @@ export function caminhoDoCarro(de: { x: number; y: number } | null, para: { x: n
   const ini = de ? pedaco(de) : 0;
   const pontos = [de ?? ESQUINAS[0], ...ESQUINAS.slice(ini + 1, pedaco(para) + 1), para];
   return pontos.slice(1).map((p, i) => ({ de: pontos[i], para: p })).filter((t) => t.de.x !== t.para.x || t.de.y !== t.para.y);
+}
+
+/** Cor que tinge a cidade na hora do aparelho (null = dia claro) e se os postes estão acesos. */
+export function luzDaHora(hora: number): { cor: number; postes: boolean } | null {
+  if (hora >= 7 && hora < 17) return null;
+  if (hora >= 17 && hora < 19) return { cor: 0xffcfa6, postes: hora >= 18 };
+  if (hora >= 5 && hora < 7) return { cor: 0xffdcd2, postes: false };
+  return { cor: 0x8088d0, postes: true };
+}
+
+/** Chove de vez em quando: um período de 3 horas em cada oito; no capítulo do apagão, um em cada dois. */
+export function choveAgora(now: number, capitulo: number): boolean {
+  const periodo = Math.floor(new Date(now).getHours() / 3);
+  return semente(`chuva${diaDe(now)}-${periodo}`) % (capitulo === 7 ? 2 : 8) === 0;
 }
 
 /** Camadas visíveis com `feitas` tarefas de reforma concluídas. */
@@ -68,7 +84,7 @@ export function pontosDeInteresse(e: EstadoMundo): PontoDeInteresse[] {
     destino: 'parquinho',
     trancado: e.capitulo <= 2, // abre com a compra da clínica
   });
-  if (e.feitas >= 5) p.push({ id: 'piscina', acao: 'em-breve', icone: 'combina-peixe', rotulo: 'Em breve', objeto: 'piscina', ancora: 'icone-piscina', destino: 'piscina', trancado: true });
+  if (e.feitas >= 5) p.push({ id: 'piscina', acao: 'pescaria', icone: 'combina-peixe', rotulo: 'Pescaria', objeto: 'piscina', ancora: 'icone-piscina', destino: 'piscina' });
   // sem clínica, a Fabrine atende de casa em casa: a maleta fica no banco da calçada
   if (e.capitulo <= 2) p.push({ id: 'atendimentos', acao: 'atendimentos', icone: 'hud-maleta', rotulo: 'Atendimentos', ancora: 'icone-banco', destino: 'banco' });
   else p.push({ id: 'atendimentos', acao: 'atendimentos', icone: 'mundo-icone-maca', rotulo: 'Atendimentos', objeto: 'clinica', ancora: 'icone-clinica', destino: 'porta' });

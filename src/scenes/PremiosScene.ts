@@ -12,10 +12,11 @@ import {
   ALBUM, COLA_POR_TROCA, CONQUISTAS, CORACOES, CORRIDA, ELOGIO, FATIAS_ROLETA, FICHAS, FIGURINHAS, PASSE, PREMIO_ALBUM, PREMIOS_AMIZADE,
   PREMIOS_CONQUISTA, PRESENTES_DIARIOS, type Premio,
 } from '../data/premios';
-import { FONT, button, closeButton, hudPill, outlinedText, plainText, popupFrame, ribbon, type Popup, mostrarMoedas } from '../ui/kit';
+import { FONT, closeButton, hudPill, outlinedText, plainText, popupFrame, ribbon, type Popup, mostrarMoedas } from '../ui/kit';
 import { confettiFx } from '../ui/fx';
 import { COR, TXT } from '../ui/paleta';
 import { encaixada, fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
+import { barra, botao, caixa, prazo, visto } from '../ui/quadros';
 import { som } from '../ui/som';
 import { H, W, prepararCamera } from '../ui/tela';
 
@@ -42,14 +43,6 @@ export function abrirPremios(de: Phaser.Scene, painel?: PainelPremios) {
   de.scene.pause();
 }
 
-/** Tempo em "2 d 3 h", "3 h 10 min" ou "5 min". */
-function prazo(ms: number) {
-  const min = Math.max(1, Math.ceil(ms / 60_000));
-  const h = Math.floor(min / 60);
-  if (h >= 24) return `${Math.floor(h / 24)} d ${h % 24} h`;
-  return h ? `${h} h ${min % 60} min` : `${min} min`;
-}
-
 export class PremiosScene extends Phaser.Scene {
   private g!: Game;
   private de = 'mundo';
@@ -72,6 +65,7 @@ export class PremiosScene extends Phaser.Scene {
 
   create() {
     prepararCamera(this);
+    this.scene.bringToTop();
     this.cameras.main.fadeIn(180, 26, 15, 46);
     const direto = this.painel;
     this.add.rectangle(W / 2, H / 2, W, H, COR.noite, direto ? 0.55 : 1).setInteractive();
@@ -95,6 +89,14 @@ export class PremiosScene extends Phaser.Scene {
       const f = this.add.container(W / 2, 142);
       f.add([ribbon(this, 420, 78, COR.roxo, COR.roxoBorda), outlinedText(this, 0, -2, 'Prêmios', 46, TXT.dourado, TXT.roxoEscuro)]);
       this.montarGrade();
+      // os jogos rápidos e os desafios ficam na outra central
+      if (this.g.diversao.aberta()) {
+        const b = botao(this, W / 2, 1226, 380, 74, '    Ir para a Diversão', true, () => {
+          writeSave(this.g.state);
+          this.scene.start('diversao', { de: this.de });
+        }, 28);
+        b.add(this.add.image(-152, -2, 'ingresso').setDisplaySize(56, 56));
+      }
     }
     this.atualizar();
   }
@@ -217,49 +219,19 @@ export class PremiosScene extends Phaser.Scene {
     });
   }
 
-  private botao(x: number, y: number, w: number, h: number, texto: string, ativo: boolean, fn: () => void, tam = 28) {
-    const b = button(this, x, y, w, h, texto, ativo ? COR.verde : 0xb9a9c9, ativo ? COR.verdeEscuro : 0x8e7ca3, () => (ativo ? fn() : som('erro')), tam);
-    if (ativo) this.tweens.add({ targets: b, scale: 1.05, duration: 480, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    return b;
-  }
-
-  private caixa(x: number, y: number, w: number, h: number, fill: number, borda: number, r = 22) {
-    const g = this.add.graphics();
-    g.fillStyle(borda, 1).fillRoundedRect(x - w / 2, y - h / 2 + 4, w, h, r);
-    g.fillStyle(fill, 1).fillRoundedRect(x - w / 2, y - h / 2, w, h, r);
-    return g;
-  }
-
-  private barra(x: number, y: number, w: number, h: number, parte: number, cor: number = COR.verde) {
-    const g = this.add.graphics();
-    g.fillStyle(0xd9c9ef, 1).fillRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
-    if (parte > 0) g.fillStyle(cor, 1).fillRoundedRect(x - w / 2, y - h / 2, Math.max(h, w * Math.min(1, parte)), h, h / 2);
-    g.fillStyle(0xffffff, 0.35).fillRoundedRect(x - w / 2 + 6, y - h / 2 + 3, w - 12, h / 4, h / 8);
-    return g;
-  }
-
-  private visto(x: number, y: number, r: number) {
-    const g = this.add.graphics();
-    g.fillStyle(0xffffff, 1).fillCircle(x, y, r + 3);
-    g.fillStyle(COR.verdeEscuro, 1).fillCircle(x, y, r);
-    g.lineStyle(Math.max(3, r / 3), 0xffffff, 1).beginPath();
-    g.moveTo(x - r * 0.45, y).lineTo(x - r * 0.1, y + r * 0.38).lineTo(x + r * 0.5, y - r * 0.35).strokePath();
-    return g;
-  }
-
   // --------------------------------------------------------------- tarefas do dia
 
   private telaTarefas() {
     const p = this.quadro('Tarefas do dia', 850);
     const { card } = p;
     const linha = (y: number, nome: string, feito: number, meta: number, premio: [string, string], estado: 'andando' | 'pronto' | 'pego', pegar: () => void) => {
-      card.add(this.caixa(0, y, 612, 132, estado === 'pronto' ? 0xe6f9a8 : 0xf3e7fe, 0xcdb8e6, 26));
+      card.add(caixa(this, 0, y, 612, 132, estado === 'pronto' ? 0xe6f9a8 : 0xf3e7fe, 0xcdb8e6, 26));
       card.add(this.add.text(-284, y - 32, nome, { fontFamily: FONT, fontSize: '25px', color: TXT.texto, fontStyle: 'bold' }).setOrigin(0, 0.5));
-      card.add(this.barra(-119, y + 20, 330, 28, feito / meta));
+      card.add(barra(this, -119, y + 20, 330, 28, feito / meta));
       card.add(outlinedText(this, -119, y + 20, `${feito} / ${meta}`, 20, '#ffffff', TXT.contorno));
       card.add(encaixada(this, 108, y - 8, premio[0], 56));
       card.add(outlinedText(this, 108, y + 38, premio[1], 20, '#7a4a12', '#ffffff'));
-      card.add(estado === 'pego' ? this.visto(232, y, 26) : this.botao(232, y, 130, 66, 'Pegar', estado === 'pronto', pegar, 26));
+      card.add(estado === 'pego' ? visto(this, 232, y, 26) : botao(this, 232, y, 130, 66, 'Pegar', estado === 'pronto', pegar, 26));
     };
     this.g.dailyTasks().forEach((t, k) =>
       linha(-270 + k * 150, t.def.nome, t.done, t.def.meta, partesDoPremio({ ...t.def.premio, presente: t.def.premio.presente ? 1 : 0 })[0], t.claimed ? 'pego' : t.ready ? 'pronto' : 'andando', () => {
@@ -292,17 +264,17 @@ export class PremiosScene extends Phaser.Scene {
       const y = grande ? 182 : -240 + Math.floor(k / 3) * 208;
       const w = grande ? 606 : 192;
       const vez = pode && k === s.passo;
-      card.add(this.caixa(x, y, w, 192, vez ? 0xfff1b8 : k < pegos ? 0xe3dcea : 0xf3e7fe, vez ? 0xffb020 : 0xcdb8e6, 26));
+      card.add(caixa(this, x, y, w, 192, vez ? 0xfff1b8 : k < pegos ? 0xe3dcea : 0xf3e7fe, vez ? 0xffb020 : 0xcdb8e6, 26));
       card.add(outlinedText(this, x, y - 70, `Dia ${k + 1}`, 24, '#ffffff', vez ? '#b36b00' : TXT.roxoEscuro));
       const f = fileiraDePremio(this, x, y - 2, premio, grande ? 84 : 68, grande ? 150 : 84);
       card.add(f);
       if (k < pegos) {
         f.setAlpha(0.45);
-        card.add(this.visto(x + w / 2 - 28, y + 66, 20));
+        card.add(visto(this, x + w / 2 - 28, y + 66, 20));
       } else if (vez) this.tweens.add({ targets: f, scale: 1.08, duration: 480, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     });
     card.add(
-      this.botao(0, 338, 340, 86, pode ? 'Pegar' : 'Volte amanhã', pode, () => {
+      botao(this, 0, 338, 340, 86, pode ? 'Pegar' : 'Volte amanhã', pode, () => {
         const premio = this.g.premios.pegarDiario();
         if (premio) this.ganhou(premio, p, this.painel ? null : () => this.telaDiario(), 'Bom te ver!');
       }, 34),
@@ -347,7 +319,7 @@ export class PremiosScene extends Phaser.Scene {
     card.add(plainText(this, 0, 262, giros ? `Você tem ${giros} ${giros === 1 ? 'giro' : 'giros'}` : 'O giro grátis volta amanhã. Fichas saem no passe, no presente diário e na corrida.', 24, TXT.suave, 560));
     let girando = false;
     card.add(
-      this.botao(0, 370, 320, 92, 'Girar', giros > 0, () => {
+      botao(this, 0, 370, 320, 92, 'Girar', giros > 0, () => {
         if (girando) return;
         const i = this.g.premios.girar();
         if (i === null) return;
@@ -383,10 +355,10 @@ export class PremiosScene extends Phaser.Scene {
     const porco = encaixada(this, 0, -160, 'hud-cofre', 290);
     card.add(porco);
     this.tweens.add({ targets: porco, angle: { from: -4, to: 4 }, duration: cheio ? 180 : 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    card.add([this.barra(0, 34, 480, 40, s.moedas / cap, 0xffb020), outlinedText(this, 0, 34, `${s.moedas} / ${cap}`, 26, '#ffffff', TXT.contorno)]);
+    card.add([barra(this, 0, 34, 480, 40, s.moedas / cap, 0xffb020), outlinedText(this, 0, 34, `${s.moedas} / ${cap}`, 26, '#ffffff', TXT.contorno)]);
     card.add(plainText(this, 0, 122, cheio ? 'Encheu! Quebrando agora, vem um quarto a mais de moedas.' : 'Cada junção e cada pedido guardam moedas aqui. Dá para quebrar na metade, mas cheio rende um quarto a mais.', 23, TXT.suave, 560));
     card.add(
-      this.botao(0, 262, 380, 92, pr.podeQuebrarCofre() ? `Quebrar   +${pr.valorDoCofre()}` : `Faltam ${Math.ceil(cap / 2) - s.moedas}`, pr.podeQuebrarCofre(), () => {
+      botao(this, 0, 262, 380, 92, pr.podeQuebrarCofre() ? `Quebrar   +${pr.valorDoCofre()}` : `Faltam ${Math.ceil(cap / 2) - s.moedas}`, pr.podeQuebrarCofre(), () => {
         const v = pr.quebrarCofre();
         if (!v) return;
         som('estouro');
@@ -408,20 +380,20 @@ export class PremiosScene extends Phaser.Scene {
     const completas = Math.min(PASSE.etapas.length, Math.floor(s.pontos / por));
     card.add(plainText(this, 0, -436, `Termina em ${prazo(faltaDaSemana(Date.now()))}`, 22, TXT.suave));
     const fim = completas >= PASSE.etapas.length;
-    card.add([this.barra(0, -396, 560, 34, fim ? 1 : (s.pontos % por) / por, COR.ciano), outlinedText(this, 0, -396, fim ? 'Passe completo!' : `${s.pontos % por} / ${por} para a etapa ${completas + 1}`, 21, '#ffffff', TXT.contorno)]);
+    card.add([barra(this, 0, -396, 560, 34, fim ? 1 : (s.pontos % por) / por, COR.ciano), outlinedText(this, 0, -396, fim ? 'Passe completo!' : `${s.pontos % por} / ${por} para a etapa ${completas + 1}`, 21, '#ffffff', TXT.contorno)]);
     PASSE.etapas.forEach((premio, i) => {
       const x = (i % 2 ? 1 : -1) * 156;
       const y = -294 + Math.floor(i / 2) * 148;
       const pego = s.pegos.includes(i);
       const pronta = this.g.premios.etapaPronta(i);
-      const g = this.caixa(x, y, 300, 136, pronta ? 0xe6f9a8 : pego ? 0xe3dcea : 0xf3e7fe, pronta ? 0x5fa52c : 0xcdb8e6, 24);
+      const g = caixa(this, x, y, 300, 136, pronta ? 0xe6f9a8 : pego ? 0xe3dcea : 0xf3e7fe, pronta ? 0x5fa52c : 0xcdb8e6, 24);
       card.add(g);
       const selo = this.add.graphics();
       selo.fillStyle(i < completas ? 0xc98a12 : 0x8e7ca3, 1).fillCircle(x - 112, y + 2, 26).fillStyle(i < completas ? 0xffd23f : 0xb9a9c9, 1).fillCircle(x - 112, y - 1, 26);
       card.add([selo, outlinedText(this, x - 112, y - 2, String(i + 1), 26, '#ffffff', TXT.contorno)]);
       const f = fileiraDePremio(this, x + 28, y - 12, premio, 54, 68).setAlpha(pego ? 0.4 : 1);
       card.add(f);
-      if (pego) card.add(this.visto(x + 124, y + 42, 17));
+      if (pego) card.add(visto(this, x + 124, y + 42, 17));
       if (pronta) {
         this.tweens.add({ targets: f, scale: 1.1, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
         const z = this.add.rectangle(x, y, 300, 136, 0, 0).setInteractive({ useHandCursor: true });
@@ -466,27 +438,27 @@ export class PremiosScene extends Phaser.Scene {
     col.figurinhas.forEach((f, k) => card.add(this.figurinha(((k % 3) - 1) * 204, -240 + Math.floor(k / 3) * 226, f.id, a.tem[f.id] ?? 0)));
     // prêmio da página
     const pego = a.pegos.includes(col.id);
-    card.add(this.caixa(0, 174, 612, 116, pego ? 0xe3dcea : 0xfff1c2, 0xe0b95a, 24));
+    card.add(caixa(this, 0, 174, 612, 116, pego ? 0xe3dcea : 0xfff1c2, 0xe0b95a, 24));
     card.add(plainText(this, -214, 174, 'Página completa', 22, TXT.roxoEscuro, 140));
     card.add(fileiraDePremio(this, 10, 162, col.premio, 56, 96).setAlpha(pego ? 0.4 : 1));
-    if (pego) card.add(this.visto(232, 174, 24));
+    if (pego) card.add(visto(this, 232, 174, 24));
     else
-      card.add(this.botao(226, 174, 140, 66, 'Pegar', pr.colecaoPronta(col.id), () => {
+      card.add(botao(this, 226, 174, 140, 66, 'Pegar', pr.colecaoPronta(col.id), () => {
         const r = pr.pegarColecao(col.id);
         if (r) this.ganhou(r, p, () => this.telaAlbum(), 'Página completa!');
       }, 26));
     if (pr.colecaoPronta('album')) {
-      card.add(this.botao(0, 296, 460, 80, 'Álbum completo!', true, () => {
+      card.add(botao(this, 0, 296, 460, 80, 'Álbum completo!', true, () => {
         if (pr.pegarColecao('album')) this.ganhou(PREMIO_ALBUM, p, () => this.telaAlbum(), 'Álbum completo!');
       }, 32));
     } else {
       card.add(plainText(this, -120, 296, `Repetidas viram cola: ${a.cola}. Com ${COLA_POR_TROCA}, troque por uma que falta.`, 21, TXT.suave, 330));
-      card.add(this.botao(196, 296, 200, 72, 'Trocar', pr.podeTrocarCola(), () => {
+      card.add(botao(this, 196, 296, 200, 72, 'Trocar', pr.podeTrocarCola(), () => {
         const f = pr.trocarCola();
         if (f) this.revelar([{ id: f.id, nova: true }], refazer);
       }, 28));
     }
-    card.add(this.botao(0, 416, 460, 92, a.pacotes ? `Abrir pacote (${a.pacotes})` : 'Nenhum pacote', a.pacotes > 0, () => {
+    card.add(botao(this, 0, 416, 460, 92, a.pacotes ? `Abrir pacote (${a.pacotes})` : 'Nenhum pacote', a.pacotes > 0, () => {
       const r = pr.abrirPacote();
       if (r) this.revelar(r.map((x) => ({ id: x.fig.id, nova: x.nova })), refazer);
     }, 34));
@@ -556,19 +528,19 @@ export class PremiosScene extends Phaser.Scene {
       const c = this.g.premios.conquista(def);
       const x = (k % 2 ? 1 : -1) * 158;
       const y = -396 + Math.floor(k / 2) * 162;
-      card.add(this.caixa(x, y, 306, 150, c.pronta ? 0xe6f9a8 : 0xf3e7fe, c.pronta ? 0x5fa52c : 0xcdb8e6, 24));
+      card.add(caixa(this, x, y, 306, 150, c.pronta ? 0xe6f9a8 : 0xf3e7fe, c.pronta ? 0x5fa52c : 0xcdb8e6, 24));
       card.add(encaixada(this, x - 106, y - 18, def.icone, 72));
       for (let e = 0; e < 3; e++) card.add(this.add.image(x - 130 + e * 24, y + 46, 'hud-estrela').setDisplaySize(26, 26).setTint(e < c.etapa ? 0xffffff : 0x8f82a0).setAlpha(e < c.etapa ? 1 : 0.5));
       card.add(plainText(this, x + 42, y - 48, def.nome, 20, TXT.roxoEscuro, 206));
       card.add(plainText(this, x + 42, y - 8, c.completa ? 'Tudo conquistado!' : def.descricao.replace('{n}', String(c.meta)), 17, TXT.suave, 200));
       if (c.pronta) {
-        card.add(this.botao(x + 42, y + 42, 150, 50, 'Pegar', true, () => {
+        card.add(botao(this, x + 42, y + 42, 150, 50, 'Pegar', true, () => {
           const r = this.g.premios.pegarConquista(def.id);
           if (r) this.ganhou(r, p, () => this.telaConquistas(), def.nome);
         }, 22));
       } else {
         const parte = c.completa ? 1 : c.valor / c.meta;
-        card.add([this.barra(x + 42, y + 44, 180, 24, parte), outlinedText(this, x + 42, y + 44, c.completa ? 'Completa' : `${c.valor} / ${c.meta}`, 16, '#ffffff', TXT.contorno)]);
+        card.add([barra(this, x + 42, y + 44, 180, 24, parte), outlinedText(this, x + 42, y + 44, c.completa ? 'Completa' : `${c.valor} / ${c.meta}`, 16, '#ffffff', TXT.contorno)]);
       }
     });
     card.add(plainText(this, 0, 508, `Primeira estrela: ${PREMIOS_CONQUISTA[0].moedas} moedas. As próximas rendem mais.`, 19, TXT.roxoEscuro, 580));
@@ -589,7 +561,7 @@ export class PremiosScene extends Phaser.Scene {
       const y = -246 + Math.floor(k / 2) * 258;
       const a = this.g.premios.amizade(pac.id);
       const c = this.add.container(x, y);
-      c.add(this.caixa(0, 0, 300, 246, a.pronta ? 0xfff1b8 : 0xf3e7fe, a.pronta ? 0xffb020 : 0xcdb8e6, 26));
+      c.add(caixa(this, 0, 0, 300, 246, a.pronta ? 0xfff1b8 : 0xf3e7fe, a.pronta ? 0xffb020 : 0xcdb8e6, 26));
       const pet = this.add.image(0, 44, pac.sprite).setOrigin(0.5, 1).setDisplaySize(150, 150);
       if (!a.visitas) pet.setTint(0x6a548f).setTintMode(Phaser.TintModes.FILL).setAlpha(0.5);
       c.add([pet, plainText(this, 0, 64, pac.species, 21, TXT.roxoEscuro, 280), ...this.coracoes(0, 98, a.coracoes, 34)]);
@@ -614,7 +586,7 @@ export class PremiosScene extends Phaser.Scene {
     card.add([pet, ...this.coracoes(0, -136, a.coracoes, 48)]);
     card.add(plainText(this, 0, -94, a.proxima ? `${a.visitas} de ${a.proxima} atendimentos para o próximo coração` : 'Melhores amigos!', 21, TXT.suave, 560));
     // o caderno do Seu Antônio: uma linha por coração
-    card.add(this.caixa(0, 124, 612, 374, 0xfffdf6, 0xe0cfa8, 20));
+    card.add(caixa(this, 0, 124, 612, 374, 0xfffdf6, 0xe0cfa8, 20));
     FICHAS[id].forEach((linha, k) => {
       const y = -28 + k * 76;
       const aberta = k < a.coracoes;
@@ -625,7 +597,7 @@ export class PremiosScene extends Phaser.Scene {
     const premio = PREMIOS_AMIZADE[a.pegos];
     if (premio) {
       card.add(fileiraDePremio(this, -150, 384, premio, 64, 100));
-      card.add(this.botao(150, 394, 260, 86, a.pronta ? 'Pegar' : `Coração ${a.pegos + 1}`, a.pronta, () => {
+      card.add(botao(this, 150, 394, 260, 86, a.pronta ? 'Pegar' : `Coração ${a.pegos + 1}`, a.pronta, () => {
         const r = this.g.premios.pegarAmizade(id);
         if (r) this.ganhou(r, p, () => this.telaFicha(id), 'Mais um coração!');
       }, 30));
@@ -667,7 +639,7 @@ export class PremiosScene extends Phaser.Scene {
     CORRIDA.premios.slice(0, 3).forEach((premio, i) => {
       const x = (i - 1) * 204;
       const meu = c?.lugar === i + 1;
-      card.add(this.caixa(x, 166, 194, 134, meu ? 0xe6f9a8 : 0xfff1c2, meu ? 0x5fa52c : 0xe0b95a, 22));
+      card.add(caixa(this, x, 166, 194, 134, meu ? 0xe6f9a8 : 0xfff1c2, meu ? 0x5fa52c : 0xe0b95a, 22));
       card.add(outlinedText(this, x, 118, `${i + 1}º lugar`, 21, '#ffffff', TXT.roxoEscuro));
       card.add(fileiraDePremio(this, x, 164, premio, 44, 60));
     });
@@ -697,7 +669,7 @@ export class PremiosScene extends Phaser.Scene {
       fn = p.close;
     } else if (!ativo) rotulo = `Volta em ${prazo(s.corridaLivreEm - agora)}`;
     card.add(plainText(this, 0, 286, texto, 22, TXT.suave, 580));
-    card.add(this.botao(0, 382, 380, 88, rotulo, ativo, fn, 32));
+    card.add(botao(this, 0, 382, 380, 88, rotulo, ativo, fn, 32));
   }
 
   // --------------------------------------------------------------- mural de elogios
@@ -708,7 +680,7 @@ export class PremiosScene extends Phaser.Scene {
     const m = this.g.state.premios.mural;
     const meta = this.g.premios.metaDoMural();
     // quadro de cortiça com um bilhete por elogio
-    card.add(this.caixa(0, -120, 612, 330, 0xd9a566, 0x9c6a34, 26));
+    card.add(caixa(this, 0, -120, 612, 330, 0xd9a566, 0x9c6a34, 26));
     const cores = [0xfff3b0, 0xffd1e3, 0xc9f2f7, 0xe3d0f7, 0xd8f5c4, 0xffe0c2];
     for (let k = 0; k < meta; k++) {
       const linha = meta > 3 ? Math.floor(k / 3) : 0;
@@ -743,7 +715,7 @@ export class PremiosScene extends Phaser.Scene {
     card.add(encaixada(this, 130, -50, 'moedas-4', 150));
     card.add(outlinedText(this, 0, 122, `+${a.moedas} moedas`, 48, TXT.dourado, TXT.roxoEscuro));
     card.add(plainText(this, 0, 182, 'Cada parte da reforma pronta faz render mais. Conta até 8 horas.', 21, TXT.suave, 560));
-    card.add(this.botao(0, 292, 340, 92, 'Pegar', a.moedas > 0, () => {
+    card.add(botao(this, 0, 292, 340, 92, 'Pegar', a.moedas > 0, () => {
       const v = this.g.premios.pegarAusencia();
       if (v) this.ganhou({ moedas: v }, p, null, 'Obrigada!');
     }, 34));

@@ -34,7 +34,7 @@ export const FOCO_DA_TAREFA: Record<string, string> = {
 };
 
 /** O que um ícone do mapa faz ao ser tocado. */
-export type AcaoMundo = 'atendimentos' | 'combina' | 'em-breve' | 'reforma' | 'comprar';
+export type AcaoMundo = 'atendimentos' | 'combina' | 'pescaria' | 'reforma' | 'comprar';
 
 export interface PontoDeInteresse {
   id: string;

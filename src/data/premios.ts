@@ -14,6 +14,7 @@ export interface Premio {
   bau?: number;
   coringa?: number;
   tesoura?: number;
+  ingressos?: number; // jogadas dos jogos rápidos
 }
 
 // ---------- Presente diário ----------

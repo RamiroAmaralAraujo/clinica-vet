@@ -54,3 +54,38 @@ A coluna "De onde veio" diz onde a mecânica foi vista. "Comum no gênero" quer 
 ## Onde mexer
 
 Números e prêmios ficam em `src/data/premios.ts`; as regras em `src/core/Premios.ts` e `src/core/Game.ts`; a tela em `src/scenes/PremiosScene.ts`.
+
+# Segunda lista: mais 20 funcionalidades (dezembro de 2026)
+
+Nova rodada de pesquisa em jogos de juntar, combinar e cuidar. Abre no capítulo 2, pelo botão **Diversão** da cidade. "Ideia própria" quer dizer que não saiu de uma página consultada.
+
+| # | Funcionalidade | Como funciona no Clínica Vet | De onde veio |
+| --- | --- | --- | --- |
+| 1 | Escavação | Cada ingresso cava uma casa do canteiro até achar os brinquedos que o mascote enterrou | Royal Match, Hidden Temple [10] |
+| 2 | Receita secreta | Descobrir os ingredientes e a ordem, com cores que dizem o que está certo | Royal Match, Magic Cauldron [10] |
+| 3 | Memória do dia | Oito pares, uma vez por dia; menos erros, prêmio maior | Island Hoppers [10] |
+| 4 | Pescaria | Parar a mira no meio da barra e completar a coleção de oito achados. Abre com a piscina | Hay Day [11] |
+| 5 | Pergunta do dia | Uma pergunta sobre cuidado com bichos, com a explicação da Dra. Fabrine | Ideia própria |
+| 6 | Desafio da ladeira | Sete vitórias seguidas em fases novas; perder volta ao pé | Royal Match, Lava Quest [12] |
+| 7 | Fase do dia | Uma fase escolhida para o dia, sem mexer no mapa | Comum no gênero |
+| 8 | Ajuda do mascote | Os petiscos juntados na fase enchem a barra; cheia, ele leva oito de uma vez | Poder de mascote que carrega [10] |
+| 9 | Bingo da clínica | Cartela da semana: entregar itens do tabuleiro e fechar linhas | Merge Mansion [13] |
+| 10 | Van de doações | Cinco caixas para o abrigo; cheia, a van parte e volta depois | Hay Day, caminhão e barco [11] |
+| 11 | Lojinha do Téo | Quatro ofertas por dia, em moedas do jogo | Hay Day, loja da estrada [11] |
+| 12 | Dia especial | Cada dia da semana tem um bônus | Comum no gênero |
+| 13 | Tabuleiros | Seis temas de cor para o tabuleiro | Comum no gênero |
+| 14 | Charme da clínica | Enfeites do terreno viram estrelas, e cada estrela dá 2% a mais de moedas | Hay Day, decoração [11] |
+| 15 | Dia, noite e chuva | A cidade acompanha o relógio do aparelho, com postes acesos à noite | Ideia própria |
+| 16 | Bichinho perdido | Um paciente se esconde num canto da cidade por dia | Comum no gênero |
+| 17 | Foto da clínica | Foto com moldura para compartilhar ou guardar | Comum no gênero |
+| 18 | Mutirão da semana | O bairro junta doações com você. Os vizinhos são personagens do jogo, não pessoas | Gossip Harbor [14] e Hay Day [11] |
+| 19 | Passeio do mascote | Ele sai por 30 minutos, 2 ou 8 horas e volta com presente | Comum em jogos parados |
+| 20 | Caderno de histórias | Rever as cenas já vistas | Comum no gênero |
+
+10. [Minijogos em jogos de celular, GameRefinery](https://www.gamerefinery.com/minigames-revisited-how-developers-are-continuing-to-tap-into-trends-and-drive-engagement/)
+11. [Hay Day na App Store](https://apps.apple.com/app/id506627515)
+12. [Lava Quest do Royal Match, This Week in LiveOps](https://thisweekinliveops.substack.com/p/this-week-in-liveops-royal-matchs)
+13. [Eventos do Merge Mansion, wiki da comunidade](https://merge-mansion.fandom.com/wiki/Events)
+14. [Eventos do Gossip Harbor, Mobidictum](https://mobidictum.com/gossip-harbors-liveops/)
+
+Números e prêmios em `src/data/diversao.ts`; regras em `src/core/Diversao.ts`; telas em `src/scenes/DiversaoScene.ts`. A luz e a chuva da cidade ficam em `luzDaHora` e `choveAgora`, em `src/core/mundo.ts`.

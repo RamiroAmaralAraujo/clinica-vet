@@ -21,6 +21,7 @@ export function partesDoPremio(p: Premio): [string, string][] {
   if (p.patinhas) out.push(['combina-patinha', `+${p.patinhas}`]);
   if (p.figurinhas) out.push(['hud-figurinhas', p.figurinhas > 1 ? `x${p.figurinhas}` : 'Pacote']);
   if (p.fichas) out.push(['hud-roleta', p.fichas > 1 ? `x${p.fichas}` : 'Giro']);
+  if (p.ingressos) out.push(['ingresso', `+${p.ingressos}`]);
   if (p.presente) out.push(['tile-presente', 'Presente']);
   if (p.bau) out.push(['tile-bau', 'Baú']);
   if (p.tesoura) out.push(['item-tesoura', 'Tesoura']);
