@@ -45,3 +45,4 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Vila à beira do rio | O capítulo 8 ganhou o cenário próprio, que também aparece no Combina Pet (fases 121 a 130). A câmara é o fundo das fases 131 a 135 | No ar |
 | Falas sempre inteiras | Nas conversas, uma fala comprida diminui a letra até caber na caixa: a confissão do Seu Antônio, no capítulo 7, passava da borda | No ar |
 | Espuma com o número certo | O painel de início da fase mostrava um número de espumas e o placar, outro. Agora os dois mostram quantas faltam | No ar |
+| Estúdio da rádio | As cenas da Nina ganharam o cenário próprio. Com ele, todos os lugares da história têm pintura | No ar |
