@@ -203,6 +203,31 @@ def carrinho():
     return juntar('Carrinho', p)
 
 
+# ======================= SALA DE ESPERA =======================
+
+def poltrona():
+    a, b = mat('Tecido', '#4fc3dc', rug=0.75, brilho=0.1, sss=0.1), mat('Almofada', '#8fe0ee', rug=0.8, brilho=0.1, sss=0.1)
+    pe = mat('Pe', '#8a5a34', rug=0.5)
+    p = [caixa('Assento', (0, 0, -0.35), (2.3, 1.7, 0.6), a, bevel=0.2, segs=6), caixa('Encosto', (0, 0.75, 0.55), (2.2, 0.5, 1.9), a, bevel=0.24, segs=6),
+         caixa('Costas', (0, 0.48, 0.55), (1.5, 0.2, 1.3), b, bevel=0.1, segs=5), caixa('Fofo', (0, -0.1, 0.02), (1.55, 1.4, 0.3), b, bevel=0.14, segs=6)]
+    for x in (-1.15, 1.15):
+        p.append(caixa('Braco', (x, -0.05, 0.0), (0.46, 1.7, 1.0), a, bevel=0.22, segs=6))
+        p += [cilindro('Pe', (x * 0.85, y, -0.8), 0.1, 0.4, pe) for y in (-0.6, 0.6)]
+    return juntar('Poltrona', p)
+
+
+def vaso_alto():
+    v, t = mat('Vaso', ROXO, rug=0.4), mat('Folha', '#3fae4c', rug=0.5)
+    p = [cone('Vaso', (0, 0, -0.7), 0.42, 0.62, 0.9, v, bevel=0.06), toro('Boca', (0, 0, -0.26), 0.6, 0.08, v), cilindro('Terra', (0, 0, -0.28), 0.55, 0.05, mat('Terra', '#5b3b26', rug=0.9))]
+    for k in range(9):
+        a = k * 2.4
+        alto, abre = 1.5 - (k % 3) * 0.28, 0.35 + (k % 3) * 0.25
+        x, y = math.cos(a) * abre, math.sin(a) * abre
+        p.append(tubo_curva('Talo', [(x * 0.2, y * 0.2, -0.3), (x * 0.5, y * 0.5, alto * 0.45), (x, y, alto * 0.85)], 0.05, t))
+        p.append(esfera('Folha', (x, y, alto * 0.7), 0.34, (0.42, 0.3, 1.35), t, rot=(math.sin(a) * -0.45, math.cos(a) * 0.45, 0)))
+    return juntar('VasoAlto', p)
+
+
 _FRENTE = {'giro': 0, 'elevacao': 8}
 MINIGAMES = {
     'banho': [
@@ -222,6 +247,7 @@ MINIGAMES = {
         ('engoliu-anel', anel, _FRENTE), ('engoliu-dado', dado, {'giro': -28, 'elevacao': 24}), ('engoliu-sino', sino, _FRENTE),
         ('engoliu-botao', botao, {**_FRENTE, 'elevacao': 0}), ('engoliu-carrinho', carrinho, _FRENTE),
     ],
+    'sala': [('poltrona', poltrona, {'giro': 0, 'elevacao': 22}), ('vaso-alto', vaso_alto, {'giro': 0, 'elevacao': 14})],
 }
 
 if __name__ == '__main__':

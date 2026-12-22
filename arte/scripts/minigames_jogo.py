@@ -55,6 +55,36 @@ def mascote_na_bola():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'fisio.webp'), quality=90, method=6)
 
 
+def _outra_cor(im, giro, sat=1.0):
+    """Gira a matiz da lataria: rende carros de outras cores sem outro render."""
+    h, s, v = im.convert('RGB').convert('HSV').split()
+    r = Image.merge('HSV', (h.point(lambda x: (x + giro) % 256), s.point(lambda x: min(255, int(x * sat))), v)).convert('RGB')
+    r.putalpha(im.getchannel('A'))
+    return r
+
+
+def carros_do_transito():
+    """Recortes simétricos em volta do meio do quadro: o centro da imagem é o centro das casas do carro."""
+    pasta = os.path.join(RAIZ, 'arte', 'meshy', 'previas', 'transito')
+    for f in sorted(os.listdir(pasta)):
+        im = Image.open(os.path.join(pasta, f)).convert('RGBA')
+        b, m = im.getbbox(), im.width // 2
+        dx, dy = max(m - b[0], b[2] - m) + 2, max(m - b[1], b[3] - m) + 2
+        im = im.crop((m - dx, m - dy, m + dx, m + dy))
+        nome = f[:-4]
+        saidas = [(nome, im)]
+        if nome.startswith('carro-vermelho'):
+            saidas.append((nome.replace('vermelho', 'roxo'), _outra_cor(im, 196, 0.75)))
+        if nome.startswith('carro-turquesa'):
+            saidas.append((nome.replace('turquesa', 'azul'), _outra_cor(im, 26, 1.1)))
+        for n, i in saidas:
+            i.save(os.path.join(DESTINO, f'transito-{n}.webp'), quality=90, method=6)
+    a = Image.open(os.path.join(pasta, 'ambulancia-deitado.png')).convert('RGBA')
+    contornar(a.crop(a.getbbox()), 256).save(os.path.join(DESTINO, 'ambulancia.webp'), quality=90, method=6)
+    c = Image.open(os.path.join(RAIZ, 'public', 'assets', 'figurinhas', 'fig-clinica-nova.webp')).convert('RGBA')
+    c.crop(c.getbbox()).save(os.path.join(DESTINO, 'clinica-chegada.webp'), quality=90, method=6)
+
+
 def main():
     so = set(sys.argv[1:])
     os.makedirs(DESTINO, exist_ok=True)
@@ -89,6 +119,8 @@ def main():
         mascote_de_lado()
     if os.path.isdir(PREVIAS) and (not so or 'mascote-equilibrio' in so):
         mascote_na_bola()
+    if not so or 'transito' in so:
+        carros_do_transito()
     print('ok')
 
 
