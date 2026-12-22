@@ -15,6 +15,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 | Mini mundo (ícones dos minigames, moedas, ajustes, reforma acontecendo no mapa) | `src/scenes/MundoScene.ts` | `src/core/mundo.ts` | `src/data/mundo.ts`, `src/data/mundoCamadas.ts` |
 | Clínica (merge) | `src/scenes/BoardScene.ts` | `src/core/Game.ts` | `src/data/chains.ts`, `generators.ts`, `patients.ts`... |
 | Combina Pet (combinar 3) | `src/scenes/CombinaScene.ts` | `src/core/combina.ts` | `src/data/combina.ts` |
+| Central de prêmios (abre por cima do mapa ou do tabuleiro) | `src/scenes/PremiosScene.ts` | `src/core/Premios.ts` | `src/data/premios.ts` |
 
 - Um único `Game` (estado e save) é criado em `main.ts` e fica no `registry` do Phaser; todas as telas leem dele. As moedas são uma carteira só para todos os minigames.
 - Cada minigame guarda o próprio progresso dentro do save (`SaveData.combina` para o Combina Pet).
@@ -34,6 +35,15 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 - **Melhoria dos geradores** (`GENERATOR_UPGRADES`): com o gerador selecionado, o botão Melhorar gasta moedas e ele passa a soltar itens de nível mais alto. O nível aparece num selo verde no canto.
 - **Ajudas:** casa verde com visto embaixo dos itens que algum pedido quer, cantoneiras amarelas na seleção, itens iguais pulsando ao arrastar, dica automática depois de 8 s parado e mãozinha de tutorial até o primeiro pedido.
 - `Game.tick(now)` cuida de tudo que anda com o relógio (energia, bolhas, VIP); a cena chama a cada segundo.
+
+### Prêmios
+
+- `Game.premios` (classe `Premios`) cuida de presente diário, roleta, cofrinho, passe da semana, álbum, conquistas, amizade, corrida e moedas da ausência. O estado fica em `SaveData.premios`. Todo prêmio é um objeto `Premio` entregue por `Game.darPremio`.
+- `pendentes()` diz quais quadros têm algo para pegar: é o que acende o alerta vermelho no mapa e no tabuleiro.
+- `abrirPremios(cena, painel?)` abre a central e pausa a tela de baixo, que recebe `resume` quando ela fecha.
+- `marcarPresenca` é chamado a cada segundo em `main.ts` com o app visível. Um intervalo grande conta como ausência e rende moedas.
+- A corrida só anda com o tabuleiro aberto (`Game.tick`).
+- Sons em `src/ui/som.ts`, feitos com WebAudio, sem arquivos. Os ajustes ficam no aparelho, fora do save.
 
 ### Combina Pet
 
@@ -61,8 +71,10 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 - O botão do martelo no topo abre o painel do capítulo: compra da clínica no capítulo 2 e a próxima tarefa de reforma no 3.
 - Save versão 6: quem vinha da versão 5 com alguma reforma feita já é dono da clínica e pula as duas primeiras cenas.
 - Save versão 7: as tarefas antigas da fachada viram as novas (pela ordem) e `mundoVisto` conta quantas reformas o mini mundo já mostrou.
+- Save versão 8: entram os prêmios. Quem já passou de um capítulo não recebe as cenas novas dele de uma vez.
+- No capítulo 4 o fundo do tabuleiro acompanha a história: é o lugar da última conversa vista (`lugarDoTabuleiro`).
 
-Personagens: Dra. Fabrine (normal, surpresa e pensativa), Dona Lurdes, Seu Antônio, Bia e Téo, ilustrados no PC (`arte/ia/personagens.json`). Fundos: `fundo-bairro`, `fundo-sala`, `fundo-clinica-velha`, `fundo-clinica-dentro`.
+Personagens: Dra. Fabrine (normal, surpresa e pensativa), Dona Lurdes, Seu Antônio, Bia e Téo, ilustrados no PC (`arte/ia/personagens.json`). Fundos: `fundo-bairro`, `fundo-sala`, `fundo-clinica-velha`, `fundo-clinica-dentro` e os nove de dezembro de 2026: `fundo-bairro-chuva`, `-sitio`, `-parque`, `-hidro`, `-consultorio`, `-clinica-noite`, `-fisio`, `-petshop` e `-praca-festa`. Enquanto um fundo não existe em `public/assets/cenario/`, a cena dele espera (`BoardScene.cenaPendente`). As figurinhas de lugares usam peças do mapa até lá; depois, recortes dos fundos (`arte/scripts/figurinhas.py`).
 
 ## Mini mundo
 

@@ -34,6 +34,28 @@ CENARIOS = {
                             'reception counter, potted plants, light clean floor, bright and welcoming, empty waiting chairs',
     'fundo-clinica-velha': 'the reception of an old abandoned small veterinary clinic, peeling lavender wall paint, cobwebs in the corners, '
                            'stacked cardboard boxes, stained floor, dusty window with soft light beams coming in, sad but cute and cozy, not scary',
+    # --- capítulos e telas novas ---
+    'fundo-sitio': 'brazilian countryside farm at golden morning, small white farmhouse with red clay tile roof, wooden fence, lush green pasture, '
+                   'winding dirt path, one big leafy mango tree, rolling hills, soft golden sky, the lower third calm and simple grass, empty scene',
+    'fundo-praca-festa': 'small brazilian town square at night during a festival, (strings of warm glowing light bulbs:1.2), colorful triangular bunting flags, '
+                         'little wooden market stalls with striped awnings, round stone fountain, starry purple night sky, '
+                         'the lower third calm empty cobblestone plaza, empty scene',
+    'fundo-consultorio': 'bright exam room of a veterinary clinic, (one stainless steel exam table with a purple mat on top:1.3), white cabinets with bottles and '
+                         'bandage supplies, lavender walls, cyan accents, big window with daylight, light clean floor, the lower third calm empty floor',
+    'fundo-hidro': 'indoor hydrotherapy room, (small turquoise swimming pool with clear water:1.3), gentle entry ramp with handrail, a few colorful floating toy balls, '
+                   'big bright windows, green potted plants, lavender and cyan tiles, sunny and fresh, the lower third calm',
+    'fundo-fisio': 'colorful physiotherapy gym room, big round exercise balls, soft foam floor mats, small foam ramps, little orange training cones, '
+                   '(lavender walls:1.3), cyan accents, big window with daylight, tidy and cheerful, the lower third calm empty mat floor',
+    'fundo-clinica-noite': 'cozy reception of a small clinic at night, (large window with rain drops and moonlight:1.3), deep blue night outside, warm glowing table lamp '
+                           'on the reception counter, lavender walls, potted plants, empty armchair with a blanket, blue and orange light contrast, '
+                           'the lower third calm empty floor',
+    'fundo-parque': 'neighbourhood park on a sunny day, winding path, small blue lake, big round green trees, colorful flower beds, '
+                    '(a small colorful fabric play tunnel far away on the grass:1.1), blue sky with fluffy clouds, the lower third calm simple grass, empty scene',
+    'fundo-petshop': 'cheerful pet shop interior, wooden shelves full of colorful balls and rope toys, plain blank food bags in solid colors, soft round pet beds, '
+                     'lavender walls, cyan accents, warm light, clean wooden floor, the lower third calm empty floor',
+    'fundo-bairro-chuva': 'cozy cobblestone residential street of a small brazilian town in soft rain at dusk, colorful little houses with red clay tile roofs, '
+                          '(warm lit windows:1.2), (puddles on the street reflecting the lights:1.3), wet cobblestones, green trees, purple and blue evening sky, '
+                          'the lower third calm, empty street',
 }
 
 

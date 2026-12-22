@@ -12,6 +12,9 @@ import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
+import { diaDe } from '../core/dia';
+import { som } from '../ui/som';
+import { abrirPremios } from './PremiosScene';
 
 import { W, H, prepararCamera, toque } from '../ui/tela';
 const MAPA_Y = 0; // a cidade ocupa a tela toda; o topo (HUD) fica por cima dela
@@ -41,6 +44,7 @@ export class MundoScene extends Phaser.Scene {
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
   private mascote?: Phaser.GameObjects.Sprite;
+  private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container };
 
   constructor() {
     super('mundo');
@@ -100,6 +104,28 @@ export class MundoScene extends Phaser.Scene {
       this.montarIcones();
       this.falar(FALAS[this.g.chapter() - 1]);
     }
+    this.time.addEvent({ delay: 1000, loop: true, callback: () => this.oferecerPremio() });
+    const aoVoltar = () => this.atualizarHud();
+    this.events.on(Phaser.Scenes.Events.RESUME, aoVoltar);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, aoVoltar));
+  }
+
+  /** Mostra sozinho o que rendeu enquanto o jogador esteve fora e, uma vez por dia, o presente diário. */
+  private oferecerPremio() {
+    this.atualizarHud();
+    if (this.revelando || this.andando || this.arrasto || this.g.revelacaoPendente() || this.registry.get('trocandoTela')) return;
+    const pr = this.g.premios;
+    if (this.g.state.premios.ausencia.moedas > 0) return abrirPremios(this, 'fora');
+    const hoje = diaDe(Date.now());
+    if (!pr.podePegarDiario() || this.g.state.ordersCompleted < 1 || this.registry.get('diarioMostrado') === hoje) return;
+    this.registry.set('diarioMostrado', hoje);
+    abrirPremios(this, 'diario');
+  }
+
+  private atualizarHud() {
+    this.carteira.moedas.setText(String(this.g.state.coins));
+    this.carteira.patinhas?.setText(String(this.g.state.patinhas));
+    this.carteira.alerta.setVisible(this.g.premios.pendentes().length > 0);
   }
 
   // =============================================================== mapa
@@ -407,6 +433,7 @@ export class MundoScene extends Phaser.Scene {
     this.tweens.add({ targets: c, scale: 1, duration: 320, delay: 150 + k * 90, ease: 'Back.Out' });
     c.on('pointerup', () => {
       if (this.arrasto?.moveu || this.andando || this.revelando) return;
+      som('toque');
       this.tweens.add({ targets: c, scale: 0.9, duration: 80, yoyo: true });
       this.tocar(p);
     });
@@ -462,6 +489,7 @@ export class MundoScene extends Phaser.Scene {
           if (m.entram.includes('clinica-nova')) this.mascoteNaPorta();
         });
         this.time.delayedCall(1100, () => {
+          som('festa');
           confettiFx(this, cx, cy - 80, 60, ICONES + 15);
           const t = TAREFAS_REFORMA[k - 1];
           floatText(this, Phaser.Math.Clamp(cx, cam.scrollX + 200, cam.scrollX + W - 200), Phaser.Math.Clamp(cy - 60, cam.scrollY + 260, cam.scrollY + H - 200), `${t.nome}: pronto!`, '#ffe14d', ICONES + 20);
@@ -618,13 +646,20 @@ export class MundoScene extends Phaser.Scene {
     };
     fixo(hudPill(this, 52, 52, 170));
     fixo(this.add.image(42, 52, 'hud-moeda').setDisplaySize(62, 62));
-    fixo(outlinedText(this, 126, 52, String(s.coins), 28, TXT.texto, '#ffffff'));
+    const moedas = outlinedText(this, 126, 52, String(s.coins), 28, TXT.texto, '#ffffff');
+    fixo(moedas);
+    let patinhas: Phaser.GameObjects.Text | undefined;
     if (this.g.chapter() >= 2) {
       fixo(hudPill(this, 262, 52, 150));
       fixo(this.add.image(252, 52, 'combina-patinha').setDisplaySize(54, 54));
-      fixo(outlinedText(this, 326, 52, String(s.patinhas), 28, TXT.texto, '#ffffff'));
+      patinhas = outlinedText(this, 326, 52, String(s.patinhas), 28, TXT.texto, '#ffffff');
+      fixo(patinhas);
     }
     fixo(iconButton(this, 668, 52, 'engrenagem', () => window.dispatchEvent(new CustomEvent('open-menu'))));
+    const { botao, alerta } = this.botaoPremios(656, 218);
+    fixo(botao);
+    this.carteira = { moedas, patinhas, alerta };
+    this.atualizarHud();
     const cap = this.g.chapter();
     const rotulo = `Capítulo ${cap}: ${CAPITULOS[cap - 1].titulo}`;
     const faixa = this.add.container(W / 2, 132);
@@ -635,6 +670,31 @@ export class MundoScene extends Phaser.Scene {
     const dica = outlinedText(this, W / 2, H - 70, 'Arraste para passear e toque nos ícones', 24, '#ffffff', TXT.contorno);
     fixo(dica);
     this.tweens.add({ targets: dica, alpha: 0, delay: 5000, duration: 800 });
+  }
+
+  /** Presente no canto: abre a central de prêmios. A bolinha vermelha avisa que tem algo para pegar. */
+  private botaoPremios(x: number, y: number) {
+    const botao = this.add.container(x, y);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.25).fillRoundedRect(-44, -38, 88, 88, 26);
+    g.fillStyle(0xc23a6e, 1).fillRoundedRect(-44, -42, 88, 88, 26);
+    g.fillStyle(0xff7aa8, 1).fillRoundedRect(-44, -44, 88, 82, 26);
+    g.fillStyle(0xffffff, 0.3).fillRoundedRect(-34, -39, 68, 12, 6);
+    const ic = this.add.image(0, -6, 'tile-presente').setDisplaySize(72, 72);
+    const alerta = this.add.container(36, -36);
+    const ag = this.add.graphics();
+    ag.fillStyle(0xffffff, 1).fillCircle(0, 0, 18).fillStyle(0xd7263d, 1).fillCircle(0, 0, 14);
+    alerta.add([ag, outlinedText(this, 0, -1, '!', 22, '#ffffff', '#8a1020')]);
+    this.tweens.add({ targets: alerta, scale: 1.2, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    botao.add([g, ic, outlinedText(this, 0, 44, 'Prêmios', 20, '#ffffff', '#8a1d4c'), alerta]);
+    botao.setSize(92, 96).setInteractive({ useHandCursor: true });
+    botao.on('pointerup', () => {
+      if (this.arrasto?.moveu || this.andando || this.revelando) return;
+      som('toque');
+      this.arrasto = null;
+      abrirPremios(this);
+    });
+    return { botao, alerta };
   }
 
   /** Rolagem permitida: a tela nunca passa da área da cidade (AREA_CAMERA, que começa em MAPA_Y). */

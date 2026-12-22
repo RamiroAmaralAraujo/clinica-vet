@@ -67,9 +67,10 @@ Pacientes atuais: vira-lata caramelo, gato cinza e branco, coelho, hamster, sals
 | Tabuleiro | Casas encostadas em xadrez lavanda bem suave, moldura fina ciano. Itens ocupam quase a casa toda, com contorno roxo-escuro e sombra de contato. Casas bloqueadas são caixas de papelão com selo do nível. |
 | Seleção e arraste | Cantoneiras amarelas pulsando na seleção; cantoneiras brancas na casa de destino; itens iguais pulsam ao levantar um item. |
 | Item pedido | Casa verde com visto branco embaixo do item que algum paciente quer. |
-| HUD | Medalha dourada com o nível e anel ciano de experiência; pílulas claras com ícone 3D (energia com "+" verde, moedas, patinhas); botões quadrados de tarefas do dia (ciano), história (dourado) e casa (roxo). Alerta vermelho com "!" quando há prêmio. |
+| HUD | Medalha dourada com o nível e anel ciano de experiência; pílulas claras com ícone 3D (energia com "+" verde, moedas, patinhas); botões quadrados de prêmios (rosa, com o presente), história (dourado) e casa (roxo). Alerta vermelho com "!" quando há prêmio. |
 | Pedidos | Retrato grande do paciente saindo de uma bandeja creme; itens em quadradinhos brancos que ficam verdes com visto; moedas e patinhas no rodapé; pronto = bandeja verde-limão e botão verde com ✓. VIP com moldura dourada e relógio. |
 | Barra de baixo | Botão ciano da maleta com a lotação; aba ciano com o nome do item e o "i" (abre a coleção); painel creme com a dica e o nome do próximo item em verde; lixeira vermelha para vender. |
+| Turbo | Botão quadrado à direita da barra de baixo: roxo desligado, laranja ligado, cinza antes do nível 2. |
 | Pop-ups | Cartão creme com moldura roxa, fita ciano de título com pontas dobradas e X vermelho. Comemorações (item novo, nível, capítulo) em fundo escuro com raios girando, fita roxa com título amarelo quicando. |
 | Conversas | Fundo pintado em tela cheia, retrato grande de quem fala entrando pelo lado dele, caixa creme com moldura roxa e fita com o nome na cor do personagem. |
 | Textos | Brancos e grossos com contorno roxo escuro; títulos de pop-up em amarelo com contorno roxo. |

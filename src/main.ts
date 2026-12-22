@@ -5,12 +5,23 @@ import { BoardScene } from './scenes/BoardScene';
 import { H, NITIDEZ, W, textosNitidos } from './ui/tela';
 import { CombinaScene } from './scenes/CombinaScene';
 import { MundoScene } from './scenes/MundoScene';
+import { PremiosScene } from './scenes/PremiosScene';
+import { ajustes, mudarAjuste, som, temVibracao } from './ui/som';
 import './style.css';
 
 const game = new Game(loadSave());
 writeSave(game.state);
 
 textosNitidos();
+
+// presença: com o app aberto o relógio anda; ficou fora um tempo, a clínica rende (ver Premios.marcarPresenca)
+game.premios.marcarPresenca();
+setInterval(() => {
+  if (!document.hidden) game.premios.marcarPresenca();
+}, 1000);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) writeSave(game.state);
+});
 
 const phaserGame = new Phaser.Game({
   type: Phaser.AUTO,
@@ -27,6 +38,7 @@ const phaserGame = new Phaser.Game({
       pg.scene.add('board', BoardScene, false);
       pg.scene.add('combina', CombinaScene, false);
       pg.scene.add('mundo', MundoScene, true);
+      pg.scene.add('premios', PremiosScene, false); // por último: abre por cima das outras
     },
   },
 });
@@ -45,6 +57,22 @@ window.addEventListener('open-menu', () => {
   menu.hidden = false;
 });
 document.getElementById('menu-close')!.onclick = () => (menu.hidden = true);
+// som e vibração: valem na hora e ficam guardados neste aparelho
+for (const [id, chave, nome] of [['btn-som', 'som', 'Som'], ['btn-vibrar', 'vibrar', 'Vibração']] as const) {
+  const b = document.getElementById(id)!;
+  const pintar = () => {
+    const fim = chave === 'vibrar' ? 'a' : 'o';
+    b.textContent = `${nome}: ${ajustes[chave] ? 'ligad' : 'desligad'}${fim}`;
+    b.setAttribute('aria-pressed', String(ajustes[chave]));
+  };
+  b.onclick = () => {
+    mudarAjuste(chave, !ajustes[chave]);
+    pintar();
+    som('moeda');
+  };
+  if (chave === 'vibrar') b.hidden = !temVibracao;
+  pintar();
+}
 document.getElementById('btn-export')!.onclick = async () => {
   saveBox.value = exportSave(game.state);
   saveBox.select();

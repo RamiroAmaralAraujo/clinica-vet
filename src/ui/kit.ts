@@ -5,10 +5,14 @@ import { GENERATORS } from '../data/generators';
 import { PATIENTS } from '../data/patients';
 import { NOVELO, PECAS } from '../data/combina';
 import { FUNDOS, HUMORES, PERSONAGENS } from '../data/historia';
+import { FIGURINHAS, VALOR_MOEDA } from '../data/premios';
 import { COR, TXT } from './paleta';
+import { som } from './som';
 import { W, H } from './tela';
 
 export const FONT = '"Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif';
+
+const HUD_PREMIOS = ['hud-cofre', 'hud-figurinhas', 'hud-trofeu', 'hud-calendario', 'hud-roleta', 'hud-bandeira', 'hud-passe', 'hud-turbo'];
 
 export function preloadAssets(scene: Phaser.Scene) {
   const base = 'assets/';
@@ -16,9 +20,12 @@ export function preloadAssets(scene: Phaser.Scene) {
     for (let lv = 1; lv <= MAX_LEVEL; lv++) scene.load.image(itemSprite(chain, lv), `${base}itens/${itemSprite(chain, lv)}.png`);
   }
   for (const k of ['item-tesoura', 'item-coringa']) scene.load.image(k, `${base}itens/${k}.png`);
+  for (let lv = 1; lv <= VALOR_MOEDA.length; lv++) scene.load.image(`moedas-${lv}`, `${base}itens/moedas-${lv}.png`);
+  scene.load.image('gerador-cesta', `${base}geradores/gerador-cesta.png`);
+  for (const f of FIGURINHAS) if (f.textura.startsWith('fig-')) scene.load.image(f.textura, `${base}figurinhas/${f.textura}.webp`);
   for (const g of GENERATORS) scene.load.image(g.sprite, `${base}geradores/${g.sprite}.png`);
   for (const p of PATIENTS) scene.load.image(p.sprite, `${base}pets/${p.sprite}.png`);
-  for (const k of ['hud-moeda', 'hud-energia', 'hud-estrela', 'hud-maleta', 'hud-martelo', 'hud-chave']) scene.load.image(k, `${base}hud/${k}.png`);
+  for (const k of ['hud-moeda', 'hud-energia', 'hud-estrela', 'hud-maleta', 'hud-martelo', 'hud-chave', ...HUD_PREMIOS]) scene.load.image(k, `${base}hud/${k}.png`);
   for (const k of ['tile-caixa', 'tile-embalagem', 'tile-presente', 'tile-bau']) scene.load.image(k, `${base}tabuleiro/${k}.png`);
   scene.load.image('cena-clinica-venda', `${base}cenario/cena-clinica-venda.png`);
   for (const k of FUNDOS) scene.load.image(k, `${base}cenario/${k}.jpg`);
@@ -46,6 +53,7 @@ export function button(scene: Phaser.Scene, x: number, y: number, w: number, h: 
   c.on('pointerout', () => c.setScale(1));
   c.on('pointerup', () => {
     c.setScale(1);
+    som('toque');
     onTap();
   });
   return c;
@@ -82,6 +90,7 @@ export function iconButton(scene: Phaser.Scene, x: number, y: number, kind: 'cas
   c.on('pointerout', () => c.setScale(1));
   c.on('pointerup', () => {
     c.setScale(1);
+    som('toque');
     onTap();
   });
   return c;
@@ -155,6 +164,7 @@ export function closeButton(scene: Phaser.Scene, x: number, y: number, onTap: ()
   c.on('pointerout', () => c.setScale(1));
   c.on('pointerup', () => {
     c.setScale(1);
+    som('toque');
     onTap();
   });
   return c;

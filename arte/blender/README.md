@@ -28,6 +28,8 @@ python ../scripts/otimizar.py            # copia os renders para public/assets n
 - `lib.py`: câmera ortográfica 3/4, luzes (principal quente, preenchimento frio, contraluz), materiais e ferramentas de modelagem.
 - `itens.py`: os 24 itens. `extras.py`: geradores, peças do tabuleiro, ícones e cenário.
 - `combina.py`: as peças do Combina Pet, em cores bem diferentes entre si para dar para reconhecer de relance. O coração é feito com metaballs (bolhas que se fundem) para sair liso e redondinho.
+- `recompensas.py`: cesta de doações (gerador), cadeia das moedas (níveis 1 a 5) e ícones de prêmios do HUD (cofrinho, figurinhas, troféu, calendário, roleta, bandeira, passe e turbo).
+- Para exportar só algumas imagens, sem refazer as outras: `python ../scripts/otimizar.py moedas-1.png hud-cofre.png`.
 - `mascote.py`: o mascote animado. Gera os quadros em `arte/renders/mascote/quadros/`; depois `python ../scripts/mascote_folhas.py` monta as folhas do jogo em `public/assets/mascote/` e as prévias em GIF.
 - Os ícones do menu (`arte/renders/menu/`) são montados por `arte/scripts/icones_minigames.py` a partir dos renders.
 - A Fabrine e os pacientes do jogo agora são ilustrações geradas no PC (veja `arte/ia/README.md`). `fabrine.py` e `pets.py` ficam como a versão 3D anterior, para consulta; não entram no `gerar.py`.

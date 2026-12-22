@@ -70,6 +70,9 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     expect(g.pendingScene()?.id).toBe('cena_intro');
     g.markSceneSeen('cena_intro');
     expect(g.pendingScene()).toBeNull();
+    g.state.ordersCompleted = 3;
+    expect(g.pendingScene()?.id).toBe('cena_chuva');
+    g.markSceneSeen('cena_chuva');
     g.state.ordersCompleted = BALANCE.chapter1Orders;
     expect(g.pendingScene()?.id).toBe('cena_vende_se');
     g.markSceneSeen('cena_vende_se');
@@ -77,6 +80,9 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     expect(g.pendingScene()?.id).toBe('cena_compra');
     g.markSceneSeen('cena_compra');
     expect(g.pendingScene()).toBeNull(); // a Bia só chega depois de duas tarefas
+    g.state.reforma = ['terreno'];
+    expect(g.pendingScene()?.id).toBe('cena_sitio');
+    g.markSceneSeen('cena_sitio');
     g.state.reforma = ['terreno', 'banco'];
     expect(g.pendingScene()?.id).toBe('cena_bia');
     g.markSceneSeen('cena_bia');

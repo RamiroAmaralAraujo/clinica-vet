@@ -30,6 +30,9 @@ Legenda: [x] já existe · [ ] a fazer · ⭐ entre as 10 propostas para começa
 - [x] 13. Dica automática (dois itens iguais pulando) depois de um tempo parado
 - [x] 14. Animações de pedido: itens voando até o paciente, troca para a cara feliz, corações e moedas voando até o contador
 
+### Segunda leva (dezembro de 2026)
+- [x] 20 funcionalidades dos jogos de referência: ver [FUNCIONALIDADES-NOVAS.md](FUNCIONALIDADES-NOVAS.md)
+
 ## Combina Pet (combinar 3)
 
 ### Já existe
