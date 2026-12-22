@@ -169,6 +169,25 @@ def icone_da_esteira():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'esteira.webp'), quality=90, method=6)
 
 
+def icone_da_acupuntura():
+    """Pontos ligados num traço dourado, com uma agulha."""
+    q = Image.new('RGBA', (600, 600))
+    d = ImageDraw.Draw(q)
+    esc = '#4a2a6a'
+    ps = [(90, 480), (150, 220), (330, 330), (430, 520), (500, 270)]
+    for w, c in ((58, esc), (36, '#ffd23f')):
+        d.line(ps, fill=c, width=w, joint='curve')
+    for x, y in ps:
+        d.ellipse((x - 62, y - 62, x + 62, y + 62), fill=esc)
+        d.ellipse((x - 46, y - 46, x + 46, y + 46), fill='#ffffff')
+        d.ellipse((x - 21, y - 21, x + 21, y + 21), fill='#b98be6')
+    d.line([(330, 330), (430, 60)], fill=esc, width=36)
+    d.line([(330, 330), (430, 60)], fill='#e8eef6', width=16)
+    d.line([(385, 182), (436, 44)], fill=esc, width=62)
+    d.line([(390, 168), (431, 58)], fill='#ff7aa8', width=40)
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'acupuntura.webp'), quality=90, method=6)
+
+
 def icone_da_trilha():
     """Aparelho de eletroterapia com um raio e o fio colorido."""
     q = Image.new('RGBA', (600, 600))
@@ -235,6 +254,8 @@ def main():
     if not so or 'esteira' in so:
         mascote_andando()
         icone_da_esteira()
+    if not so or 'acupuntura' in so:
+        icone_da_acupuntura()
     print('ok')
 
 

@@ -1,7 +1,7 @@
 // Os minigames da cidade: cada um tem um ícone no mapa e uma tela própria (src/scenes/minigames).
 // As regras de prêmio e progresso ficam em src/core/minigames.ts; as de cada jogo, em src/core/<jogo>.ts.
 
-export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira';
+export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura';
 
 export interface MinigameDef {
   id: MinigameId;
@@ -66,6 +66,10 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'esteira', nome: 'Esteira aquática', icone: 'mg-esteira', desdeCapitulo: 2, lugar: { x: 820, y: 1190 }, fundo: 'fundo-hidro',
     como: 'Segure o dedo para acelerar e solte para ir mais devagar. Fique na faixa verde e pegue os patinhos!',
+  },
+  {
+    id: 'acupuntura', nome: 'Pontos de acupuntura', icone: 'mg-acupuntura', desdeCapitulo: 3, lugar: { x: 1510, y: 430 }, fundo: 'fundo-consultorio',
+    como: 'Passe o dedo por todos os caminhos num traço só, sem repetir nenhum. Linha dupla passa duas vezes!',
   },
 ];
 
