@@ -1,3 +1,4 @@
+import type { SaveMinigames } from './minigames';
 import type { BauId } from '../data/baus';
 import type { ChainId } from '../data/chains';
 import type { Giro } from '../data/construcao';
@@ -45,6 +46,7 @@ export interface SaveData {
   ordersCompleted: number;
   seenChapters: string[]; // capítulos da história já mostrados (lore futura)
   combina: ProgressoCombina; // minigame de combinar 3
+  minigames: SaveMinigames; // minigames da cidade (src/core/minigames.ts)
   patinhas: number; // moeda da reforma, ganha nos pedidos
   reforma: string[]; // tarefas de reforma feitas (ids, em ordem)
   pendingCells: Cell[]; // presentes e baús esperando casa livre no tabuleiro

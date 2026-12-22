@@ -34,7 +34,7 @@ export const FOCO_DA_TAREFA: Record<string, string> = {
 };
 
 /** O que um ícone do mapa faz ao ser tocado. */
-export type AcaoMundo = 'atendimentos' | 'combina' | 'pescaria' | 'reforma' | 'comprar';
+export type AcaoMundo = 'atendimentos' | 'combina' | 'pescaria' | 'reforma' | 'comprar' | 'minigame';
 
 export interface PontoDeInteresse {
   id: string;
@@ -43,9 +43,11 @@ export interface PontoDeInteresse {
   rotulo: string;
   objeto?: string; // objeto do terreno que o ícone acompanha, onde quer que o jogador o coloque
   desvio?: number; // px para o lado, quando dois ícones ficam no mesmo objeto
+  lugar?: { x: number; y: number }; // ponto da cidade, fora do terreno (minigames)
   ancora: string; // ponto do mapa onde fica a ponta do balão (se o objeto não estiver no terreno)
   destino: string; // ponto do mapa até onde a Fabrine anda (idem)
   trancado?: boolean;
+  abre?: number; // trancado: capítulo em que abre
   alerta?: boolean;
 }
 

@@ -1,0 +1,12 @@
+// Telas dos minigames da cidade, pelo nome que elas têm no Phaser.
+import type * as Phaser from 'phaser';
+import { cenaDoMinigame, type MinigameId } from '../../data/minigames';
+import { BanhoScene } from './BanhoScene';
+
+const TELAS: Record<MinigameId, new () => Phaser.Scene> = {
+  banho: BanhoScene,
+};
+
+export const CENAS_DE_MINIGAME: Record<string, new () => Phaser.Scene> = Object.fromEntries(
+  Object.entries(TELAS).map(([id, Cena]) => [cenaDoMinigame(id as MinigameId), Cena]),
+);

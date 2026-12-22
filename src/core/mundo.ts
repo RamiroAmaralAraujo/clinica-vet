@@ -2,6 +2,7 @@
 import { diaDe } from './dia';
 import { semente } from './Diversao';
 import { REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
+import { MINIGAMES, type MinigameId } from '../data/minigames';
 import { ESQUINAS } from '../data/domicilio';
 import { TAREFAS_REFORMA } from '../data/reforma';
 
@@ -94,6 +95,15 @@ export function pontosDeInteresse(e: EstadoMundo): PontoDeInteresse[] {
     p.push({ id: 'reforma', acao: 'reforma', icone: 'hud-martelo', rotulo: t.nome, ...(t.id === 'fachada' ? { objeto: 'clinica', desvio: -80 } : {}), ancora: ANCORA_DA_TAREFA[t.id], destino: DESTINO_DA_TAREFA[t.id], alerta: e.podeReformar });
   }
   return p;
+}
+
+/** Ícones dos minigames espalhados pela cidade. Só aparece trancado o próximo a abrir. */
+export function pontosDosMinigames(capitulo: number, temExtra: (id: MinigameId) => boolean = () => false): PontoDeInteresse[] {
+  const proximo = MINIGAMES.find((m) => m.desdeCapitulo > capitulo);
+  return MINIGAMES.filter((m) => m.desdeCapitulo <= capitulo || m === proximo).map((m) => ({
+    id: m.id, acao: 'minigame' as const, icone: m.icone, rotulo: m.nome, lugar: m.lugar, ancora: '', destino: '',
+    ...(m === proximo ? { trancado: true, abre: m.desdeCapitulo } : { alerta: temExtra(m.id) }),
+  }));
 }
 
 /** Onde fica o martelinho de cada tarefa e até onde a Fabrine anda para fazê-la. */

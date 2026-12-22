@@ -1,6 +1,7 @@
 // Cenários pintados e retratos grandes: cada um ocupa de 2 a 4 MB da memória do iPhone, então só entram quando a tela vai usar.
 import * as Phaser from 'phaser';
 import { FUNDOS, HUMORES, PERSONAGENS } from '../data/historia';
+import { MINIGAMES } from '../data/minigames';
 import { existe, endereco } from './arquivos';
 
 /** Os que substituem qualquer outro que falte: carregam com o jogo e ficam. */
@@ -8,7 +9,9 @@ export const FUNDOS_FIXOS: readonly string[] = ['fundo-bairro', 'fundo-sala', 'f
 /** Retratos grandes das conversas. Os rostos pequenos aparecem em toda parte e carregam com o jogo. */
 const RETRATOS: readonly string[] = [...Object.values(PERSONAGENS).map((p) => p.sprite), ...HUMORES.map((h) => `fabrine-${h}`)];
 const FIXAS: readonly string[] = [...FUNDOS_FIXOS, 'fabrine'];
-const PINTURAS: readonly string[] = [...FUNDOS, ...RETRATOS];
+/** Cenários que só os minigames usam. */
+const DOS_MINIGAMES: readonly string[] = [...new Set(MINIGAMES.map((m) => m.fundo))].filter((f) => !(FUNDOS as readonly string[]).includes(f));
+const PINTURAS: readonly string[] = [...FUNDOS, ...DOS_MINIGAMES, ...RETRATOS];
 const caminho = (id: string) => (RETRATOS.includes(id) ? `assets/personagens/${id}.png` : `assets/cenario/${id}.jpg`);
 
 /** Para o preload de uma tela: põe na fila os que ela vai mostrar e ainda não estão na memória. */

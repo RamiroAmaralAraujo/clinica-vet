@@ -5,6 +5,7 @@ Coleção de minigames com tema de clínica veterinária, feita para rodar no iP
 - **Prêmios** (o presente no canto): presente diário, roleta, cofrinho, passe, álbum e mais. A lista completa está em [docs/FUNCIONALIDADES-NOVAS.md](docs/FUNCIONALIDADES-NOVAS.md).
 - **Clínica**: jogo de merge (gerar itens, juntar iguais e atender os pacientes).
 - **Combina Pet**: combinar 3 petiscos iguais, com 10 fases (cada fase é uma sessão de fisioterapia de um paciente).
+- **Minigames da cidade**: um ícone para cada um no mapa e todos juntos em Diversão → Minigames. A lista está em [docs/MINIGAMES.md](docs/MINIGAMES.md).
 
 ## Rodar no PC
 

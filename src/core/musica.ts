@@ -48,5 +48,5 @@ export function comporCompasso(compasso: number): NotaMusica[] {
   return notas;
 }
 
-/** Que música combina com a tela aberta: a principal em todo o jogo; o Combina Pet tem a dele. */
-export const temaDaTela = (cena: string): Tema => (cena === 'combina' ? 'minigame' : 'principal');
+/** Que música combina com a tela aberta: a principal em todo o jogo; os minigames têm a deles. */
+export const temaDaTela = (cena: string): Tema => (cena === 'combina' || cena.startsWith('mg-') ? 'minigame' : 'principal');

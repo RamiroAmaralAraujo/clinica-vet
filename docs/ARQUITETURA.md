@@ -138,7 +138,7 @@ Pedido atendido ──► moedas + XP + patinhas ──► sobe de nível ──
 | Peça | Onde entra |
 | --- | --- |
 | Evento de tempo limitado | tabuleiro e prêmios próprios |
-| Mais minigames (banho e tosa, vacina...) | uma cena por minigame + um ponto em `pontosDeInteresse` (`src/core/mundo.ts`) |
+| Mais minigames | uma cena por minigame em `src/scenes/minigames/` (veja [MINIGAMES.md](MINIGAMES.md)) |
 | Piscina como minigame | hoje o ícone da piscina mostra "Em breve" |
 
 

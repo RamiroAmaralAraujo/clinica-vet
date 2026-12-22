@@ -68,9 +68,33 @@ function nota(freq: number, dur: number, o: { tipo?: OscillatorType; vol?: numbe
   osc.stop(t + dur + 0.02);
 }
 
+let ruidoPronto: AudioBuffer | null = null;
+/** Sopro de ruído filtrado: água, vento, passos. */
+function chiado(freq: number, dur: number, o: { vol?: number; ate?: number; em?: number } = {}) {
+  if (!ctx || !saida) return;
+  if (!ruidoPronto) {
+    ruidoPronto = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = ruidoPronto.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t = ctx.currentTime + (o.em ?? 0);
+  const fonte = ctx.createBufferSource();
+  fonte.buffer = ruidoPronto;
+  const filtro = ctx.createBiquadFilter();
+  filtro.type = 'bandpass';
+  filtro.frequency.setValueAtTime(freq, t);
+  if (o.ate) filtro.frequency.exponentialRampToValueAtTime(o.ate, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(o.vol ?? 0.3, t + dur * 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  fonte.connect(filtro).connect(g).connect(saida);
+  fonte.start(t, Math.random() * 0.5, dur + 0.02);
+}
+
 const ESCALA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5]; // dó maior sem fá e si: sempre soa bem
 
-export type Som = 'toque' | 'gerar' | 'juntar' | 'moeda' | 'entregar' | 'erro' | 'estouro' | 'premio' | 'festa' | 'tique' | 'desfazer';
+export type Som = 'toque' | 'gerar' | 'juntar' | 'moeda' | 'entregar' | 'erro' | 'estouro' | 'premio' | 'festa' | 'tique' | 'desfazer' | 'agua' | 'vento';
 
 /** `grau` sobe o tom (nível do item juntado, cascata...). */
 export function som(s: Som, grau = 0) {
@@ -91,6 +115,8 @@ export function som(s: Som, grau = 0) {
     case 'premio': return [0, 2, 3, 5, 7].forEach((i, k) => nota(n(i), 0.3, { em: k * 0.08, vol: 0.4, tipo: 'triangle' }));
     case 'festa': return [0, 2, 3, 5, 3, 5, 7].forEach((i, k) => nota(n(i), k === 6 ? 0.6 : 0.2, { em: k * 0.11, vol: 0.45, tipo: 'triangle' }));
     case 'tique': return nota(1500, 0.025, { vol: 0.15, tipo: 'square' });
+    case 'agua': return chiado(2600, 0.24, { vol: 0.35, ate: 1700 });
+    case 'vento': return chiado(700, 0.24, { vol: 0.4, ate: 900 });
     case 'desfazer': return nota(700, 0.16, { vol: 0.3, ate: 350, tipo: 'triangle' });
   }
 }

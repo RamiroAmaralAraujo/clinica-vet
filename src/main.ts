@@ -9,6 +9,7 @@ import { ALTURA, NITIDEZ, W, textosNitidos } from './ui/tela';
 import { CombinaScene } from './scenes/CombinaScene';
 import { abrirDiversao, DiversaoScene } from './scenes/DiversaoScene';
 import { DomicilioScene } from './scenes/DomicilioScene';
+import { CENAS_DE_MINIGAME } from './scenes/minigames';
 import { MundoScene } from './scenes/MundoScene';
 import { telaInicial } from './core/mundo';
 import { CAPITULOS } from './data/historia';
@@ -49,6 +50,7 @@ const phaserGame = new Phaser.Game({
       pg.registry.set('game', game);
       pg.scene.add('board', BoardScene, false);
       pg.scene.add('combina', CombinaScene, false);
+      for (const [k, Cena] of Object.entries(CENAS_DE_MINIGAME)) pg.scene.add(k, Cena, false);
       const inicio = telaInicial(game.chapter());
       pg.scene.add('domicilio', DomicilioScene, inicio === 'domicilio');
       pg.scene.add('mundo', MundoScene, inicio === 'mundo');
@@ -62,7 +64,7 @@ const phaserGame = new Phaser.Game({
 // música de fundo: muda com a tela aberta (Prêmios e Diversão abrem por cima e não trocam a música)
 let telaDaMusica = 'mundo';
 ligarMusica(() => {
-  const cena = phaserGame.scene.getScenes(true).find((c) => ['board', 'combina', 'domicilio', 'mundo'].includes(c.scene.key));
+  const cena = phaserGame.scene.getScenes(true).find((c) => ['board', 'combina', 'domicilio', 'mundo'].includes(c.scene.key) || c.scene.key.startsWith('mg-'));
   if (cena) telaDaMusica = cena.scene.key;
   return temaDaTela(telaDaMusica);
 });

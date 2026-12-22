@@ -1,0 +1,16 @@
+# Minigames da cidade
+
+Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesmas do jogo todo; fases, estrelas e recorde de cada um ficam em `SaveData.minigames`.
+
+| Minigame | Como se joga | Estrelas | Abre |
+| --- | --- | --- | --- |
+| Banho e tosa | Esfregar, enxaguar, secar e pôr o laço que o bichinho pediu. A partir da fase 2 há pulgas para pegar; a partir da 4, ele se sacode. | banho pronto, laço certo, rapidez | capítulo 2 |
+
+**Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
+
+## Fazer um minigame novo
+
+1. Regras em `src/core/<jogo>.ts`, sem Phaser, com teste em `tests/`. Conteúdo e dificuldade em `src/data/<jogo>.ts`.
+2. Uma entrada em `MINIGAMES` (`src/data/minigames.ts`): nome, ícone, capítulo, lugar no mapa e fundo.
+3. Uma cena que estende `CenaMinigame` (`src/scenes/minigames/base.ts`) e entra em `src/scenes/minigames/index.ts`. A base cuida do fundo, do topo, dos cartões de início e fim, do prêmio e do salvamento; a cena só faz `pecas`, `montar`, `comecar`, `passo` e chama `terminar`.
+4. Peças 3D em `arte/blender/minigames.py`, levadas para o jogo por `arte/scripts/minigames_jogo.py`. Fundos pintados em `arte/ia/cenarios.py`.

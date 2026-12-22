@@ -80,6 +80,17 @@ CENARIOS = {
                  'lush green trees, soft mist, warm sky, the lower third calm simple wooden pier, empty scene',
     'fundo-radio': 'cozy tiny neighbourhood radio studio inside a house, (vintage microphone on a wooden desk:1.3), sound mixer with warm lights, foam panels, shelves of vinyl records, '
                    'pink and purple accents, potted plant, window with evening light, the lower third calm empty wooden floor',
+    # --- minigames ---
+    'fundo-banho': 'cheerful pet grooming bathroom, shiny cyan and white wall tiles, (lavender painted wall:1.2), wooden shelf with plain colorful shampoo bottles, '
+                   'folded towels, round window with daylight, soap bubbles floating in the air, potted plant, (wide empty tile floor in the lower half:1.4), front view, tidy',
+    'fundo-raiox': 'cozy radiology room of a small veterinary clinic, dim violet and blue light, glowing cyan light panel on the wall, small control desk with round buttons, '
+                   'lavender walls, potted plant, clean shiny floor, magical and friendly, (empty center:1.3), the lower third calm empty floor',
+    'fundo-espera': 'cheerful waiting room of a small veterinary clinic seen from the front, (large empty floor:1.4), lavender walls with cyan wainscot, window with daylight, '
+                    'potted plants in the corners, blank picture frames, soft rug, bright and welcoming, the lower half calm empty floor',
+    'fundo-cozinha': 'cozy kitchen for preparing pet food, wooden counter in front, lavender cabinets, cyan tiles, jars with grains, window with morning sun, potted herbs, '
+                     '(wide empty wooden counter top in the lower half:1.4), front view, tidy and bright',
+    'fundo-coral': 'small outdoor wooden theater stage in a park at golden evening, (red velvet curtains open on both sides:1.3), strings of warm light bulbs, '
+                   'round trees behind, purple and orange sky, (large empty wooden stage floor in the lower half:1.4), front view, empty stage',
 }
 
 

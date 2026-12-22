@@ -1,6 +1,7 @@
 import { Game, SAVE_VERSION } from './Game';
 import { CENAS } from '../data/historia';
 import { diversaoNova } from './Diversao';
+import { arrumarMinigames } from './minigames';
 import { premiosNovos } from './Premios';
 import { construcaoDoMapaAntigo } from './construcao';
 import type { SaveData } from './types';
@@ -166,6 +167,8 @@ export function migrate(data: any): SaveData | undefined {
   // v10 -> v11: entra a segunda leva de novidades (jogos rápidos, bingo, van...)
   // v11 -> v12: as festas do bairro (entra com o começo de diversaoNova)
   // v12 -> v13: as cartas do bairro já lidas (também de diversaoNova)
+  // v17 -> v18: os minigames da cidade
+  out.minigames = arrumarMinigames(out.minigames);
   // v16 -> v17: o cantinho da adoção
   out.adocao = { ...fresh.adocao, ...out.adocao };
   // v15 -> v16: os ajudantes

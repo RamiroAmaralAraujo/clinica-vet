@@ -20,6 +20,8 @@ import { FASES } from '../data/combina';
 import {
   BINGO, CHARME, INGREDIENTES, LADEIRA, MEMORIA, MUTIRAO, PASSEIOS, PESCA, PLANTAO, PREMIO_FASE_DO_DIA, PREMIO_PESCA_COMPLETA, TEMAS, VAN,
 } from '../data/diversao';
+import { cenaDoMinigame, MINIGAMES } from '../data/minigames';
+import { carregarMinigames } from './minigames/base';
 import { ADOCOES, PREMIO_ADOCAO, type AdocaoDef } from '../data/adocao';
 import { AJUDANTES, PRECO_AJUDANTE } from '../data/ajudantes';
 import { CARTAS, type CartaDef } from '../data/cartas';
@@ -43,6 +45,7 @@ import { som, vibrar } from '../ui/som';
 import { ALTURA, cobrir, FOLGA, H, prepararCamera, W } from '../ui/tela';
 
 const QUADROS: { id: PainelDiversao; nome: string; icone: string }[] = [
+  { id: 'minigames', nome: 'Minigames', icone: 'mg-esponja' },
   { id: 'cavar', nome: 'Escavação', icone: 'pa' },
   { id: 'receita', nome: 'Receita secreta', icone: 'remedios-5' },
   { id: 'plantao', nome: 'Plantão', icone: 'plantao' },
@@ -97,6 +100,7 @@ export class DiversaoScene extends Phaser.Scene {
 
   preload() {
     pedirFundos(this, ['fundo-parque', 'fundo-hidro']);
+    carregarMinigames(this);
   }
 
   create() {
@@ -219,6 +223,7 @@ export class DiversaoScene extends Phaser.Scene {
     const d = this.g.diversao;
     const s = this.g.state.diversao;
     switch (id) {
+      case 'minigames': return `${MINIGAMES.filter((m) => this.g.minigames.aberto(m)).length} na cidade`;
       case 'cavar': return `Canteiro ${s.cavar.nivel + 1}`;
       case 'receita': return s.receita.tentativas.length ? `${s.receita.tentativas.length} tentativas` : 'Receita nova';
       case 'plantao': return s.plantao.recorde ? `Recorde: ${s.plantao.recorde}` : 'Jogo novo';
@@ -250,6 +255,7 @@ export class DiversaoScene extends Phaser.Scene {
 
   private abrir(id: PainelDiversao) {
     const telas: Record<PainelDiversao, () => void> = {
+      minigames: () => this.telaMinigames(),
       cavar: () => this.telaCavar(),
       receita: () => this.telaReceita(),
       pesca: () => this.telaPesca(),
@@ -312,6 +318,36 @@ export class DiversaoScene extends Phaser.Scene {
   private semIngresso(x: number, y: number) {
     som('erro');
     floatText(this, x, y, 'Sem ingressos!', '#ffb3c0', 260);
+  }
+
+  // --------------------------------------------------------------- minigames da cidade
+
+  /** Todos os minigames numa tela só, para quem não quer procurar no mapa. */
+  private telaMinigames() {
+    const linhas = Math.ceil(MINIGAMES.length / 3);
+    const alto = 190 + linhas * 200;
+    const p = this.quadro('Minigames', alto);
+    p.card.add(plainText(this, 0, -alto / 2 + 78, 'A primeira vitória do dia em cada um rende um extra.', 22, TXT.roxoEscuro, 600));
+    MINIGAMES.forEach((m, k) => {
+      const aberto = this.g.minigames.aberto(m);
+      const s = this.g.minigames.progresso(m.id);
+      const c = this.add.container(((k % 3) - 1) * 206, -alto / 2 + 206 + Math.floor(k / 3) * 200);
+      c.add(caixa(this, 0, 0, 194, 188, aberto ? 0xf3e7fe : 0xe1dbe9, aberto ? 0xcdb8e6 : 0xb9b0c6, 26));
+      const ic = encaixada(this, 0, -30, m.icone, 92);
+      if (!aberto) ic.setTint(0x8a8398);
+      const nome = plainText(this, 0, 38, m.nome, 20, TXT.roxoEscuro);
+      nome.setScale(Math.min(1, 176 / nome.width));
+      const linha = !aberto ? `Abre no capítulo ${m.desdeCapitulo}` : m.recorde ? (s.recorde ? `Recorde: ${s.recorde}` : 'Jogo novo') : `Fase ${s.nivel}`;
+      const sub = plainText(this, 0, 66, linha, 17, TXT.suave);
+      sub.setScale(Math.min(1, 176 / sub.width));
+      c.add([ic, nome, sub]);
+      if (aberto && this.g.minigames.temExtra(m.id)) c.add(encaixada(this, 72, -68, 'ingresso', 40));
+      c.setSize(194, 188).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        som(aberto ? 'toque' : 'erro');
+        if (aberto) this.irPara(cenaDoMinigame(m.id));
+      });
+      p.card.add(c);
+    });
   }
 
   // --------------------------------------------------------------- escavação

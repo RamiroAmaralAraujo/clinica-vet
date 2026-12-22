@@ -6,7 +6,7 @@ import type { Game } from '../core/Game';
 import { gradeDaTela, profundidadeDeQuemAnda, telaDaGrade, type Ponto } from '../core/construcao';
 import { ajusteDaFaixa, CALCADAS, CARRO_NO_CHAO, FAIXAS, mundoNaTela, VAGAS, type Rota } from '../core/cidade';
 import { casasLivres } from '../core/mascote';
-import { afastarIcones, camadasVisiveis, choveAgora, cidadeDaHistoria, figurantes, luzDaHora, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
+import { afastarIcones, camadasVisiveis, choveAgora, cidadeDaHistoria, figurantes, luzDaHora, limitarCamera, mudancaDaTarefa, pontosDeInteresse, pontosDosMinigames, profundidade, sentido } from '../core/mundo';
 import { etapaAtual, guiaPronto } from '../core/guia';
 import { decisaoNaRua } from '../core/decisoes';
 import { acharMedalha, medalhaEscondida, medalhasAbertas, medalhasAchadas, medalhasDoBairro } from '../core/medalhas';
@@ -19,6 +19,8 @@ import { FOCO_DA_TAREFA, REGRAS_CAMADAS, type PontoDeInteresse } from '../data/m
 import { AREA_CAMERA, CAMADAS, ESCALA_ARTE, FOLHAS, GUIA, ORIGEM, PONTOS, TAMANHO_MAPA } from '../data/mundoCamadas';
 import { CAPITULOS, PERSONAGENS } from '../data/historia';
 import { PECAS_DA_HISTORIA, type PecaDaHistoria } from '../data/historiaCidade';
+import { cenaDoMinigame, type MinigameId } from '../data/minigames';
+import { carregarMinigames } from './minigames/base';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
@@ -164,6 +166,7 @@ export class MundoScene extends Phaser.Scene {
     for (const n of Object.keys(ARTE_OBJETOS)) if (!this.textures.exists(`mundo-obj-${n}`)) this.load.image(`mundo-obj-${n}`, `${base}obj-${n}.webp`);
     const enfeites = Object.keys(ENFEITES).filter((n) => (n.startsWith('mato') ? !sumiu.has('mato') : this.g.festas.placar()?.def.peca === 'arvore-natal'));
     for (const n of enfeites) if (!this.textures.exists(`mundo-enfeite-${n}`)) this.load.image(`mundo-enfeite-${n}`, `${base}enfeite-${n}.webp`);
+    carregarMinigames(this);
     this.load.image('mundo-icone-maca', `${base}icone-maca.webp`);
     if (!this.textures.exists('carro-prata-x-menos')) this.load.image('carro-prata-x-menos', `${base}carro-prata-x-menos.webp`);
   }
@@ -249,6 +252,7 @@ export class MundoScene extends Phaser.Scene {
 
   /** Ponta do balão de um ícone: em cima do objeto dele, onde quer que esteja, ou no ponto fixo do mapa. */
   private ancora(p: PontoDeInteresse): Ponto {
+    if (p.lugar) return p.lugar;
     const o = p.objeto ? this.g.construcao.primeiro(p.objeto) : undefined;
     const a = o ? this.terreno.alto(o.id) : ponto(p.ancora);
     // objeto alto no fundo do terreno: o balão desce para não sumir embaixo do topo da tela
@@ -807,7 +811,7 @@ export class MundoScene extends Phaser.Scene {
 
   private montarIcones() {
     for (const i of this.icones) i.destroy();
-    const ps = pontosDeInteresse(this.g.estadoMundo());
+    const ps = [...pontosDosMinigames(this.g.chapter()), ...pontosDeInteresse(this.g.estadoMundo())];
     const lugares = afastarIcones(ps.map((p) => this.ancora(p)));
     this.icones = ps.map((p, k) => this.icone(p, k, lugares[k]));
   }
@@ -827,6 +831,13 @@ export class MundoScene extends Phaser.Scene {
   }
 
   private tocar(p: PontoDeInteresse) {
+    if (p.acao === 'minigame') {
+      if (p.trancado) return this.aviso(`${p.rotulo} abre no capítulo ${p.abre}!`);
+      // os minigames ficam pela cidade, longe do terreno: a Fabrine não atravessa o mapa, a tela só troca
+      this.indo = true;
+      writeSave(this.g.state);
+      return goTo(this, cenaDoMinigame(p.id as MinigameId));
+    }
     if (p.acao === 'combina' && p.trancado) {
       this.aviso('O Combina Pet abre quando a clínica for sua!');
       return;

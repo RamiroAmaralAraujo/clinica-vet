@@ -16,6 +16,7 @@ import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../
 import { CESTA, CHANCE_MOEDA, ELOGIO, PREMIO_DO_CAPITULO, RELAMPAGO, TURBO, VALOR_MOEDA, type Premio } from '../data/premios';
 import { Construcao, construcaoNova, type MomentoDaHistoria } from './construcao';
 import { diaDe } from './dia';
+import { Minigames } from './minigames';
 import { Diversao, diversaoNova } from './Diversao';
 import { Cartas } from './Cartas';
 import { Festas } from './Festas';
@@ -23,7 +24,7 @@ import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -72,6 +73,7 @@ export class Game {
   state: SaveData;
   readonly premios: Premios;
   readonly diversao: Diversao;
+  readonly minigames: Minigames;
   readonly festas: Festas;
   readonly cartas: Cartas;
   readonly adocao: Adocao;
@@ -87,6 +89,7 @@ export class Game {
     this.state = state ?? Game.newState(now);
     this.premios = new Premios(this, rng);
     this.diversao = new Diversao(this, rng);
+    this.minigames = new Minigames(this);
     this.festas = new Festas(this);
     this.cartas = new Cartas(this);
     this.adocao = new Adocao(this);
@@ -117,6 +120,7 @@ export class Game {
       ordersCompleted: 0,
       seenChapters: [],
       combina: { nivel: 1, estrelas: [] },
+      minigames: {},
       patinhas: 0,
       reforma: [],
       pendingCells: [],
