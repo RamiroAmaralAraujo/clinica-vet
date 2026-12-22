@@ -1,7 +1,7 @@
 // Que música toca em cada tela, e a do Combina Pet, composta na hora: acordes em arpejo, um baixo e uma melodia que
 // passeia pela escala. Aqui só saem as notas; quem toca (e a música principal, que é um arquivo) é src/ui/musica.ts.
 
-export type Tema = 'principal' | 'minigame';
+export type Tema = 'principal' | 'minigame' | 'silencio';
 export interface NotaMusica {
   /** Tempo dentro do compasso (0 a 4). */
   em: number;
@@ -49,4 +49,5 @@ export function comporCompasso(compasso: number): NotaMusica[] {
 }
 
 /** Que música combina com a tela aberta: a principal em todo o jogo; os minigames têm a deles. */
-export const temaDaTela = (cena: string): Tema => (cena === 'combina' || cena.startsWith('mg-') ? 'minigame' : 'principal');
+/** No coral, a música é a voz dos bichos: o fundo se cala. */
+export const temaDaTela = (cena: string): Tema => (cena === 'mg-coral' ? 'silencio' : cena === 'combina' || cena.startsWith('mg-') ? 'minigame' : 'principal');

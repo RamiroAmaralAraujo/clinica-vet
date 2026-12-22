@@ -60,7 +60,7 @@ describe('Minigames da cidade', () => {
     }
   });
 
-  it('todo minigame toca a música de minigame', () => {
-    for (const m of MINIGAMES) expect(temaDaTela(cenaDoMinigame(m.id))).toBe('minigame');
+  it('todo minigame toca a música de minigame, menos o coral, que canta sozinho', () => {
+    for (const m of MINIGAMES) expect(temaDaTela(cenaDoMinigame(m.id))).toBe(m.id === 'coral' ? 'silencio' : 'minigame');
   });
 });

@@ -8,10 +8,10 @@ export interface NovidadeDef {
   desdeCapitulo: number;
 }
 
-export const EDICAO = 2;
+export const EDICAO = 3;
 
 export const NOVIDADES: NovidadeDef[] = [
-  { icone: 'mg-esponja', nome: 'Minigames da cidade', texto: 'Dê banho nos bichinhos! Procure os ícones novos no mapa.', desdeCapitulo: 2 },
+  { icone: 'mg-corrida', nome: 'Minigames da cidade', texto: '10 jogos novos! Procure os ícones no mapa: os primeiros já estão abertos.', desdeCapitulo: 2 },
   { icone: 'livro', nome: 'História em 10 capítulos', texto: 'Personagens, casos e lugares novos até o final.', desdeCapitulo: 1 },
   { icone: 'hud-calendario', nome: 'Prêmios todo dia', texto: 'Presente, roleta e tarefas: botão Prêmios.', desdeCapitulo: 1 },
   { icone: 'guia', nome: 'Guia da clínica', texto: 'Toque na bússola da cidade para conhecer tudo.', desdeCapitulo: 2 },

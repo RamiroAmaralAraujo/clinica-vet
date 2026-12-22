@@ -13,6 +13,7 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | Sala de espera | Arrastar cada paciente para uma poltrona atendendo aos pedidos (vizinhos, separados, na janela). Fases sorteadas por semente, sempre com solução. | poucas mudanças de lugar | capítulo 3 |
 | Ache o bichinho | Arrastar a cena e tocar nos pacientes escondidos antes do tempo acabar. Toque errado e dica tiram segundos. Cenas montadas por semente. | tempo que sobra | capítulo 4 |
 | Hora da ração | Segurar despeja, soltar para (e ainda cai um restinho). Parar na faixa verde de cada paciente. | pontos: na medida 3, bom 2, completou 1 | capítulo 4 |
+| Coral dos bichos | Ouvir a música e tocar nos bichos na mesma ordem; a cada rodada entra uma nota, e nas rodadas 6 e 10, um cantor. Sem música de fundo. Jogo de recorde. | rodadas completas em `CORAL.metas` | capítulo 4 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
 

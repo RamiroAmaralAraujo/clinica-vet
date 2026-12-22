@@ -7,7 +7,7 @@ Também gera os pacientes em tamanho grande (paciente-<nome>), recortados dos or
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from otimizar_contorno import contornar
 
@@ -115,6 +115,23 @@ def icone_da_racao():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'racao.webp'), quality=90, method=6)
 
 
+def icone_do_coral():
+    """Gato e cachorro cantando, com uma nota musical."""
+    q = Image.new('RGBA', (600, 600))
+    d = ImageDraw.Draw(q)
+    for n, x, h in [('gato', 10, 440), ('cachorro', 270, 470)]:
+        a = Image.open(os.path.join(DESTINO, f'paciente-{n}.webp')).convert('RGBA')
+        a = a.resize((round(a.width * h / a.height), h), Image.LANCZOS)
+        q.alpha_composite(a, (x, 600 - h))
+    roxo = '#8859b1'
+    d.ellipse((205, 118, 268, 166), fill=roxo)
+    d.ellipse((325, 92, 388, 140), fill=roxo)
+    d.rectangle((250, 22, 268, 146), fill=roxo)
+    d.rectangle((370, 0, 388, 120), fill=roxo)
+    d.polygon([(250, 22), (388, 0), (388, 36), (250, 58)], fill=roxo)
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'coral.webp'), quality=90, method=6)
+
+
 def main():
     so = set(sys.argv[1:])
     os.makedirs(DESTINO, exist_ok=True)
@@ -157,6 +174,8 @@ def main():
         icone_do_ache()
     if not so or 'racao' in so:
         icone_da_racao()
+    if not so or 'coral' in so:
+        icone_do_coral()
     print('ok')
 
 

@@ -92,6 +92,51 @@ function chiado(freq: number, dur: number, o: { vol?: number; ate?: number; em?:
   fonte.start(t, Math.random() * 0.5, dur + 0.02);
 }
 
+/** Voz de bicho: uma corda vocal (serra) passando por uma "boca" que abre e fecha. `f` e `boca` são os caminhos do tom e do filtro. */
+function grito(f: number[], boca: number[], dur: number, vol: number, em = 0, tipo: OscillatorType = 'sawtooth') {
+  if (!ctx || !saida) return;
+  const t = ctx.currentTime + em;
+  const osc = ctx.createOscillator();
+  osc.type = tipo;
+  const filtro = ctx.createBiquadFilter();
+  filtro.type = 'bandpass';
+  filtro.Q.value = 1.4;
+  const g = ctx.createGain();
+  const caminho = (p: AudioParam, v: number[]) => v.forEach((x, k) => (k ? p.linearRampToValueAtTime(x, t + (dur * k) / (v.length - 1)) : p.setValueAtTime(x, t)));
+  caminho(osc.frequency, f);
+  caminho(filtro.frequency, boca);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, dur * 0.2));
+  g.gain.setValueAtTime(vol, t + dur * 0.55);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(filtro).connect(g).connect(saida);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+
+/** Cada bicho do coral tem um tom só dele, da mesma escala, para a música soar bem. */
+export function voz(b: 'cachorro' | 'gato' | 'coelho' | 'hamster' | 'salsicha' | 'yorkshire') {
+  if (!ajustes.som || !ctx || ctx.state !== 'running') return;
+  switch (b) {
+    case 'cachorro':
+      chiado(500, 0.07, { vol: 0.5 });
+      return grito([230, 294, 262, 190], [500, 1000, 800, 400], 0.24, 1.3);
+    case 'salsicha':
+      chiado(700, 0.06, { vol: 0.4 });
+      return grito([270, 392, 392, 300], [450, 900, 1300, 600], 0.3, 1.2);
+    case 'gato': return grito([400, 540, 523, 430], [800, 1900, 1500, 700], 0.36, 1.2);
+    case 'yorkshire':
+      for (const em of [0, 0.13]) grito([560, 700, 659, 480], [1200, 2200, 1700, 1000], 0.11, 1.2, em);
+      return;
+    case 'hamster':
+      nota(1318, 0.12, { vol: 0.4, ate: 1568 });
+      return nota(1568, 0.14, { vol: 0.4, ate: 1318, em: 0.12 });
+    case 'coelho':
+      grito([784, 880, 784], [1500, 2600, 1300], 0.12, 0.9, 0, 'triangle');
+      return grito([784, 988, 784], [1500, 2800, 1300], 0.13, 0.9, 0.13, 'triangle');
+  }
+}
+
 const ESCALA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5]; // dó maior sem fá e si: sempre soa bem
 
 export type Som = 'toque' | 'gerar' | 'juntar' | 'moeda' | 'entregar' | 'erro' | 'estouro' | 'premio' | 'festa' | 'tique' | 'desfazer' | 'agua' | 'vento';
