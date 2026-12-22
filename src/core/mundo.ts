@@ -97,12 +97,11 @@ export function pontosDeInteresse(e: EstadoMundo): PontoDeInteresse[] {
   return p;
 }
 
-/** Ícones dos minigames espalhados pela cidade. Só aparece trancado o próximo a abrir. */
+/** Ícones dos minigames espalhados pela cidade. Aparecem trancados só os do próximo capítulo. */
 export function pontosDosMinigames(capitulo: number, temExtra: (id: MinigameId) => boolean = () => false): PontoDeInteresse[] {
-  const proximo = MINIGAMES.find((m) => m.desdeCapitulo > capitulo);
-  return MINIGAMES.filter((m) => m.desdeCapitulo <= capitulo || m === proximo).map((m) => ({
+  return MINIGAMES.filter((m) => m.desdeCapitulo <= capitulo + 1).map((m) => ({
     id: m.id, acao: 'minigame' as const, icone: m.icone, rotulo: m.nome, lugar: m.lugar, ancora: '', destino: '',
-    ...(m === proximo ? { trancado: true, abre: m.desdeCapitulo } : { alerta: temExtra(m.id) }),
+    ...(m.desdeCapitulo > capitulo ? { trancado: true, abre: m.desdeCapitulo } : { alerta: temExtra(m.id) }),
   }));
 }
 

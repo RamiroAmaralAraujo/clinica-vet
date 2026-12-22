@@ -20,7 +20,7 @@ import { FASES } from '../data/combina';
 import {
   BINGO, CHARME, INGREDIENTES, LADEIRA, MEMORIA, MUTIRAO, PASSEIOS, PESCA, PLANTAO, PREMIO_FASE_DO_DIA, PREMIO_PESCA_COMPLETA, TEMAS, VAN,
 } from '../data/diversao';
-import { cenaDoMinigame, MINIGAMES } from '../data/minigames';
+import { cenaDoMinigame, MINIGAMES, minigamesDoCapitulo } from '../data/minigames';
 import { carregarMinigames } from './minigames/base';
 import { ADOCOES, PREMIO_ADOCAO, type AdocaoDef } from '../data/adocao';
 import { AJUDANTES, PRECO_AJUDANTE } from '../data/ajudantes';
@@ -251,7 +251,7 @@ export class DiversaoScene extends Phaser.Scene {
         return n === 1 ? '1 paciente' : `${n} pacientes`;
       }
       case 'foto': return 'Sorria!';
-      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': case 'medalhas': case 'decisao': case 'novidades': return ''; // têm o próprio botão na cidade
+      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': case 'medalhas': case 'decisao': case 'novidades': case 'minigamesNovos': return ''; // têm o próprio botão na cidade
     }
   }
 
@@ -285,6 +285,7 @@ export class DiversaoScene extends Phaser.Scene {
       medalhas: () => this.telaMedalhas(),
       decisao: () => this.telaDecisao(),
       novidades: () => this.telaNovidades(),
+      minigamesNovos: () => this.telaMinigamesNovos(),
     };
     telas[id]();
   }
@@ -1592,6 +1593,28 @@ export class DiversaoScene extends Phaser.Scene {
       this.pagina += d;
       this.refazer(p, () => this.telaNovidades());
     });
+  }
+
+  /** Os minigames que o capítulo acabou de abrir, com um atalho para cada um. */
+  private telaMinigamesNovos() {
+    const novos = this.g.minigames.novos();
+    if (!novos.length) return this.sair();
+    this.g.minigames.verNovos();
+    writeSave(this.g.state);
+    som('festa');
+    const cap = this.g.chapter();
+    const seguinte = minigamesDoCapitulo(cap + 1).length;
+    const alto = 250 + novos.length * 176;
+    const { card } = this.quadro('Minigames novos!', alto);
+    card.add(plainText(this, 0, -alto / 2 + 84, `O capítulo ${cap} abriu ${novos.length} jogos na cidade.`, 25, TXT.roxoEscuro, 600));
+    novos.forEach((m, k) => {
+      const y = -alto / 2 + 206 + k * 176;
+      const nome = this.add.text(-166, y - 48, m.nome, { fontFamily: FONT, fontSize: '28px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0, 0.5);
+      const como = this.add.text(-166, y + 18, m.como, { fontFamily: FONT, fontSize: '18px', color: TXT.texto, wordWrap: { width: 330 } }).setOrigin(0, 0.5);
+      card.add([caixa(this, 0, y, 620, 162, 0xf3e7fe, 0xcdb8e6, 26), encaixada(this, -240, y, m.icone, 112), nome.setScale(Math.min(1, 330 / nome.width)), como]);
+      card.add(botao(this, 240, y, 118, 74, 'Jogar', true, () => this.irPara(cenaDoMinigame(m.id)), 26));
+    });
+    card.add(plainText(this, 0, -alto / 2 + 148 + novos.length * 176, seguinte ? `O capítulo ${cap + 1} abre mais ${seguinte}!` : 'Agora todos os minigames estão abertos!', 23, TXT.roxoEscuro, 600));
   }
 
   // --------------------------------------------------------------- decisões do bairro

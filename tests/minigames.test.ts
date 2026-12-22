@@ -4,7 +4,8 @@ import { Game, SAVE_VERSION } from '../src/core/Game';
 import { afastarIcones, pontosDosMinigames } from '../src/core/mundo';
 import { temaDaTela } from '../src/core/musica';
 import { migrate } from '../src/core/save';
-import { BONUS_DO_DIA, cenaDoMinigame, MINIGAMES, PAGA } from '../src/data/minigames';
+import { pularParaCapitulo } from '../src/core/teste';
+import { BONUS_DO_DIA, cenaDoMinigame, MINIGAMES, minigamesDoCapitulo, PAGA } from '../src/data/minigames';
 import { AREA_CAMERA } from '../src/data/mundoCamadas';
 
 const agora = new Date(2026, 11, 22, 12).getTime();
@@ -44,10 +45,10 @@ describe('Minigames da cidade', () => {
     expect(migrate(velho)!.minigames).toEqual({ banho: { nivel: 1, estrelas: [], recorde: 0, partidas: 0, dia: '' } });
   });
 
-  it('os ícones cabem na cidade, não se encostam e só o próximo aparece trancado', () => {
+  it('os ícones cabem na cidade, não se encostam e só os do próximo capítulo aparecem trancados', () => {
     for (let cap = 2; cap <= 10; cap++) {
       const ps = pontosDosMinigames(cap);
-      expect(ps.filter((p) => p.trancado).length).toBeLessThanOrEqual(1);
+      expect(ps.filter((p) => p.trancado).length).toBe(minigamesDoCapitulo(cap + 1).length);
       expect(ps.filter((p) => !p.trancado).length).toBe(MINIGAMES.filter((m) => m.desdeCapitulo <= cap).length);
     }
     const lugares = MINIGAMES.map((m) => m.lugar);
@@ -58,6 +59,32 @@ describe('Minigames da cidade', () => {
       expect(l.y).toBeGreaterThanOrEqual(AREA_CAMERA.y + 330);
       expect(l.y).toBeLessThan(AREA_CAMERA.y + AREA_CAMERA.h);
     }
+  });
+
+  it('cada capítulo a partir do 2 abre jogos novos, em partes iguais e sempre com um de fisioterapia', () => {
+    expect(minigamesDoCapitulo(1)).toEqual([]); // a cidade ainda não abriu
+    let total = 0;
+    for (let cap = 2; cap <= 10; cap++) {
+      const abre = minigamesDoCapitulo(cap);
+      total += abre.length;
+      expect(abre.length, `capítulo ${cap}`).toBe(cap <= 3 ? 3 : 2);
+      expect(abre.some((m) => m.fisio) && abre.some((m) => !m.fisio), `capítulo ${cap}`).toBe(true);
+    }
+    expect(total).toBe(MINIGAMES.length);
+    const caps = MINIGAMES.map((m) => m.desdeCapitulo);
+    expect(caps).toEqual([...caps].sort((a, b) => a - b));
+  });
+
+  it('os jogos do capítulo são anunciados uma vez só, e o capítulo seguinte anuncia os dele', () => {
+    const g = novo();
+    expect(g.minigames.novos()).toEqual([]);
+    pularParaCapitulo(g, 4);
+    expect(g.minigames.novos()).toEqual(minigamesDoCapitulo(4));
+    g.minigames.verNovos();
+    expect(g.minigames.novos()).toEqual([]);
+    pularParaCapitulo(g, 5);
+    expect(g.minigames.novos()).toEqual(minigamesDoCapitulo(5));
+    expect(MINIGAMES.filter((m) => g.minigames.aberto(m)).every((m) => m.desdeCapitulo <= 5)).toBe(true);
   });
 
   it('todo minigame toca a música de minigame, menos o coral, que canta sozinho', () => {

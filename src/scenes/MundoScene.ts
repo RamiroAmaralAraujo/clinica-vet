@@ -269,6 +269,7 @@ export class MundoScene extends Phaser.Scene {
     const pr = this.g.premios;
     if (this.g.state.premios.ausencia.moedas > 0) return abrirPremios(this, 'fora');
     if (temNovidades(this.g)) return abrirDiversao(this, 'novidades');
+    if (this.g.minigames.novos().length) return abrirDiversao(this, 'minigamesNovos');
     const hoje = diaDe(Date.now());
     if (!pr.podePegarDiario() || this.g.state.ordersCompleted < 1 || this.registry.get('diarioMostrado') === hoje) return;
     this.registry.set('diarioMostrado', hoje);

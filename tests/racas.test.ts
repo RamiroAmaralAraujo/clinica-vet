@@ -15,11 +15,9 @@ describe('Portfólio de raças', () => {
   });
 
   it('todo paciente tem a imagem grande dos minigames, e nenhuma está vazia', async () => {
-    for (const p of PATIENTS) {
-      const img = (await GRANDES[`../public/assets/minigames/paciente-${p.sprite.slice(4)}.webp`]()) as string;
-      expect(img.length, p.id).toBeGreaterThan(5000);
-    }
-  });
+    const tamanhos = await Promise.all(PATIENTS.map(async (p) => ((await GRANDES[`../public/assets/minigames/paciente-${p.sprite.slice(4)}.webp`]()) as string).length));
+    PATIENTS.forEach((p, k) => expect(tamanhos[k], p.id).toBeGreaterThan(5000));
+  }, 30_000); // lê todas as imagens do disco: com o computador ocupado passa dos 5 s
 
   it('as linhas da ficha cabem no caderno', () => {
     for (const r of RACAS) for (const l of r.ficha) expect(l.length, l).toBeLessThanOrEqual(80);

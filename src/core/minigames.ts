@@ -1,6 +1,6 @@
 // Progresso e prêmios dos minigames da cidade. Todos usam as mesmas moedas; cada um guarda as fases e o recorde dele.
 import { BAU_DE_ESTRELAS, faseDificil, PARTIDA, SEGUIDAS, SEGUNDA_CHANCE } from '../data/desafio';
-import { BONUS_DO_DIA, minigame, MINIGAMES, PAGA, type MinigameDef, type MinigameId } from '../data/minigames';
+import { BONUS_DO_DIA, minigame, MINIGAMES, minigamesDoCapitulo, PAGA, type MinigameDef, type MinigameId } from '../data/minigames';
 import type { Premio } from '../data/premios';
 import { diaDe } from './dia';
 import type { Game } from './Game';
@@ -46,6 +46,9 @@ export function arrumarMinigames(s: unknown): SaveMinigames {
   }
   return out;
 }
+
+/** Marca guardada no save de que os jogos do capítulo já foram anunciados. */
+const anuncio = (cap: number) => `minigames_${cap}`;
 
 export class Minigames {
   /** A partida de agora gastou energia: três estrelas devolvem uma parte. */
@@ -113,6 +116,16 @@ export class Minigames {
 
   aberto(m: MinigameDef): boolean {
     return this.game.chapter() >= m.desdeCapitulo;
+  }
+
+  /** Os que este capítulo acabou de abrir e a jogadora ainda não viu anunciados. */
+  novos(): MinigameDef[] {
+    const cap = this.game.chapter();
+    return this.game.state.seenChapters.includes(anuncio(cap)) ? [] : minigamesDoCapitulo(cap);
+  }
+
+  verNovos() {
+    if (this.novos().length) this.game.state.seenChapters.push(anuncio(this.game.chapter()));
   }
 
   /** Tem o extra da primeira vitória do dia esperando. */

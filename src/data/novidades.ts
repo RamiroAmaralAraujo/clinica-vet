@@ -8,13 +8,14 @@ export interface NovidadeDef {
   desdeCapitulo: number;
 }
 
-export const EDICAO = 6;
+export const EDICAO = 7;
 
 export const NOVIDADES: NovidadeDef[] = [
+  { icone: 'mg-cavaletes', nome: 'Minigames por capítulo', texto: 'Cada capítulo da história abre jogos novos na cidade. As suas fases e estrelas continuam guardadas!', desdeCapitulo: 2 },
   { icone: 'hud-energia', nome: 'Minigames com desafio', texto: 'Fases difíceis, sequência de vitórias e baú de estrelas. Cada partida usa 10 de energia; a primeira de cada jogo é grátis!', desdeCapitulo: 2 },
   { icone: 'pet-corgi', nome: '30 raças novas', texto: 'Corgi, husky, shih tzu e muito mais. Conheça em Prêmios, Pacientes amigos.', desdeCapitulo: 1 },
   { icone: 'mg-esteira', nome: 'Fisioterapia animal', texto: '10 jogos novos: esteira aquática, laser, massagem... No mapa ou em Diversão, Minigames.', desdeCapitulo: 2 },
-  { icone: 'mg-corrida', nome: 'Minigames da cidade', texto: 'Banho, corrida, raio-X e mais. Procure os ícones no mapa: os primeiros já estão abertos.', desdeCapitulo: 2 },
+  { icone: 'mg-corrida', nome: 'Minigames da cidade', texto: 'Banho, corrida, raio-X e mais. Procure os ícones no mapa: cada capítulo abre mais.', desdeCapitulo: 2 },
   { icone: 'livro', nome: 'História em 10 capítulos', texto: 'Personagens, casos e lugares novos até o final.', desdeCapitulo: 1 },
   { icone: 'hud-calendario', nome: 'Prêmios todo dia', texto: 'Presente, roleta e tarefas: botão Prêmios.', desdeCapitulo: 1 },
   { icone: 'guia', nome: 'Guia da clínica', texto: 'Toque na bússola da cidade para conhecer tudo.', desdeCapitulo: 2 },
