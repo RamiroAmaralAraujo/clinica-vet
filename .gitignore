@@ -26,3 +26,6 @@ arte/renders/mundo/construcao/
 arte/renders/mundo/domicilio/
 arte/meshy/previas/quadros/
 arte/renders/cenas/
+# peças e chão da cidade (refazer com arte/blender/cidade_pecas.py e chao_cidade.py)
+arte/renders/mundo/pecas/
+arte/renders/mundo/solo/

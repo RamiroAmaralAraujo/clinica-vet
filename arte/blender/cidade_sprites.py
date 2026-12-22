@@ -9,6 +9,8 @@ Uso (Blender 5.3):
 Cada personagem sai nos dois sentidos da rua: "sobe" (anda para +x, sobe na tela) e "desce" (anda para -x).
 Pessoas e cães: 8 quadros do ciclo de caminhada; carros: uma imagem por sentido.
 SO_PONTOS=1 refaz só o .json, sem renderizar.
+ACESSORIO=gorro|chapeu|touca põe um chapéu preso na cabeça (gorro de Natal, chapéu de palha, touca de lã).
+SPRITE_SAIDA=pasta muda a pasta de saída.
 Saída: arte/meshy/previas/cidade/<nome>-<sentido>[-NN].png e <nome>.json (pontos da mão e da coleira em px do quadro).
 """
 import json
@@ -24,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
 
 R = math.radians
-SAIDA = os.path.join(lib.RAIZ, 'arte', 'meshy', 'previas', 'cidade')
+SAIDA = os.environ.get('SPRITE_SAIDA') or os.path.join(lib.RAIZ, 'arte', 'meshy', 'previas', 'cidade')
 RES = 960
 ESCALA_ORTO = 3.4   # unidades do mundo no quadro: igual para todos (a proporção entre eles se mantém)
 QUADROS = 8
@@ -129,6 +131,57 @@ def osso(arm, *chaves):
     return None
 
 
+# o chapéu sai do tamanho da testa; estes modelos têm cachos ou maria-chiquinhas que enganam a medida
+AJUSTE_CHAPEU = {'pessoa-2': 1.08, 'pessoa-3': 0.8}
+
+
+def chapeu(tipo, arm, malhas, ajuste=1.0):
+    """Chapéu do tamanho da cabeça, preso no osso dela. A pessoa está de frente para -Y."""
+    from lib import caixa as _c, cone, cilindro, esfera, mat, toro  # noqa: F401
+    cabeca = next(b for b in arm.pose.bones if b.name.lower().split(':')[-1] == 'head')
+    z0 = (arm.matrix_world @ cabeca.head).z
+    dg = bpy.context.evaluated_depsgraph_get()
+    pts = []
+    for o in malhas:
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        pts += [p for p in (ev.matrix_world @ v.co for v in me.vertices) if p.z > z0]
+        ev.to_mesh_clear()
+    topo = max(p.z for p in pts)
+    alto = topo - z0
+    # o miolo da cabeça na altura da testa, sem contar rabo de cavalo nem coque
+    faixa = sorted((p for p in pts if z0 + alto * 0.5 < p.z < z0 + alto * 0.75), key=lambda p: p.x)
+    xs = [p.x for p in faixa]
+    k = max(1, len(xs) // 50)
+    x0, x1 = xs[k], xs[-k]
+    frente = min(p.y for p in faixa)
+    r = (x1 - x0) / 2 * 0.92 * ajuste
+    c = Vector(((x0 + x1) / 2, frente + r * 1.08, z0 + alto * 0.68))
+    antes = set(bpy.data.objects)
+    if tipo == 'gorro':
+        verm, bran = mat('Gorro', '#e2342f', rug=0.7), mat('GorroB', '#fffdf8', rug=0.9)
+        toro('Barra', c, r * 0.98, r * 0.22, bran)
+        esfera('Copa', c + Vector((0, 0, r * 0.05)), r * 1.0, (1, 1, 0.92), verm)
+        cone('Ponta', c + Vector((r * 0.12, r * 0.15, r * 0.95)), r * 0.74, r * 0.12, r * 0.85, verm, rot=(R(-14), R(12), 0), bevel=0.01)
+        esfera('Pompom', c + Vector((r * 0.24, r * 0.28, r * 1.42)), r * 0.27, material=bran)
+    elif tipo == 'chapeu':
+        palha, fita = mat('Palha', '#f0cf85', rug=0.85), mat('Fita', '#e0558c', rug=0.6)
+        cilindro('Aba', c, r * 1.75, r * 0.1, palha, bevel=r * 0.04, rot=(R(-6), 0, 0))
+        esfera('Copa', c, r * 1.06, (1, 1, 0.86), palha)
+        toro('Fita', c + Vector((0, 0, r * 0.14)), r * 1.03, r * 0.09, fita)
+    else:
+        la, barra = mat('La', '#3f9fd8', rug=0.95), mat('LaB', '#fff1d6', rug=0.95)
+        esfera('Copa', c, r * 1.05, (1, 1, 1.0), la)
+        toro('Barra', c, r * 1.0, r * 0.18, barra)
+        esfera('Pompom', c + Vector((0, 0, r * 1.18)), r * 0.28, material=barra)
+    bpy.context.view_layer.update()
+    for o in [o for o in bpy.data.objects if o not in antes]:
+        m = o.matrix_world.copy()
+        o.parent, o.parent_type, o.parent_bone = arm, 'BONE', cabeca.name
+        bpy.context.view_layer.update()
+        o.matrix_world = m
+
+
 def main():
     a = sys.argv[sys.argv.index('--') + 1:]
     nome, glb, tipo, tamanho = a[0], os.path.abspath(a[1]), a[2], float(a[3])
@@ -158,6 +211,9 @@ def main():
     bpy.context.view_layer.update()
     chao = min(0.0, caixa(malhas)[0].z)
     raiz.location.z = -chao
+    if os.environ.get('ACESSORIO'):
+        bpy.context.view_layer.update()
+        chapeu(os.environ['ACESSORIO'], arm, malhas)
     so_pontos = bool(os.environ.get('SO_PONTOS'))
     cam = preparar()
     os.makedirs(SAIDA, exist_ok=True)

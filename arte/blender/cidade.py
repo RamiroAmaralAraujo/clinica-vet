@@ -2,14 +2,14 @@
 
 O terreno da clínica (o "lote", x -11.5..11.5, y -1.6..18.6) continua o mesmo de mundo.py/mundo_meshy.py;
 em volta dele a cidade se estende para além do que a câmera do jogo mostra (não aparece beirada).
+Os prédios, casas e árvores são peças soltas (cidade_pecas.py) que o jogo espalha pelos quarteirões.
 
 O desenho das ruas, calçadas, vagas e faixas vem do mapa de ladrilhos src/data/cidadeMapa.json, o mesmo que o jogo usa
-para decidir por onde passam carros e pedestres: mudou lá, renderize o chão de novo (mundo_camadas.py -- cidade-chao).
+para decidir por onde passam carros e pedestres: mudou lá, renderize o chão de novo (chao_cidade.py).
 """
 import json
 import math
 import os
-import random
 
 import bpy
 
@@ -23,11 +23,9 @@ CIDADE = os.path.join(lib.RAIZ, 'arte', 'meshy', 'cidade')
 # lote da clínica
 LX0, LX1, LY0, LY1 = -11.5, 11.5, -1.6, 18.6
 
-# vaga junto da calçada da clínica (a van fica nela), ruas laterais em ±x e ruas de trás e da frente
+# vaga junto da calçada da clínica (a van fica nela)
 VAGA_Y = -4.1
-RUA_LAT_X, LARG_RUA_LAT = 14.5, 3.4
-RUA_FUNDO_Y, RUA_FRENTE_Y = 21.0, -24.6
-CANTO = 60                  # meia largura do chão (bem além da câmera)
+CANTO = 115                 # meia largura do chão (bem além da câmera)
 
 
 def _ruido(m, cor2, escala=0.35, contraste=0.5):
@@ -169,13 +167,13 @@ def chao():
             p.append(placa(f'Calcada{i}{j}', fio, -0.02, Z_CALCADA, c['calcada'], furo=arredondado(*dentro, 0.02)))
             def junta(a, b, d, e):
                 p.append(placa(f'Junta{len(p)}', ret(a, b, d, e), Z_CALCADA, Z_CALCADA + 0.003, c['junta']))
-            x = math.ceil((max(x0, -50) + 1.2) / 1.6) * 1.6
-            while x < min(x1, 50) - 1.1:
+            x = math.ceil((max(x0, -CANTO) + 1.2) / 1.6) * 1.6
+            while x < min(x1, CANTO) - 1.1:
                 junta(x - 0.025, x + 0.025, y0 + 0.16, y0 + baixo)
                 junta(x - 0.025, x + 0.025, y1 - alto, y1 - 0.16)
                 x += 1.6
-            y = math.ceil((max(y0, -50) + 1.2) / 1.6) * 1.6
-            while y < min(y1, 50) - 1.1:
+            y = math.ceil((max(y0, -CANTO) + 1.2) / 1.6) * 1.6
+            while y < min(y1, CANTO) - 1.1:
                 junta(x0 + 0.16, x0 + larg_x, y - 0.025, y + 0.025)
                 junta(x1 - larg_x, x1 - 0.16, y - 0.025, y + 0.025)
                 y += 1.6
@@ -201,32 +199,53 @@ def chao():
     zx0, zx1, zy0, zy1 = zs[0][0], zs[0][1], min(q[2] for q in zs), max(q[3] for q in zs)
     p += _zebra(zx0, zx1, zy0 + 0.1, zy1 - 0.1, True, c, 'Zebra')
     for t, x0, x1, y0, y1 in ladrilhos('ab'):  # onde o carro para: antes da zebra e dos cruzamentos
-        if t == 'a' and any(abs(x0 - q[2]) < 0.01 for q in ladrilhos('ZX')):
+        if t == 'a' and any(abs(x0 - q[2]) < 0.01 and q[3] == y0 for q in ladrilhos('ZX')):
             p.append(placa(f'Parada{len(p)}', ret(x0 + 0.35, x0 + 0.65, y0 + 0.15, y1 - 0.15), *z, c['faixa']))
-        if t == 'b' and any(abs(x1 - q[1]) < 0.01 for q in ladrilhos('ZX')):
+        if t == 'b' and any(abs(x1 - q[1]) < 0.01 and q[3] == y0 for q in ladrilhos('ZX')):
             p.append(placa(f'Parada{len(p)}', ret(x1 - 0.65, x1 - 0.35, y0 + 0.15, y1 - 0.15), *z, c['faixa']))
     for t, x0, x1, y0, y1 in ladrilhos('R'):  # tracejado branco das ruas sem trânsito
         deitada = (y0, y1) in ruas_y
         if not deitada and (x0, x1) not in ruas_x:
             continue  # beirada da rua principal junto da esquina
         a, b, meio = (x0, x1, (y0 + y1) / 2) if deitada else (y0, y1, (x0 + x1) / 2)
-        a, b = max(a, -50) + 0.8, min(b, 50) - 0.8
+        a, b = max(a, -CANTO) + 0.8, min(b, CANTO) - 0.8
         m = max(1, round((b - a) / 2.4))
         passo = (b - a) / m
         for k in range(m):
             q = a + passo * (k + 0.5)
             r = ret(q - 0.55, q + 0.55, meio - 0.06, meio + 0.06) if deitada else ret(meio - 0.06, meio + 0.06, q - 0.55, q + 0.55)
             p.append(placa(f'Branca{len(p)}', r, *z, c['faixa']))
-    # praça na frente da clínica, do outro lado da rua
+    return p + praca(c)
+
+
+def praca(c):
+    """A praça da cidade, na frente da clínica: duas rodas (chafariz e árvore de Natal), caminhos e canteiros nas pontas."""
     pq = [q[1:] for q in ladrilhos('P')]
     px0, px1, py0, py1 = pq[0][0], pq[-1][1], pq[0][2], pq[0][3]
-    p.append(placa('Praca', ret(px0, px1, py0, py1), 0.0, 0.12, c['praca']))
-    cy = (py0 + py1) / 2
-    for i, (dx, dy) in enumerate(((-1, -1), (-1, 1), (1, -1), (1, 1))):
-        p.append(caixa(f'CanteiroPraca{i}', (dx * 6.2, cy + dy * 3.2, 0.14), (6.4, 3.6, 0.16), c['canteiro'], bevel=0.12))
-        p.append(caixa(f'BordaCanteiro{i}', (dx * 6.2, cy + dy * 3.2, 0.1), (6.8, 4.0, 0.14), c['laje'], bevel=0.06))
-    p.append(cilindro('Roda', (0, cy, 0.13), 3.0, 0.08, c['laje'], bevel=0.02, verts=64))
+    p = [placa('Praca', ret(px0, px1, py0, py1), 0.0, Z_CALCADA - 0.01, c['praca'])]
+    z = Z_CALCADA - 0.01
+    # piso em quadros
+    for k in range(1, 12):
+        x = px0 + (px1 - px0) * k / 12
+        p.append(placa(f'PisoV{k}', ret(x - 0.03, x + 0.03, py0, py1), z, z + 0.004, c['junta']))
+    for k in range(1, 9):
+        y = py0 + (py1 - py0) * k / 9
+        p.append(placa(f'PisoH{k}', ret(px0, px1, y - 0.03, y + 0.03), z, z + 0.004, c['junta']))
+    # tapete claro da faixa de pedestres até o meio
+    p.append(placa('Passeio', ret(-1.5, 1.5, py0, py1), z, z + 0.02, c['laje']))
+    for i, (x0, x1, y0, y1) in enumerate(CANTEIROS):
+        p.append(placa(f'BordaCanteiro{i}', arredondado(x0, x1, y0, y1, 0.9), 0.0, z + 0.14, c['pedra']))
+        p.append(placa(f'CanteiroPraca{i}', arredondado(x0 + 0.22, x1 - 0.22, y0 + 0.22, y1 - 0.22, 0.7), 0.0, z + 0.17, c['canteiro']))
+    for i, (x, y, r) in enumerate((RODA_FONTE, RODA_ARVORE)):
+        p.append(cilindro(f'RodaA{i}', (x, y, z), r, 0.06, c['pedra'], bevel=0.02, verts=72))
+        p.append(cilindro(f'RodaB{i}', (x, y, z + 0.01), r - 0.35, 0.07, c['laje'], bevel=0.02, verts=72))
+        p.append(cilindro(f'RodaC{i}', (x, y, z + 0.02), r - 0.9, 0.07, c['praca'], bevel=0.02, verts=72))
     return p
+
+
+# praça: as duas rodas (x, y, raio) e os canteiros (x0, x1, y0, y1). O jogo usa os mesmos lugares em src/data/cidadeLugares.ts
+RODA_FONTE, RODA_ARVORE = (5.4, -19.6, 4.3), (-5.4, -19.6, 3.6)
+CANTEIROS = [(-11.0, -2.6, -14.2, -11.2), (2.6, 11.0, -14.2, -11.2), (-11.0, -2.6, -28.0, -25.0), (2.6, 11.0, -28.0, -25.0)]
 
 
 def _larg_calcada(borda, lado):
@@ -237,15 +256,9 @@ def _larg_calcada(borda, lado):
     return abs(LINS[k] - LINS[k - 1 if lado == 'baixo' else k + 1])
 
 
-def fonte(cy=None):
+def fonte():
     """Chafariz da praça: modelo da Meshy (bacia de pedra e terracota, água turquesa, dois andares e pombinhos)."""
-    cy = cy if cy is not None else praca_centro()[1]
-    return mm.importar('fonte', 0, cy, 5.2, pasta=CIDADE, rotulo='Fonte')
-
-
-def praca_centro():
-    py0, py1 = RUA_FRENTE_Y + LARG_RUA_LAT / 2 + 1.2, -10.6
-    return 0.0, (py0 + py1) / 2
+    return mm.importar('fonte', 0, 0, 6.2, pasta=CIDADE, rotulo='Fonte')
 
 
 def chao_lote(verde, vazio=False):
@@ -276,83 +289,4 @@ def predio(modelo, x, y, giro=0.0, espelhar=False, rotulo=None):
     return mm.importar(modelo, x, y, TAMANHOS[modelo], giro=giro, pasta=CIDADE, espelhar=espelhar, rotulo=rotulo)
 
 
-# Casas e lojas que ficam junto das calçadas da rua principal: uma camada para cada (passam pedestres na frente)
-PERTO = [  # nome, modelo, x, y, giro, espelhar
-    ('casa-1', 'casa-azul', -21.2, 2.4, 0, False),
-    ('casa-2', 'predio', -28.6, 2.6, 0, False),
-    ('casa-3', 'casa-amarela', -36.0, 2.4, 0, True),
-    ('casa-4', 'casa-amarela', 21.2, 2.4, 0, False),
-    ('casa-5', 'padaria', 28.4, 2.4, 0, True),
-    ('casa-6', 'casa-azul', 35.8, 2.4, 0, True),
-    ('loja-1', 'padaria', -21.4, -14.4, 0, False),
-    ('loja-2', 'lojinha', -28.8, -14.4, 0, False),
-    ('loja-3', 'casa-azul', -36.2, -14.6, 0, False),
-    ('loja-4', 'lojinha', 21.4, -14.4, 0, True),
-    ('loja-5', 'predio', 28.4, -14.6, 0, True),
-    ('loja-6', 'casa-amarela', 35.8, -14.4, 0, False),
-]
-
 MODELOS = ['casa-azul', 'casa-amarela', 'predio', 'padaria', 'lojinha']
-
-
-def _fileira(rnd, y, x0, x1, passo, pular=()):
-    out = []
-    x = x0
-    while x <= x1:
-        if not any(a <= x <= b for a, b in pular):
-            out.append((rnd.choice(MODELOS), x + rnd.uniform(-0.4, 0.4), y + rnd.uniform(-0.3, 0.3), rnd.random() < 0.5))
-        x += passo
-    return out
-
-
-def longe(grupo):
-    """Grupos de casas e árvores longe das ruas com movimento: viram uma camada só cada."""
-    rnd = random.Random({'fundo': 1, 'frente': 2, 'lado-esq': 3, 'lado-dir': 4}[grupo])
-    casas, arvores = [], []
-    if grupo == 'fundo':
-        casas = _fileira(rnd, RUA_FUNDO_Y + 6.2, -46, 46, 7.6)
-        for k in range(40):
-            arvores.append((rnd.uniform(-50, 50), rnd.uniform(31.5, 52)))
-    elif grupo == 'frente':
-        # tudo que fica na frente da calçada 2 e longe da praça: sempre desenhado por cima de quem passa
-        casas = _fileira(rnd, RUA_FRENTE_Y - 6.2, -46, 46, 7.6)
-        for k in range(40):
-            arvores.append((rnd.uniform(-50, 50), rnd.uniform(-56, -34)))
-        for s in (-1, 1):
-            casas.append((rnd.choice(MODELOS), s * 43.4, -14.4, rnd.random() < 0.5))
-            for k in range(8):
-                arvores.append((s * rnd.uniform(18, 46), rnd.uniform(-21.6, -19.6)))
-    else:
-        # quarteirões dos lados, atrás da calçada 1: sempre desenhados atrás de quem passa
-        s = -1 if grupo == 'lado-esq' else 1
-        for i, x in enumerate((21.2, 28.6, 36.0, 43.4)):
-            casas.append((rnd.choice(MODELOS), s * x, 11.8 + rnd.uniform(-0.3, 0.3), rnd.random() < 0.5))
-        casas.append((rnd.choice(MODELOS), s * 43.4, 2.4, rnd.random() < 0.5))
-        for k in range(8):
-            arvores.append((s * rnd.uniform(18, 46), rnd.uniform(16.2, 18.4)))
-    arbustos = []
-    for i, (m, x, y, esp) in enumerate(casas):
-        predio(m, x, y, espelhar=esp, rotulo=f'{grupo}-casa{i}')
-        for lado in (-1, 1):  # arbustos com flores entre as casas
-            arbustos.append((x + lado * 3.8, y - 2.2 + rnd.uniform(-0.4, 0.4)))
-    for i, (x, y) in enumerate(arbustos):
-        mm.importar('arbusto-flores', x, y, rnd.uniform(1.3, 1.8), giro=rnd.uniform(0, 360), rotulo=f'{grupo}-arb{i}')
-    for i, (x, y) in enumerate(arvores):
-        m = 'arvore-redonda' if rnd.random() < 0.6 else 'arvore-alta'
-        mm.importar(m, x, y, rnd.uniform(4.6, 6.6), eixo='altura', giro=rnd.uniform(0, 360), rotulo=f'{grupo}-arv{i}')
-    return [(x, y) for _, x, y, _ in casas] + arvores
-
-
-# Enfeites da praça: uma camada para cada (ficam na frente da calçada 2)
-PRACA = [  # nome, modelo, x, dy (em relação ao centro da praça), tamanho, eixo, giro
-    ('praca-arv-1', 'arvore-redonda', -8.4, -3.4, 5.0, 'altura', 30),
-    ('praca-arv-2', 'arvore-alta', 8.4, -3.4, 5.6, 'altura', 120),
-    ('praca-arv-3', 'arvore-alta', -8.6, 3.6, 5.4, 'altura', 200),
-    ('praca-arv-4', 'arvore-redonda', 8.6, 3.6, 4.8, 'altura', 300),
-    ('praca-banco-1', 'banco-praca', -4.2, 3.8, 2.6, 'largura', 0),
-    ('praca-banco-2', 'banco-praca', 4.2, 3.8, 2.6, 'largura', 0),
-    ('praca-flor-1', 'arbusto-flores', -4.4, -3.0, 1.6, 'largura', 40),
-    ('praca-flor-2', 'arbusto-flores', 4.4, -3.0, 1.6, 'largura', 160),
-    ('praca-poste-1', 'poste-luz', -11.6, 4.8, 4.0, 'altura', 0),
-    ('praca-poste-2', 'poste-luz', 11.6, 4.8, 4.0, 'altura', 0),
-]

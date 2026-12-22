@@ -1,168 +1,9 @@
 {
  "camadas": {
-  "cidade-chao": {
-   "x": 0,
-   "y": 0
-  },
-  "cidade-casa-1": {
-   "x": 0,
-   "y": 731,
-   "base": 1000.9
-  },
-  "cidade-loja-4": {
-   "x": 1515,
-   "y": 554,
-   "base": 806.1
-  },
-  "cidade-fundo": {
-   "x": 0,
-   "y": 0,
-   "base": 1.0
-  },
-  "entulho": {
-   "x": 0,
-   "y": 419,
-   "base": 680.3
-  },
   "van": {
    "x": 1083,
    "y": 614,
    "base": 781.7
-  },
-  "poste-0": {
-   "x": 575,
-   "y": 805,
-   "base": 969.9
-  },
-  "poste-1": {
-   "x": 701,
-   "y": 761,
-   "base": 925.9
-  },
-  "poste-2": {
-   "x": 1084,
-   "y": 627,
-   "base": 792.0
-  },
-  "poste-3": {
-   "x": 1209,
-   "y": 583,
-   "base": 748.0
-  },
-  "cidade-casa-2": {
-   "x": 0,
-   "y": 706,
-   "base": 1075.4
-  },
-  "cidade-casa-3": {
-   "x": 0,
-   "y": 904,
-   "base": 1155.8
-  },
-  "cidade-casa-4": {
-   "x": 1172,
-   "y": 305,
-   "base": 557.1
-  },
-  "cidade-casa-5": {
-   "x": 1347,
-   "y": 193,
-   "base": 481.7
-  },
-  "cidade-casa-6": {
-   "x": 1574,
-   "y": 134,
-   "base": 404.2
-  },
-  "cidade-loja-1": {
-   "x": 210,
-   "y": 966,
-   "base": 1254.1
-  },
-  "cidade-loja-2": {
-   "x": 14,
-   "y": 1080,
-   "base": 1331.6
-  },
-  "cidade-loja-3": {
-   "x": 0,
-   "y": 1142,
-   "base": 1412.0
-  },
-  "cidade-loja-5": {
-   "x": 1668,
-   "y": 366,
-   "base": 735.8
-  },
-  "cidade-fonte": {
-   "x": 993,
-   "y": 849,
-   "base": 1056.3
-  },
-  "cidade-praca-arv-1": {
-   "x": 859,
-   "y": 972,
-   "base": 1195.0
-  },
-  "cidade-praca-arv-2": {
-   "x": 1421,
-   "y": 799,
-   "base": 1019.2
-  },
-  "cidade-praca-arv-3": {
-   "x": 770,
-   "y": 878,
-   "base": 1092.5
-  },
-  "cidade-praca-arv-4": {
-   "x": 1231,
-   "y": 698,
-   "base": 912.4
-  },
-  "cidade-praca-banco-1": {
-   "x": 978,
-   "y": 951,
-   "base": 1043.4
-  },
-  "cidade-praca-banco-2": {
-   "x": 1229,
-   "y": 863,
-   "base": 955.5
-  },
-  "cidade-praca-flor-1": {
-   "x": 1168,
-   "y": 1085,
-   "base": 1147.2
-  },
-  "cidade-praca-flor-2": {
-   "x": 1425,
-   "y": 989,
-   "base": 1055.1
-  },
-  "cidade-praca-poste-1": {
-   "x": 728,
-   "y": 948,
-   "base": 1106.0
-  },
-  "cidade-praca-poste-2": {
-   "x": 1421,
-   "y": 705,
-   "base": 863.1
-  },
-  "cidade-lado-esq": {
-   "x": 0,
-   "y": 535,
-   "base": 775.1
-  },
-  "cidade-lado-dir": {
-   "x": 737,
-   "y": 0,
-   "base": 74.7
-  },
-  "cidade-frente": {
-   "x": 0,
-   "y": 305,
-   "base": 2032.6
   }
  },
  "tamanho": [
@@ -257,9 +98,15 @@
  },
  "escala": 2,
  "area_camera": {
-  "x": 120,
-  "y": 0,
-  "w": 1712,
-  "h": 1420
+  "x": -732,
+  "y": -700,
+  "w": 3424,
+  "h": 2840
+ },
+ "mapa": {
+  "x": -860,
+  "y": -830,
+  "w": 3680,
+  "h": 3080
  }
 }

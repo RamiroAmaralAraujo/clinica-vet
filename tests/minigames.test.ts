@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { diaDe } from '../src/core/dia';
 import { Game, SAVE_VERSION } from '../src/core/Game';
-import { afastarIcones, pontosDosMinigames } from '../src/core/mundo';
+import { lugarDoMinigame, afastarIcones, pontosDosMinigames } from '../src/core/mundo';
 import { temaDaTela } from '../src/core/musica';
 import { migrate } from '../src/core/save';
 import { pularParaCapitulo } from '../src/core/teste';
@@ -51,7 +51,7 @@ describe('Minigames da cidade', () => {
       expect(ps.filter((p) => p.trancado).length).toBe(minigamesDoCapitulo(cap + 1).length);
       expect(ps.filter((p) => !p.trancado).length).toBe(MINIGAMES.filter((m) => m.desdeCapitulo <= cap).length);
     }
-    const lugares = MINIGAMES.map((m) => m.lugar);
+    const lugares = MINIGAMES.map((m) => lugarDoMinigame(m.id));
     expect(afastarIcones(lugares)).toEqual(lugares);
     for (const l of lugares) {
       expect(l.x).toBeGreaterThan(AREA_CAMERA.x + 60);

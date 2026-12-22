@@ -2,7 +2,7 @@
 
 A clínica, o terreno vazio e tudo que o jogador compra ficam em construcao_sprites.py.
 
-O chão sai inteiro (seco e verde). Cada objeto sai recortado, com a própria sombra (o chão vira
+Cada objeto sai recortado, com a própria sombra (o chão vira
 "apanhador de sombra" invisível), e o jogo empilha tudo pela profundidade. Também projeta os pontos
 do caminho da Fabrine e dos ícones para coordenadas de tela.
 
@@ -29,20 +29,18 @@ import cidade  # noqa: E402
 
 R = math.radians
 PASTA = os.path.join(lib.PASTA_PNG, 'mundo', 'camadas')
-LARG, ALT = 1840, 1540  # tamanho do mapa no jogo (px lógicos)
+LARG, ALT = 1840, 1540  # quadro da câmera em volta da clínica (px lógicos): é nele que as peças soltas são renderizadas
 ESCALA = int(os.environ.get('CAMADAS_ESCALA', '2'))  # os PNG saem com 2 px por px lógico (nítido em tela retina)
 PPU = 36.5              # px lógicos por unidade do mundo (o mesmo tamanho de antes)
 CENTRO = (0.0, 3.0)     # ponto do chão no meio do mapa
-# região que a câmera do jogo pode mostrar (px lógicos); a cidade continua além dela por todos os lados
-AREA_CAMERA = {'x': 120, 'y': 0, 'w': 1712, 'h': 1420}
+# a cidade inteira (o chão renderizado) e a região dela que a câmera do jogo pode mostrar, em px lógicos.
+# O (0, 0) continua no canto do quadro da clínica: a cidade cresceu para os quatro lados, e há lugares com número negativo
+MAPA = {'x': -860, 'y': -830, 'w': 3680, 'h': 3080}
+AREA_CAMERA = {'x': -732, 'y': -700, 'w': 3424, 'h': 2840}
 AMOSTRAS = int(os.environ.get('CAMADAS_AMOSTRAS', '48'))
 
 
 # ---------------------------------------------------------------- objetos de cada camada
-
-def chao_cidade():
-    cidade.chao()
-
 
 def apanhador():
     """Chão inteiro que só recebe sombra (cidade + lote)."""
@@ -60,39 +58,11 @@ def objeto(nome, x, y, tam, eixo='largura', giro=0.0, seco=False, extra=None, pa
     return f
 
 
-def predio(modelo, x, y, giro=0.0, espelhar=False):
-    def f():
-        cidade.predio(modelo, x, y, giro=giro, espelhar=espelhar)
-    return f
-
-
-def grupo(nome):
-    def f():
-        return cidade.longe(nome)
-    return f
-
-
-def fonte():
-    cidade.fonte()
-
-
 def camadas():
-    """(nome, construtor, ponto no chão para a profundidade, é chão?)"""
-    c = [('cidade-chao', chao_cidade, None, True),
-         ('van', objeto('van-clinica', 9.025, cidade.VAGA_Y, 4.6), (9.025, cidade.VAGA_Y), False)]
-    for i, x in enumerate((-10.6, -6.4, 6.4, 10.6)):
-        c.append((f'poste-{i}', objeto('poste-luz', x, -2.95, 4.2, eixo='altura'), (x, -2.95), False))
-    # a cidade em volta
-    for nome, modelo, x, y, giro, esp in cidade.PERTO:
-        c.append((f'cidade-{nome}', predio(modelo, x, y, giro, esp), (x, y), False))
-    cx, cy = cidade.praca_centro()
-    c.append(('cidade-fonte', fonte, (cx, cy), False))
-    for nome, modelo, x, dy, tam, eixo, giro in cidade.PRACA:
-        c.append((f'cidade-{nome}', objeto(modelo, x, cy + dy, tam, eixo=eixo, giro=giro), (x, cy + dy), False))
-    # grupos longe do movimento: o de trás fica atrás de tudo, o da frente na frente de tudo
-    for nome, ordem in (('fundo', 'min'), ('lado-esq', 'min'), ('lado-dir', 'min'), ('frente', 'max')):
-        c.append((f'cidade-{nome}', grupo(nome), ordem, False))
-    return c
+    """(nome, construtor, ponto no chão para a profundidade, é chão?)
+
+    O chão da cidade é de chao_cidade.py; prédios, casas e enfeites, de cidade_pecas.py."""
+    return [('van', objeto('van-clinica', 9.025, cidade.VAGA_Y, 4.6), (9.025, cidade.VAGA_Y), False)]
 
 
 # Pontos do mundo (x, y no chão) que o jogo usa: caminho da Fabrine e onde ficam os ícones
@@ -233,7 +203,10 @@ if __name__ == '__main__':
     dados['tamanho'] = [LARG, ALT]
     dados['escala'] = ESCALA
     dados['area_camera'] = AREA_CAMERA
+    dados['mapa'] = MAPA
+    dados['camadas'] = {k: v for k, v in dados['camadas'].items() if k in {c[0] for c in camadas()}}
     dados['pontos'] = {k: [round(c, 1) for c in tela(cam, (p[0], p[1], p[2] if len(p) > 2 else 0))] for k, p in PONTOS.items()}
+    json.dump(dados, open(arq, 'w'), indent=1, ensure_ascii=False)
     for nome, f, pt, eh_chao in camadas():
         if filtro and not any(a in nome for a in filtro):
             continue

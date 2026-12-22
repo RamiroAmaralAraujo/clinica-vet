@@ -16,6 +16,8 @@ import os
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 
+from variar import CAES, CARROS, GENTE, regras_do_carro, trocar
+
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CAMADAS = os.path.join(RAIZ, 'arte', 'renders', 'mundo', 'camadas')
 PREVIAS = os.path.join(RAIZ, 'arte', 'meshy', 'previas')
@@ -35,6 +37,9 @@ ESCALA_CARRO = 0.71    # carros um pouco menores que a escala dos pedestres: cab
 # Personagens da cidade: (nome, é carro?)
 CIDADE_NOMES = [('pedestre-1', False), ('pedestre-2', False), ('pedestre-3', False), ('pedestre-4', False),
                 ('passeio-1-pessoa', False), ('passeio-1-cao', False), ('passeio-2-pessoa', False), ('passeio-2-cao', False),
+                # de chapéu e, na festa de Natal, de gorro (o nome com "-natal" só aparece nela)
+                ('pedestre-1-chapeu', False), ('pedestre-4-chapeu', False), ('pedestre-3-touca', False),
+                ('pedestre-1-natal', False), ('pedestre-2-natal', False), ('pedestre-3-natal', False), ('pedestre-4-natal', False), ('passeio-1-natal-pessoa', False),
                 ('carro-1', True), ('carro-2', True), ('carro-3', True)]
 SENTIDOS = ('desce', 'sobe')
 
@@ -92,7 +97,26 @@ def camadas():
         if 'base' in info:
             c['base'] = info['base']
         out[nome] = c
-    return dados['tamanho'], dados['pontos'], out, e, dados.get('area_camera')
+    return dados['mapa'], dados['pontos'], out, e, dados['area_camera']
+
+
+def variantes(nome, carro):
+    """(nome da folha, regras de cor) de cada figurante: ele mesmo e as versões com outras cores (variar.py).
+
+    De chapéu ou gorro, a roupa também muda: senão a mesma pessoa aparece duas vezes na rua."""
+    if carro:
+        return [(nome, None)] + [(f'{nome}-{cor}', regras_do_carro(nome, cor)) for cor in CARROS[nome][1]]
+    if nome == 'passeio-1-natal-pessoa':
+        return [(nome, GENTE['passeio-1-pessoa']['b']), ('passeio-2-natal-pessoa', None)]
+    extra = next((k for k in ('-natal', '-chapeu', '-touca') if nome.endswith(k)), None)
+    if extra:
+        base = GENTE[nome.replace(extra, '')]
+        return [(nome, None), (f'{nome}-b', base['b'])] if extra == '-natal' else [(nome, base['c'])]
+    if nome.startswith('passeio-'):  # a letra vem antes de -pessoa e -cao: os dois formam o par
+        n, parte = nome.rsplit('-', 1)
+        cores = (GENTE if parte == 'pessoa' else CAES)[nome]
+        return [(nome, None)] + [(f'{n}-{k}-{parte}', r) for k, r in cores.items()]
+    return [(nome, None)] + [(f'{nome}-{k}', r) for k, r in GENTE[nome].items()]
 
 
 def _quadros(nome, sentido, carro):
@@ -132,17 +156,19 @@ def folhas_cidade():
             for i, im in enumerate(lst):
                 q = colorir(im.crop((x0, y0, x1, y1)).resize((fw, fh), Image.LANCZOS))
                 folha.alpha_composite(q, (i * fw, 0))
-            chave = f'{nome}-{s}'
-            folha.save(os.path.join(SAIDA, f'{chave}.webp'), 'WEBP', quality=90, alpha_quality=95, method=5)
-            meta[chave] = {'w': fw, 'h': fh, 'quadros': len(lst)}
-            origem[chave] = {'x': round((pe_x - x0) / (x1 - x0), 3), 'y': round((pe_y - y0) / (y1 - y0), 3)}
-            # ponta da guia: a mão do lado da câmera (sobe = direita, desce = esquerda) ou o pescoço do cão
-            if nome.startswith('passeio-'):
-                k = 'coleira' if nome.endswith('-cao') else ('dir' if s == 'sobe' else 'esq')
-                ps = [p[k] for p in pts['pontos'][s] if k in p]
-                mx = sum(p[0] for p in ps) / len(ps)
-                my = sum(p[1] for p in ps) / len(ps)
-                guia[chave] = {'x': round((mx - pe_x) * k_esc, 1), 'y': round((my - pe_y) * k_esc, 1)}
+            for novo, regras in variantes(nome, carro):
+                chave = f'{novo}-{s}'
+                pronta = trocar(folha, regras) if regras else folha
+                pronta.save(os.path.join(SAIDA, f'{chave}.webp'), 'WEBP', quality=90, alpha_quality=95, method=5)
+                meta[chave] = {'w': fw, 'h': fh, 'quadros': len(lst)}
+                origem[chave] = {'x': round((pe_x - x0) / (x1 - x0), 3), 'y': round((pe_y - y0) / (y1 - y0), 3)}
+                # ponta da guia: a mão do lado da câmera (sobe = direita, desce = esquerda) ou o pescoço do cão
+                if nome.startswith('passeio-'):
+                    k = 'coleira' if nome.endswith('-cao') else ('dir' if s == 'sobe' else 'esq')
+                    ps = [p[k] for p in pts['pontos'][s] if k in p]
+                    mx = sum(p[0] for p in ps) / len(ps)
+                    my = sum(p[1] for p in ps) / len(ps)
+                    guia[chave] = {'x': round((mx - pe_x) * k_esc, 1), 'y': round((my - pe_y) * k_esc, 1)}
     return meta, guia, origem
 
 
@@ -155,7 +181,7 @@ def icones():
 
 def main():
     os.makedirs(SAIDA, exist_ok=True)
-    tam, pontos, cam, escala, area = camadas()
+    mapa, pontos, cam, escala, area = camadas()
     meta, guia, origem = folhas_cidade()
     icones()
     linhas = [
@@ -172,7 +198,8 @@ def main():
         '  base?: number; // altura na tela do pé do objeto: quem tem base maior fica na frente',
         '}',
         '',
-        f'export const TAMANHO_MAPA = {{ w: {tam[0]}, h: {tam[1]} }};',
+        '/** A cidade inteira, em px lógicos. O (0, 0) fica perto da clínica: ela cresce para os quatro lados. */',
+        f"export const MAPA = {{ x: {mapa['x']}, y: {mapa['y']}, w: {mapa['w']}, h: {mapa['h']} }};",
         '',
         '/** Região do mapa que a câmera pode mostrar (px lógicos); a cidade continua além dela por todos os lados. */',
         f"export const AREA_CAMERA = {{ x: {area['x']}, y: {area['y']}, w: {area['w']}, h: {area['h']} }};",

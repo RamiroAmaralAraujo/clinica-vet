@@ -10,21 +10,14 @@ export interface RegraCamada {
   ate?: number;
 }
 
-import { CAMADAS } from './mundoCamadas';
-
 const SECO_ATE_JARDIM = 6; // a tarefa 6 (jardim) deixa a grama, as árvores e os arbustos verdes
 
-/** Só o que o jogador não controla: a cidade, a rua e o chão. Os objetos do terreno ficam em construcao.ts. */
+/** Só o que muda com a reforma e o jogador não controla. O resto da cidade está sempre lá: src/core/cidadePredios.ts. */
 export const REGRAS_CAMADAS: RegraCamada[] = [
-  // a cidade em volta (chão, prédios, casas, praça) está sempre lá
-  ...Object.keys(CAMADAS)
-    .filter((n) => n.startsWith('cidade-'))
-    .map((camada) => ({ camada })),
   { camada: 'chao-seco', ate: SECO_ATE_JARDIM },
   { camada: 'chao-verde', desde: SECO_ATE_JARDIM },
   { camada: 'mato', ate: 1 }, // várias touceiras: src/data/mato.ts
   { camada: 'van', desde: 7 },
-  ...[0, 1, 2, 3].map((i) => ({ camada: `poste-${i}` })),
 ];
 
 /** Tarefas que mexem na clínica ou no chão, e não num objeto novo: para onde a câmera olha (ponto do mapa). */

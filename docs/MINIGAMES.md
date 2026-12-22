@@ -44,7 +44,7 @@ Números em `src/data/desafio.ts`, contas em `src/core/minigames.ts`, telas em `
 ## Fazer um minigame novo
 
 1. Regras em `src/core/<jogo>.ts`, sem Phaser, com teste em `tests/`. Conteúdo e dificuldade em `src/data/<jogo>.ts`.
-2. Uma entrada em `MINIGAMES` (`src/data/minigames.ts`): nome, ícone, capítulo, lugar no mapa e fundo.
+2. Uma entrada em `MINIGAMES` (`src/data/minigames.ts`): nome, ícone, capítulo e fundo. O prédio dele na cidade é modelado em `arte/blender/marcos.py` e posto no mapa em `MARCOS` (`src/data/cidadeLugares.ts`).
 3. Uma cena que estende `CenaMinigame` (`src/scenes/minigames/base.ts`) e entra em `src/scenes/minigames/index.ts`. A base cuida do fundo, do topo, dos cartões de início e fim, do prêmio e do salvamento; a cena só faz `pecas`, `montar`, `comecar`, `passo` e chama `terminar`.
 4. Peças 3D em `arte/blender/minigames.py`, levadas para o jogo por `arte/scripts/minigames_jogo.py`. Fundos pintados em `arte/ia/cenarios.py`.
 5. A folha do mascote de lado e as casas da rua vêm de `arte/meshy/corrida.py` (modelos da Meshy).

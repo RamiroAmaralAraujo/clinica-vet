@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
-import { afastarIcones, camadasVisiveis, caminhoDoCarro, choveAgora, figurantes, limitarCamera, luzDaHora, mudancaDaTarefa, paradaAtual, pontosDeInteresse, sentido, telaInicial, cidadeDaHistoria } from '../src/core/mundo';
+import { afastarIcones, camadasVisiveis, caminhoDoCarro, choveAgora, figurantes, limitarCamera, luzDaHora, mudancaDaTarefa, paradaAtual, pontosDeInteresse, sentido, sortearElenco, TAMANHO_DO_ELENCO, telaInicial, cidadeDaHistoria } from '../src/core/mundo';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
 import { casosDoCapitulo } from '../src/data/casos';
@@ -9,7 +9,7 @@ import { CHAO } from '../src/data/construcaoArte';
 import { OBRA_DA_TAREFA } from '../src/data/construcao';
 import { ENFEITES } from '../src/data/enfeitesArte';
 import { MATO } from '../src/data/mato';
-import { AREA_CAMERA, CAMADAS, PONTOS, TAMANHO_MAPA } from '../src/data/mundoCamadas';
+import { AREA_CAMERA, CAMADAS, FOLHAS, MAPA, PONTOS } from '../src/data/mundoCamadas';
 import { FOCO_DA_TAREFA, REGRAS_CAMADAS } from '../src/data/mundo';
 import { TAREFAS_REFORMA } from '../src/data/reforma';
 
@@ -120,8 +120,10 @@ describe('câmera do mini mundo', () => {
     expect(limitarCamera(0, 999, { x: 0, y: 0, w: 2000, h: 1000 }, 720, 1280)).toEqual({ x: 0, y: -140 });
   });
   it('a área da câmera cabe dentro do mapa renderizado', () => {
-    expect(AREA_CAMERA.x).toBeGreaterThanOrEqual(0);
-    expect(AREA_CAMERA.x + AREA_CAMERA.w).toBeLessThanOrEqual(TAMANHO_MAPA.w);
+    expect(AREA_CAMERA.x).toBeGreaterThanOrEqual(MAPA.x);
+    expect(AREA_CAMERA.y).toBeGreaterThanOrEqual(MAPA.y);
+    expect(AREA_CAMERA.y + AREA_CAMERA.h).toBeLessThanOrEqual(MAPA.y + MAPA.h);
+    expect(AREA_CAMERA.x + AREA_CAMERA.w).toBeLessThanOrEqual(MAPA.x + MAPA.w);
   });
 });
 
@@ -133,6 +135,21 @@ describe('trânsito do mini mundo', () => {
   it('só usa figurantes com os dois sentidos renderizados', () => {
     const tem = new Set(['carro-1-desce', 'carro-1-sobe', 'carro-2-desce']);
     expect(figurantes(['carro-1', 'carro-2', 'carro-3'], (n) => tem.has(n))).toEqual(['carro-1']);
+  });
+
+  it('o elenco da cidade é variado, muda a cada sorteio e só usa gorro no Natal', () => {
+    const folhas = Object.keys(FOLHAS);
+    for (const natal of [false, true]) {
+      const e = sortearElenco(folhas, natal);
+      for (const k of Object.keys(TAMANHO_DO_ELENCO) as (keyof typeof e)[]) {
+        expect(e[k], k).toHaveLength(TAMANHO_DO_ELENCO[k]);
+        expect(new Set(e[k]).size).toBe(e[k].length);
+        for (const n of e[k]) for (const s of ['desce', 'sobe']) expect(folhas).toContain(`${n}-${s}`);
+      }
+      expect(e.gente.some((n) => n.includes('-natal'))).toBe(natal);
+    }
+    const sorteios = new Set(Array.from({ length: 5 }, () => sortearElenco(folhas, false).carros.join()));
+    expect(sorteios.size).toBeGreaterThan(1);
   });
 });
 

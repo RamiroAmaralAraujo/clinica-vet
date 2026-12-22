@@ -3,7 +3,10 @@ import { diaDe } from './dia';
 import { semente } from './Diversao';
 import { REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
 import { MINIGAMES, type MinigameId } from '../data/minigames';
+import { ARTE_CIDADE } from '../data/cidadeArte';
+import { MARCOS } from '../data/cidadeLugares';
 import { ESQUINAS } from '../data/domicilio';
+import { mundoNaTela } from './cidade';
 import { TAREFAS_REFORMA } from '../data/reforma';
 
 /** Tela que abre o jogo: no capítulo 1, as visitas a domicílio; do 2 em diante, a cidade. */
@@ -97,10 +100,16 @@ export function pontosDeInteresse(e: EstadoMundo): PontoDeInteresse[] {
   return p;
 }
 
+/** Ponta do balão de um minigame: no alto do prédio dele. */
+export function lugarDoMinigame(id: MinigameId): { x: number; y: number } {
+  const p = mundoNaTela(MARCOS[id]);
+  return { x: p.x, y: p.y - Math.min(ARTE_CIDADE[`marco-${id}`].alto, 190) };
+}
+
 /** Ícones dos minigames espalhados pela cidade. Aparecem trancados só os do próximo capítulo. */
 export function pontosDosMinigames(capitulo: number, temExtra: (id: MinigameId) => boolean = () => false): PontoDeInteresse[] {
   return MINIGAMES.filter((m) => m.desdeCapitulo <= capitulo + 1).map((m) => ({
-    id: m.id, acao: 'minigame' as const, icone: m.icone, rotulo: m.nome, lugar: m.lugar, ancora: '', destino: '',
+    id: m.id, acao: 'minigame' as const, icone: m.icone, rotulo: m.nome, lugar: lugarDoMinigame(m.id), ancora: '', destino: '',
     ...(m.desdeCapitulo > capitulo ? { trancado: true, abre: m.desdeCapitulo } : { alerta: temExtra(m.id) }),
   }));
 }
@@ -136,9 +145,9 @@ export function afastarIcones(ps: { x: number; y: number }[], larg = 170, alt = 
   return out;
 }
 
-/** Ordem de desenho: quem tem a base mais embaixo na tela fica na frente. O chão fica sempre atrás. */
+/** Ordem de desenho: quem tem a base mais embaixo na tela fica na frente. O chão fica sempre atrás, até no alto da cidade (y negativo). */
 export function profundidade(base: number | undefined): number {
-  return base === undefined ? 0 : 10 + base;
+  return base === undefined ? 0 : 1000 + base;
 }
 
 export interface Area {
@@ -168,6 +177,35 @@ export function sentido(ini: { y: number }, fim: { y: number }): 'desce' | 'sobe
  */
 export function figurantes(prefixos: string[], existe: (nome: string) => boolean): string[] {
   return prefixos.filter((p) => existe(`${p}-desce`) && existe(`${p}-sobe`));
+}
+
+export interface Elenco {
+  carros: string[];
+  gente: string[];
+  /** Quem passeia com cachorro, e os cachorros: qualquer um com qualquer um. */
+  donos: string[];
+  caes: string[];
+}
+/** Quantos de cada entram por vez: a cidade muda a cada abertura do jogo sem carregar todas as imagens. */
+export const TAMANHO_DO_ELENCO: Record<keyof Elenco, number> = { carros: 10, gente: 11, donos: 4, caes: 3 };
+
+/** Sorteia quem aparece na cidade hoje, entre as `folhas` que existem. De gorro (nomes com "-natal"), só no Natal, e aí é metade das pessoas. */
+export function sortearElenco(folhas: string[], natal: boolean, r: () => number = Math.random): Elenco {
+  const nomes = figurantes([...new Set(folhas.map((f) => f.replace(/-(desce|sobe)$/, '')))], (n) => folhas.includes(n));
+  const misturar = (l: string[]) => l.map((n) => [r(), n] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const tirar = (k: keyof Elenco, serve: (n: string) => boolean) => {
+    const total = TAMANHO_DO_ELENCO[k];
+    const lista = misturar(nomes.filter(serve));
+    const comuns = lista.filter((n) => !n.includes('-natal'));
+    const deGorro = natal ? lista.filter((n) => n.includes('-natal')).slice(0, Math.ceil(total / 2)) : [];
+    return [...deGorro, ...comuns].slice(0, total);
+  };
+  return {
+    carros: tirar('carros', (n) => n.startsWith('carro-')),
+    gente: tirar('gente', (n) => n.startsWith('pedestre-')),
+    donos: tirar('donos', (n) => n.startsWith('passeio-') && n.endsWith('-pessoa')),
+    caes: tirar('caes', (n) => n.startsWith('passeio-') && n.endsWith('-cao')),
+  };
 }
 
 /** O que a história põe na cidade em cada momento: o prédio da Rede, a tenda de triagem, o reboque, o apagão e as medalhas. */

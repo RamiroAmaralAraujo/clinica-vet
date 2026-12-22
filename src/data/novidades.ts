@@ -8,9 +8,10 @@ export interface NovidadeDef {
   desdeCapitulo: number;
 }
 
-export const EDICAO = 7;
+export const EDICAO = 8;
 
 export const NOVIDADES: NovidadeDef[] = [
+  { icone: 'mg-ambulancia', nome: 'Cidade 4 vezes maior', texto: 'Cada minigame agora tem o seu prédio. Passeie pela cidade e veja a praça nova, com chafariz, em frente à clínica!', desdeCapitulo: 2 },
   { icone: 'mg-cavaletes', nome: 'Minigames por capítulo', texto: 'Cada capítulo da história abre jogos novos na cidade. As suas fases e estrelas continuam guardadas!', desdeCapitulo: 2 },
   { icone: 'hud-energia', nome: 'Minigames com desafio', texto: 'Fases difíceis, sequência de vitórias e baú de estrelas. Cada partida usa 10 de energia; a primeira de cada jogo é grátis!', desdeCapitulo: 2 },
   { icone: 'pet-corgi', nome: '30 raças novas', texto: 'Corgi, husky, shih tzu e muito mais. Conheça em Prêmios, Pacientes amigos.', desdeCapitulo: 1 },
