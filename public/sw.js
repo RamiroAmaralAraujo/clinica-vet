@@ -1,6 +1,6 @@
 // Service worker simples: guarda os arquivos do jogo para funcionar offline.
 // Troque a versão a cada publicação para o iPhone baixar a versão nova.
-const CACHE = 'clinica-vet-v63';
+const CACHE = 'clinica-vet-v64';
 // Imagens com carimbo (?v=...): nunca mudam, então ficam guardadas de uma versão para a outra.
 const IMAGENS = 'clinica-vet-imagens';
 

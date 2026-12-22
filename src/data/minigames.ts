@@ -1,7 +1,7 @@
 // Os minigames da cidade: cada um tem um ícone no mapa e uma tela própria (src/scenes/minigames).
 // As regras de prêmio e progresso ficam em src/core/minigames.ts; as de cada jogo, em src/core/<jogo>.ts.
 
-export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura' | 'laser' | 'cavaletes' | 'bandagem';
+export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura' | 'laser' | 'cavaletes' | 'bandagem' | 'desfazno';
 
 export interface MinigameDef {
   id: MinigameId;
@@ -82,6 +82,10 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'bandagem', nome: 'Bandagem colorida', icone: 'mg-bandagem', desdeCapitulo: 4, lugar: { x: 820, y: 900 }, fundo: 'fundo-consultorio',
     como: 'Puxe cada faixa até a ponta da mesma cor. As faixas não se cruzam e a pata precisa ficar toda coberta!',
+  },
+  {
+    id: 'desfazno', nome: 'Desfaz-nó', icone: 'mg-desfazno', desdeCapitulo: 4, lugar: { x: 1700, y: 400 }, fundo: 'fundo-fisio',
+    como: 'O músculo está cheio de nós! Arraste os pontos até nenhum fio cruzar com outro.',
   },
 ];
 

@@ -248,6 +248,26 @@ def icone_da_bandagem():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'bandagem.webp'), quality=90, method=6)
 
 
+def icone_do_desfazno():
+    """Pontos ligados por fios verdes e um par de fios vermelhos cruzados."""
+    q = Image.new('RGBA', (600, 600))
+    d = ImageDraw.Draw(q)
+    esc = '#4a2a6a'
+    a, b, c, e = (90, 110), (510, 110), (510, 500), (90, 500)
+    for cor, fios in (('#35c95c', ((a, b), (e, c))), ('#ff4d5e', ((a, c), (b, e)))):
+        for p, r in fios:
+            d.line([p, r], fill=esc, width=62)
+            d.line([p, r], fill=cor, width=38)
+            d.line([p, r], fill='#ffffff', width=8)
+    for x, y in (a, b, c, e):
+        d.ellipse((x - 84, y - 84, x + 84, y + 84), fill=esc)
+        d.ellipse((x - 66, y - 66, x + 66, y + 66), fill='#ff8fb3')
+        d.ellipse((x - 26, y - 6, x + 26, y + 36), fill='#ffffff')
+        for dx, dy in ((-32, -12), (-12, -28), (12, -28), (32, -12)):
+            d.ellipse((x + dx - 11, y + dy - 11, x + dx + 11, y + dy + 11), fill='#ffffff')
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'desfazno.webp'), quality=90, method=6)
+
+
 def icone_da_trilha():
     """Aparelho de eletroterapia com um raio e o fio colorido."""
     q = Image.new('RGBA', (600, 600))
@@ -322,6 +342,8 @@ def main():
         icone_dos_cavaletes()
     if not so or 'bandagem' in so:
         icone_da_bandagem()
+    if not so or 'desfazno' in so:
+        icone_do_desfazno()
     print('ok')
 
 
