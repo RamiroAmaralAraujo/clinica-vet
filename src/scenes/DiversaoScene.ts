@@ -7,6 +7,7 @@ import { carteirinha } from '../core/carreira';
 import type { Dica, PainelDiversao } from '../core/Diversao';
 import type { Game } from '../core/Game';
 import type { Plantao } from '../core/plantao';
+import { guardarProntuario, prontuarios, type Prontuario } from '../core/prontuarios';
 import { writeSave } from '../core/save';
 import type { OrderItem } from '../core/types';
 import { itemDef, itemSprite } from '../data/chains';
@@ -18,7 +19,9 @@ import { AJUDANTES, PRECO_AJUDANTE } from '../data/ajudantes';
 import { CARTAS, type CartaDef } from '../data/cartas';
 import { FESTA } from '../data/festas';
 import { CENAS, PERSONAGENS, type CenaDef } from '../data/historia';
+import { PATIENTS } from '../data/patients';
 import type { Premio } from '../data/premios';
+import { NOTAS, PATINHAS_DO_PRONTUARIO } from '../data/prontuarios';
 import { boasVindas } from '../ui/boasVindas';
 import { tocarCena } from '../ui/dialogo';
 import { confettiFx, floatText } from '../ui/fx';
@@ -46,6 +49,7 @@ const QUADROS: { id: PainelDiversao; nome: string; icone: string }[] = [
   { id: 'charme', nome: 'Charme', icone: 'hud-estrela' },
   { id: 'temas', nome: 'Tabuleiros', icone: 'paleta' },
   { id: 'historias', nome: 'Histórias', icone: 'livro' },
+  { id: 'prontuarios', nome: 'Prontuários', icone: 'prontuario' },
   { id: 'foto', nome: 'Foto da clínica', icone: 'foto' },
 ];
 
@@ -105,11 +109,11 @@ export class DiversaoScene extends Phaser.Scene {
       const f = this.add.container(W / 2, 138);
       f.add([ribbon(this, 420, 74, COR.roxo, COR.roxoBorda), outlinedText(this, 0, -2, 'Diversão', 44, TXT.dourado, TXT.roxoEscuro)]);
       this.montarGrade();
-      const b = botao(this, W / 2 + 220, 1188, 206, 100, '      Prêmios', true, () => {
+      const b = botao(this, 566, 52, 130, 62, '     Prêmios', true, () => {
         writeSave(this.g.state);
         this.scene.start('premios', { de: this.de });
-      }, 25);
-      b.add(this.add.image(-70, -4, 'tile-presente').setDisplaySize(46, 46));
+      }, 18);
+      b.add(this.add.image(-44, -3, 'tile-presente').setDisplaySize(32, 32));
       boasVindas(this, this.g, 'diversao');
     }
     this.atualizar();
@@ -217,6 +221,10 @@ export class DiversaoScene extends Phaser.Scene {
       case 'charme': return `${d.charme().nivel} ${d.charme().nivel === 1 ? 'estrela' : 'estrelas'}`;
       case 'temas': return d.tema().nome;
       case 'historias': return `${this.cenasVistas().length} cenas`;
+      case 'prontuarios': {
+        const n = prontuarios(this.g).length;
+        return n === 1 ? '1 paciente' : `${n} pacientes`;
+      }
       case 'foto': return 'Sorria!';
       case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': return ''; // têm o próprio botão na cidade
     }
@@ -245,6 +253,7 @@ export class DiversaoScene extends Phaser.Scene {
       cartas: () => this.telaCartas(),
       plantao: () => this.telaPlantao(),
       ajudantes: () => this.telaAjudantes(),
+      prontuarios: () => this.telaProntuarios(),
     };
     telas[id]();
   }
@@ -1287,6 +1296,80 @@ export class DiversaoScene extends Phaser.Scene {
       if (!meu) b.add(this.add.image(-56, -2, 'hud-moeda').setDisplaySize(40, 40));
       return card.add(b);
     });
+  }
+
+  // --------------------------------------------------------------- prontuários dos pacientes especiais
+
+  private telaProntuarios() {
+    const p = this.quadro('Prontuários', 1000);
+    const { card } = p;
+    const lista = prontuarios(this.g);
+    const porPagina = 8;
+    const paginas = Math.max(1, Math.ceil(lista.length / porPagina));
+    this.pagina = Phaser.Math.Clamp(this.pagina, 0, paginas - 1);
+    card.add(plainText(this, 0, -400, lista.length ? 'Os pacientes que fizeram a história da clínica.' : 'Resolva um caso especial para abrir o primeiro prontuário.', 23, TXT.roxoEscuro, 600));
+    lista.slice(this.pagina * porPagina, (this.pagina + 1) * porPagina).forEach((x, k) => {
+      const pronto = x.completo && !x.guardado;
+      const c = this.add.container(k % 2 ? 156 : -156, -290 + Math.floor(k / 2) * 172);
+      c.add([caixa(this, 0, 0, 298, 158, pronto ? 0xfff1b8 : x.guardado ? 0xe9f9df : 0xe7fbff, pronto ? 0xffb020 : x.guardado ? 0x8fce6b : COR.ciano, 26), encaixada(this, -82, 0, this.retratoDo(x), 112)]);
+      const nome = this.add.text(-18, -36, x.pet, { fontFamily: FONT, fontSize: '25px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0, 0.5);
+      nome.setScale(Math.min(1, 156 / nome.width));
+      const tutor = this.add.text(-18, -4, PERSONAGENS[x.quem].nome, { fontFamily: FONT, fontSize: '18px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0, 0.5);
+      tutor.setScale(Math.min(1, 156 / tutor.width));
+      c.add([nome, tutor, barra(this, 58, 36, 150, 28, x.paginas.length / x.total, x.completo ? 0x7ed957 : 0xffb020), outlinedText(this, 58, 36, `${x.paginas.length} de ${x.total}`, 18, '#ffffff', TXT.contorno)]);
+      if (x.guardado) c.add(visto(this, 126, -56, 15));
+      if (pronto) this.tweens.add({ targets: c, scale: 1.03, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      c.setSize(298, 158).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        som('toque');
+        p.layer.destroy();
+        this.telaProntuario(x.pet);
+      });
+      card.add(c);
+    });
+    this.paginador(card, 420, paginas, (d) => {
+      this.pagina += d;
+      this.refazer(p, () => this.telaProntuarios());
+    });
+  }
+
+  private retratoDo(x: Prontuario) {
+    return PATIENTS.find((d) => d.id === x.patientId)?.sprite ?? 'prontuario';
+  }
+
+  /** As anotações da Fabrine sobre um paciente, uma página por caso. */
+  private telaProntuario(pet: string) {
+    const x = prontuarios(this.g).find((q) => q.pet === pet);
+    if (!x) return this.telaProntuarios();
+    const p = this.quadro(x.pet, 1000);
+    const { card } = p;
+    card.add([caixa(this, 0, -346, 610, 124, 0xe7fbff, COR.ciano, 26), encaixada(this, -236, -348, this.retratoDo(x), 104)]);
+    card.add(this.add.text(-164, -368, `Quem traz: ${PERSONAGENS[x.quem].nome}`, { fontFamily: FONT, fontSize: '24px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0, 0.5));
+    card.add(this.add.text(-164, -330, x.completo ? 'História completa' : `${x.paginas.length} de ${x.total} páginas escritas`, { fontFamily: FONT, fontSize: '21px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0, 0.5));
+    x.paginas.forEach((c, k) => {
+      const y = -216 + k * 118;
+      card.add(caixa(this, 0, y, 610, 108, 0xfffaf0, 0xe0b878, 22));
+      card.add(this.add.text(-284, y - 32, `Cap. ${c.capitulo}: ${c.titulo}`, { fontFamily: FONT, fontSize: '22px', color: '#7a4a12', fontStyle: 'bold' }).setOrigin(0, 0.5));
+      card.add(this.add.text(-284, y + 15, NOTAS[c.id], { fontFamily: FONT, fontSize: '20px', color: TXT.texto, wordWrap: { width: 568 } }).setOrigin(0, 0.5));
+    });
+    if (x.paginas.length < x.total) card.add(plainText(this, 0, -216 + x.paginas.length * 118, 'As próximas páginas vêm com a história...', 21, TXT.suave, 560));
+    const voltar = () => {
+      p.layer.destroy();
+      this.telaProntuarios();
+    };
+    if (!x.completo || x.guardado) {
+      card.add(botao(this, 0, 412, 300, 84, 'Voltar', true, voltar, 32));
+      return;
+    }
+    const b = botao(this, 0, 412, 440, 88, `Guardar   +${PATINHAS_DO_PRONTUARIO}      `, true, () => {
+      if (!guardarProntuario(this.g, pet)) return;
+      writeSave(this.g.state);
+      som('premio');
+      confettiFx(this, W / 2, H / 2 - 100);
+      this.atualizar();
+      voltar();
+    }, 32);
+    b.add(this.add.image(146, -4, 'combina-patinha').setDisplaySize(50, 50));
+    card.add(b);
   }
 
   // --------------------------------------------------------------- caderno de histórias

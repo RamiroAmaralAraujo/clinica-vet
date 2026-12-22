@@ -25,6 +25,7 @@ import { animarPersonagens, carregarPersonagens, ESCALA_FABRINE, ESCALA_MASCOTE,
 import { chuva } from '../ui/dialogo';
 import { tirarFoto } from '../ui/foto';
 import { PATIENTS } from '../data/patients';
+import { frasesDaRua } from '../data/vizinhanca';
 import { abrirDiversao } from './DiversaoScene';
 import { abrirPremios } from './PremiosScene';
 
@@ -97,6 +98,7 @@ export class MundoScene extends Phaser.Scene {
   private andando = false;
   private indo = false; // a caminho de um minigame, do toque no ícone até a tela trocar
   private balaoAberto = false;
+  private conversa?: Phaser.GameObjects.Container;
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
   private mascote?: Phaser.GameObjects.Sprite;
@@ -679,7 +681,35 @@ export class MundoScene extends Phaser.Scene {
 
   private falar(texto: string) {
     const f = this.fabrine;
-    const c = this.add.container(f.x, f.y - ALTURA_FABRINE * 0.72 - 30).setDepth(ICONES + 10);
+    const c = this.balaoDeFala(f.x, f.y - ALTURA_FABRINE * 0.72 - 30, texto);
+    this.balaoAberto = true;
+    this.tweens.add({ targets: c, alpha: 0, delay: 3400, duration: 400, onComplete: () => { c.destroy(); this.balaoAberto = false; } });
+  }
+
+  /** Quem passa na calçada responde ao toque; o balão acompanha a caminhada. */
+  private conversar(s: Phaser.GameObjects.Sprite, comCachorro: boolean) {
+    if (this.arrasto?.moveu || this.conversa?.active) return;
+    som('toque');
+    const alto = s.displayHeight + 14;
+    const c = this.balaoDeFala(s.x, s.y - alto, Phaser.Utils.Array.GetRandom(frasesDaRua(this.g.chapter(), comCachorro, this.g.historiaCompleta())));
+    this.conversa = c;
+    const meia = c.getData('altura') / 2;
+    // perto da borda da tela, o balão encosta em vez de cortar o texto
+    const lado = c.getData('largura') / 2 + 14;
+    const seguir = () => {
+      if (!s.active) return;
+      const v = this.cameras.main.worldView;
+      c.setPosition(Phaser.Math.Clamp(s.x, v.x + lado, v.right - lado), s.y - alto - meia);
+    };
+    seguir();
+    this.events.on('update', seguir);
+    c.once('destroy', () => this.events.off('update', seguir));
+    this.tweens.add({ targets: c, alpha: 0, delay: 2600, duration: 350, onComplete: () => c.destroy() });
+  }
+
+  /** Balão de fala com a ponta em (x, y). */
+  private balaoDeFala(x: number, y: number, texto: string) {
+    const c = this.add.container(x, y).setDepth(ICONES + 10);
     const t = this.add.text(0, 0, texto, { fontFamily: FONT, fontSize: '22px', color: TXT.texto, fontStyle: 'bold', align: 'center', wordWrap: { width: 250 } }).setOrigin(0.5);
     const bw = t.width + 36;
     const bh = t.height + 26;
@@ -688,10 +718,10 @@ export class MundoScene extends Phaser.Scene {
     g.fillStyle(0xfff8ec, 1).fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 20);
     g.fillStyle(0xfff8ec, 1).fillTriangle(-12, bh / 2 - 2, 12, bh / 2 - 2, 0, bh / 2 + 16);
     c.add([g, t]).setScale(0);
+    c.setData({ altura: bh, largura: bw });
     c.y -= bh / 2;
     this.tweens.add({ targets: c, scale: 1, duration: 260, ease: 'Back.Out' });
-    this.balaoAberto = true;
-    this.tweens.add({ targets: c, alpha: 0, delay: 3400, duration: 400, onComplete: () => { c.destroy(); this.balaoAberto = false; } });
+    return c;
   }
 
   // =============================================================== ícones
@@ -887,7 +917,10 @@ export class MundoScene extends Phaser.Scene {
   private passar(chave: string, f: { ini: { x: number; y: number }; fim: { x: number; y: number } }, vel: number, anda: boolean, atras = 0) {
     const o = ORIGEM[chave] ?? { x: 0.5, y: 1 };
     const s = this.add.sprite(f.ini.x, f.ini.y, `mundo-${chave}`).setOrigin(o.x, o.y).setScale(1 / ESCALA);
-    if (anda) s.play({ key: chave, startFrame: Phaser.Math.Between(0, FOLHAS[chave].quadros - 1) });
+    if (anda) {
+      s.play({ key: chave, startFrame: Phaser.Math.Between(0, FOLHAS[chave].quadros - 1) });
+      s.setInteractive({ useHandCursor: true }).on('pointerup', () => this.conversar(s, chave.startsWith('passeio-')));
+    }
     // um balanço leve: carro na rua, gente andando
     if (!anda) this.tweens.add({ targets: s, scaleY: (1 / ESCALA) * 1.015, duration: 180, yoyo: true, repeat: -1 });
     const dist = Phaser.Math.Distance.BetweenPoints(f.ini, f.fim);
