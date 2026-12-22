@@ -1,5 +1,8 @@
 import { Game, SAVE_VERSION } from './Game';
+import { CENAS } from '../data/historia';
+import { premiosNovos } from './Premios';
 import type { SaveData } from './types';
+import { BALANCE } from '../data/balance';
 import { RETIRED_PATIENTS } from '../data/patients';
 import { TAREFAS_ANTIGAS, TAREFAS_REFORMA } from '../data/reforma';
 
@@ -83,5 +86,18 @@ export function migrate(data: any): SaveData | undefined {
     out.mundoVisto = out.reforma.length;
   }
   if (typeof out.mundoVisto !== 'number') out.mundoVisto = out.reforma.length;
+  // v7 -> v8: ciclo de recompensas. Quem já atendia entra com os contadores do que dá para saber,
+  // e as cenas novas de partes da história que já passaram não voltam a aparecer.
+  if (data.version < 8) {
+    out.premios = premiosNovos(Date.now());
+    out.premios.conta = { pedidos: out.ordersCompleted, fases: out.combina.estrelas.filter((e) => e > 0).length };
+    const feitas = out.reforma.length;
+    const cap = !out.clinicaComprada ? (out.ordersCompleted < BALANCE.chapter1Orders ? 1 : 2) : feitas < TAREFAS_REFORMA.length ? 3 : 4;
+    out.pedidosNaAbertura = cap === 4 ? out.ordersCompleted : 0;
+    const passadas = CENAS.filter((c) => c.nova && (cap > c.quando.capitulo || (cap === c.quando.capitulo && cap < 4 && feitas > (c.quando.reforma ?? feitas)))).map((c) => c.id);
+    out.seenChapters = [...new Set([...(out.seenChapters ?? []), ...passadas])];
+  }
+  // campos que faltarem dentro dos prêmios (saves mexidos à mão) voltam ao começo
+  out.premios = { ...premiosNovos(Date.now()), ...out.premios };
   return out;
 }

@@ -6,6 +6,8 @@ export type Cell =
   | { kind: 'item'; chain: ChainId; level: number; wrapped?: boolean; bubbleUntil?: number } // bubbleUntil: item numa bolha até essa hora (epoch ms)
   | { kind: 'generator'; id: string; nivel?: number } // nivel: melhoria do gerador (sem = 1)
   | { kind: 'chest'; chest: BauId; contents: OrderItem[]; openAt?: number } // openAt: hora em que o baú destranca
+  | { kind: 'coin'; level: number } // moedas do tabuleiro: juntam entre si e são recolhidas com um toque
+  | { kind: 'cesta'; estoque: number; desde: number } // cesta de doações: enche sozinha (desde = hora em que começou a encher a próxima)
   | { kind: 'tool'; tool: ToolId }; // ferramenta de uso único: arraste em cima de um item
 
 /** Tesoura: divide um item em dois do nível de baixo. Coringa: junta com qualquer item como se fosse igual a ele. */
@@ -23,6 +25,8 @@ export interface Order {
   items: OrderItem[];
   vip?: boolean; // paciente VIP: paga em dobro, dá presente e tem tempo
   expiresAt?: number; // epoch ms em que o paciente VIP vai embora
+  elogio?: boolean; // o tutor vai deixar um elogio no mural da clínica
+  relampagoAte?: number; // presente-relâmpago: entregue até essa hora e ganhe o extra
 }
 
 export interface SaveData {
@@ -48,6 +52,10 @@ export interface SaveData {
   colecaoResgatada: string[]; // "cadeia:nível" cujo prêmio do livro de coleção já foi pego
   diarias: ProgressoDiarias; // tarefas do dia
   mundoVisto: number; // quantas tarefas de reforma o mini mundo já mostrou acontecendo
+  turbo: boolean; // geradores no modo turbo (2 de energia, item um nível acima)
+  proximoRelampago: number; // epoch ms a partir de quando pode surgir outro presente-relâmpago
+  pedidosNaAbertura: number; // pedidos atendidos quando a clínica foi inaugurada (as cenas do capítulo 4 contam daí)
+  premios: SavePremios; // ciclo de recompensas (src/core/Premios.ts)
 }
 
 export interface ProgressoDiarias {
@@ -61,4 +69,21 @@ export interface ProgressoDiarias {
 export interface ProgressoCombina {
   nivel: number; // maior fase liberada (começa em 1)
   estrelas: number[]; // melhor resultado de cada fase (índice 0 = fase 1)
+  sequencia?: number; // vitórias seguidas (dão especiais de graça)
+}
+
+export interface SavePremios {
+  conta: Record<string, number>; // contadores das conquistas
+  login: { ultimo: string; passo: number }; // presente diário: último dia pego e o próximo da fila (0 a 6)
+  roleta: { dia: string; fichas: number }; // dia do último giro grátis e giros guardados
+  cofre: { moedas: number; quebras: number };
+  passe: { semana: string; pontos: number; pegos: number[] };
+  album: { tem: Record<string, number>; pacotes: number; cola: number; pegos: string[] };
+  conquistas: Record<string, number>; // etapas já pegas de cada conquista
+  amizade: Record<string, number>; // atendimentos por paciente
+  amizadePega: Record<string, number>; // corações com prêmio já pego
+  mural: { elogios: number; cheios: number };
+  corrida: { eu: number; jogadoMs: number; rivais: number[]; lugar: number | null } | null;
+  corridaLivreEm: number;
+  ausencia: { vistoEm: number; moedas: number; horas: number };
 }
