@@ -22,6 +22,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 | Festas do bairro (Natal, carnaval, junina...): entram sozinhas pela data | `src/scenes/MundoScene.ts` e painel em `DiversaoScene.ts` | `src/core/Festas.ts` | `src/data/festas.ts` |
 | Música de fundo, composta na hora | `src/ui/musica.ts` | `src/core/musica.ts` | — |
 | Carteirinha da doutora | painel em `DiversaoScene.ts` (abre pelo retrato na cidade) | `src/core/carreira.ts` | `src/data/carreira.ts` |
+| Cartas do bairro | painel em `DiversaoScene.ts` (abre pelo envelope na cidade) | `src/core/Cartas.ts` | `src/data/cartas.ts` |
 
 - Um único `Game` (estado e save) é criado em `main.ts` e fica no `registry` do Phaser; todas as telas leem dele. As moedas são uma carteira só para todos os minigames.
 - Cada minigame guarda o próprio progresso dentro do save (`SaveData.combina` para o Combina Pet).

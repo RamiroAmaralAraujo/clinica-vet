@@ -14,7 +14,7 @@ import { CAPITULOS } from '../data/historia';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
-import { balaoDoMapa, botaoDiversao, botaoFesta, retratoDaDoutora, botaoPremios } from '../ui/botoes';
+import { balaoDoMapa, botaoDiversao, botaoCartas, botaoFesta, botaoPremios, retratoDaDoutora } from '../ui/botoes';
 import { COR, TXT } from '../ui/paleta';
 import { diaDe } from '../core/dia';
 import { som } from '../ui/som';
@@ -99,7 +99,7 @@ export class MundoScene extends Phaser.Scene {
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
   private mascote?: Phaser.GameObjects.Sprite;
-  private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container; diversao?: Phaser.GameObjects.Container; festa?: Phaser.GameObjects.Container };
+  private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container; diversao?: Phaser.GameObjects.Container; festa?: Phaser.GameObjects.Container; cartas?: Phaser.GameObjects.Container };
 
   constructor() {
     super('mundo');
@@ -238,6 +238,7 @@ export class MundoScene extends Phaser.Scene {
     this.carteira.patinhas?.setText(String(this.g.state.patinhas));
     this.carteira.alerta.setVisible(this.g.premios.pendentes().length > 0);
     this.carteira.festa?.setVisible(this.g.festas.temPremio());
+    this.carteira.cartas?.setVisible(this.g.cartas.fechadas() > 0);
     this.carteira.diversao?.setVisible(this.g.diversao.pendentes().length > 0);
   }
 
@@ -939,7 +940,18 @@ export class MundoScene extends Phaser.Scene {
       fixo(b.botao);
       festa = b.alerta;
     }
-    this.carteira = { moedas, patinhas, alerta, diversao, festa };
+    let cartas: Phaser.GameObjects.Container | undefined;
+    if (this.g.cartas.chegaram().length) {
+      const b = botaoCartas(this, 64, f ? 350 : 222, () => {
+        if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
+        som('toque');
+        this.arrasto = null;
+        abrirDiversao(this, 'cartas');
+      });
+      fixo(b.botao);
+      cartas = b.alerta;
+    }
+    this.carteira = { moedas, patinhas, alerta, diversao, festa, cartas };
     this.atualizarHud();
     const cap = this.g.chapter();
     const rotulo = `Capítulo ${cap}: ${CAPITULOS[cap - 1].titulo}`;

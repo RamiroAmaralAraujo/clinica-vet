@@ -13,6 +13,7 @@ import { FASES } from '../data/combina';
 import {
   BINGO, CHARME, INGREDIENTES, LADEIRA, MEMORIA, MUTIRAO, PASSEIOS, PESCA, PREMIO_FASE_DO_DIA, PREMIO_PESCA_COMPLETA, TEMAS, VAN,
 } from '../data/diversao';
+import { CARTAS, type CartaDef } from '../data/cartas';
 import { FESTA } from '../data/festas';
 import { CENAS, PERSONAGENS, type CenaDef } from '../data/historia';
 import type { Premio } from '../data/premios';
@@ -211,7 +212,7 @@ export class DiversaoScene extends Phaser.Scene {
       case 'temas': return d.tema().nome;
       case 'historias': return `${this.cenasVistas().length} cenas`;
       case 'foto': return 'Sorria!';
-      case 'festa': case 'carteirinha': return ''; // têm o próprio botão na cidade
+      case 'festa': case 'carteirinha': case 'cartas': return ''; // têm o próprio botão na cidade
     }
   }
 
@@ -235,6 +236,7 @@ export class DiversaoScene extends Phaser.Scene {
       foto: () => this.irPara('mundo', { foto: true }),
       festa: () => this.telaFesta(),
       carteirinha: () => this.telaCarteirinha(),
+      cartas: () => this.telaCartas(),
     };
     telas[id]();
   }
@@ -946,6 +948,87 @@ export class DiversaoScene extends Phaser.Scene {
 
   // --------------------------------------------------------------- charme
 
+  // --------------------------------------------------------------- correio do bairro
+
+  /** Carta fechada primeiro; sem nenhuma, a caixa com as que já foram lidas. */
+  private telaCartas() {
+    const nova = this.g.cartas.proxima();
+    if (nova) return this.telaCarta(nova);
+    const { layer, card } = this.quadro('Cartas do bairro', 1000);
+    const lidas = this.g.cartas.chegaram().reverse();
+    const porPagina = 6;
+    const paginas = Math.max(1, Math.ceil(lidas.length / porPagina));
+    this.pagina = Phaser.Math.Clamp(this.pagina, 0, paginas - 1);
+    card.add(plainText(this, 0, -400, lidas.length ? lidas.length === CARTAS.length ? 'Todas as cartas do bairro. Toque numa para reler.' : `${lidas.length} de ${CARTAS.length} cartas. Atenda pacientes para receber mais.` : 'O correio chega com os atendimentos. Volte logo!', 23, TXT.roxoEscuro, 600));
+    lidas.slice(this.pagina * porPagina, (this.pagina + 1) * porPagina).forEach((c, k) => {
+      const linha = this.add.container(0, -310 + k * 116);
+      linha.add([caixa(this, 0, 0, 610, 106, 0xfff6e0, 0xe0b878, 24), encaixada(this, -250, 0, this.rostoDe(c.de), 80)]);
+      linha.add(this.add.text(-196, -20, c.titulo, { fontFamily: FONT, fontSize: '23px', color: '#7a4a12', fontStyle: 'bold' }).setOrigin(0, 0.5));
+      linha.add(this.add.text(-196, 16, `De ${PERSONAGENS[c.de].nome}, capítulo ${c.quando.capitulo}`, { fontFamily: FONT, fontSize: '19px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      linha.setSize(610, 106).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        som('toque');
+        layer.destroy();
+        this.telaCarta(c);
+      });
+      card.add(linha);
+    });
+    this.paginador(card, 420, paginas, (d) => {
+      this.pagina += d;
+      layer.destroy();
+      this.telaCartas();
+    });
+  }
+
+  private rostoDe(quem: CartaDef['de']) {
+    const rosto = `${PERSONAGENS[quem].sprite}-rosto`;
+    return this.textures.exists(rosto) ? rosto : 'carta';
+  }
+
+  private telaCarta(c: CartaDef) {
+    const lida = this.g.cartas.foiLida(c.id);
+    const p = this.quadro('Carta para você', 940);
+    const { card } = p;
+    // papel pautado, com o selo de quem escreveu
+    const papel = this.add.graphics();
+    papel.fillStyle(0xd9b27a, 1).fillRoundedRect(-300, -356, 600, 588, 16).fillStyle(0xfffaf0, 1).fillRoundedRect(-300, -362, 600, 588, 16);
+    papel.lineStyle(2, 0xcfe0f2, 1);
+    for (let y = -150; y < 212; y += 38) papel.lineBetween(-272, y, 272, y);
+    papel.lineStyle(2, 0xf2b6bf, 1).lineBetween(-272, -196, 272, -196);
+    papel.fillStyle(0xe2476c, 1).fillRect(176, -346, 108, 122).fillStyle(0xffffff, 1).fillRect(182, -340, 96, 110).fillStyle(0xf3e7fe, 1).fillRect(187, -335, 86, 100);
+    card.add([papel, encaixada(this, 230, -284, this.rostoDe(c.de), 84)]);
+    const titulo = this.add.text(-272, -300, c.titulo, { fontFamily: FONT, fontSize: '28px', color: '#7a4a12', fontStyle: 'bold', wordWrap: { width: 430 } }).setOrigin(0, 0.5);
+    card.add([titulo, this.add.text(-272, -232, `De ${PERSONAGENS[c.de].nome}`, { fontFamily: FONT, fontSize: '21px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0, 0.5)]);
+    const texto = this.add.text(-268, -182, c.texto, { fontFamily: FONT, fontSize: '25px', color: TXT.texto, wordWrap: { width: 540 } }).setOrigin(0, 0);
+    // cada linha do texto assenta numa linha do papel
+    texto.setLineSpacing(38 - (texto.height / texto.getWrappedText().length));
+    card.add(texto);
+    if (lida) {
+      card.add(botao(this, 0, 340, 300, 84, 'Voltar', true, () => {
+        p.layer.destroy();
+        this.telaCartas();
+      }, 32));
+      return;
+    }
+    card.add(plainText(this, -150, 262, 'Veio junto:', 23, TXT.roxoEscuro));
+    card.add(fileiraDePremio(this, -150, 332, c.premio, 60, 100));
+    card.add(botao(this, 176, 340, 240, 84, 'Guardar', true, () => {
+      const premio = this.g.cartas.abrir(c.id);
+      if (!premio) return;
+      writeSave(this.g.state);
+      this.atualizar();
+      mostrarGanho(this, premio, 'Presente do bairro!', () => {
+        p.layer.destroy();
+        this.telaCartas();
+      });
+    }, 32));
+  }
+
+  private paginador(card: Phaser.GameObjects.Container, y: number, paginas: number, ir: (d: number) => void) {
+    card.add(botao(this, -210, y, 150, 72, 'Antes', this.pagina > 0, () => ir(-1)));
+    card.add(outlinedText(this, 0, y, `${this.pagina + 1} / ${paginas}`, 28, '#ffffff', TXT.contorno));
+    card.add(botao(this, 210, y, 150, 72, 'Depois', this.pagina < paginas - 1, () => ir(1)));
+  }
+
   /** Os números da carreira da doutora: abre pelo retrato no alto da cidade. */
   private telaCarteirinha() {
     const { card } = this.quadro('Carteirinha', 960);
@@ -1062,12 +1145,9 @@ export class DiversaoScene extends Phaser.Scene {
       });
       card.add(linha);
     });
-    const ir = (d: number) => {
+    this.paginador(card, 420, paginas, (d) => {
       this.pagina += d;
       this.refazer(p, () => this.telaHistorias());
-    };
-    card.add(botao(this, -210, 420, 150, 72, 'Antes', this.pagina > 0, () => ir(-1)));
-    card.add(outlinedText(this, 0, 420, `${this.pagina + 1} / ${paginas}`, 28, '#ffffff', TXT.contorno));
-    card.add(botao(this, 210, 420, 150, 72, 'Depois', this.pagina < paginas - 1, () => ir(1)));
+    });
   }
 }

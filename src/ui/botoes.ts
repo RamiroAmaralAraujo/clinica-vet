@@ -64,6 +64,10 @@ export const botaoDiversao = (scene: Phaser.Scene, x: number, y: number, aoTocar
 export const botaoFesta = (scene: Phaser.Scene, x: number, y: number, icone: string, cor: number, aoTocar: () => void) =>
   botaoDeCanto(scene, x, y, { icone, nome: 'Festa', cor: 0xfff1d6, borda: cor, traco: '#4a2d78' }, aoTocar);
 
+/** Envelope no canto: abre o correio do bairro. */
+export const botaoCartas = (scene: Phaser.Scene, x: number, y: number, aoTocar: () => void) =>
+  botaoDeCanto(scene, x, y, { icone: 'carta', nome: 'Cartas', cor: 0xffe9c4, borda: 0xd08a34, traco: '#7a4a12' }, aoTocar);
+
 /** Rosto da doutora com o nível: abre a carteirinha. */
 export function retratoDaDoutora(scene: Phaser.Scene, x: number, y: number, nivel: number, aoTocar: () => void) {
   const c = scene.add.container(x, y);
