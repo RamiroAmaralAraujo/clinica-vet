@@ -1,4 +1,5 @@
 // Gerado por arte/scripts/construcao_jogo.py a partir de arte/blender/construcao_sprites.py. Não edite à mão.
+import { ARTE_HISTORIA } from './construcaoArteHistoria';
 
 /** Projeção do chão: onde cai o ponto (0, 0) do mundo no mapa e quanto cada unidade anda na tela (px lógicos). */
 export const PROJECAO = { origem: { x: 982.8066, y: 814.8487 }, ux: { x: 29.899, y: -10.4678 }, uy: { x: -20.9355, y: -14.9495 } };
@@ -59,6 +60,7 @@ export const ARTE_OBJETOS: Record<string, ArteObjeto> = {
   'potes-0': { dx: -21.0, dy: -18.0, w: 42, h: 25, alto: 12.3 },
   'potes-1': { dx: -18.0, dy: -19.0, w: 37, h: 27, alto: 12.3 },
   'tijolo-0': { dx: -32.0, dy: -20.0, w: 64, h: 35, alto: 4.1 },
+  ...ARTE_HISTORIA,
 };
 
 /** O terreno vazio, antes e depois do jardim. */

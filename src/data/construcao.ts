@@ -53,6 +53,8 @@ export const OBJETOS: ObjetoDef[] = [
   { id: 'flores', nome: 'Canteiro', categoria: 'plantas', largura: 1, fundo: 1, giros: [0], preco: 150, libera: { capitulo: 3, reforma: 1 }, repete: true },
   { id: 'arvore-alta', nome: 'Árvore alta', categoria: 'plantas', largura: 1, fundo: 1, giros: [0], preco: 320, libera: { capitulo: 3, reforma: 3 }, balanca: true },
   { id: 'arvore', nome: 'Árvore', categoria: 'plantas', largura: 2, fundo: 2, giros: [0], preco: 450, libera: { capitulo: 3, reforma: 6 }, balanca: true },
+  { id: 'horta', nome: 'Horta', categoria: 'plantas', largura: 2, fundo: 2, giros: [0], preco: 2400, libera: { capitulo: 6 } },
+  { id: 'barco', nome: 'Barco do Zeca', categoria: 'plantas', largura: 3, fundo: 2, giros: [0, 3], preco: 5200, libera: { capitulo: 8 } },
 
   { id: 'potes', nome: 'Potinhos', categoria: 'pets', largura: 1, fundo: 1, giros: [0, 1], preco: 200, libera: { capitulo: 3, reforma: 1 } },
   { id: 'hidrante', nome: 'Hidrante', categoria: 'pets', largura: 1, fundo: 1, giros: [0, 3], preco: 300, libera: { capitulo: 3, reforma: 2 } },
@@ -61,6 +63,7 @@ export const OBJETOS: ObjetoDef[] = [
   { id: 'parquinho', nome: 'Parquinho', categoria: 'pets', largura: 6, fundo: 6, giros: T, preco: 0, libera: { capitulo: 3, reforma: 4 }, unico: true },
   { id: 'piscina', nome: 'Piscina', categoria: 'pets', largura: 6, fundo: 5, giros: T, preco: 0, libera: { capitulo: 3, reforma: 5 }, unico: true },
   { id: 'estatua', nome: 'Estátua', categoria: 'pets', largura: 2, fundo: 2, giros: [0, 3], preco: 9000, libera: { capitulo: 4, pedidos: 28 } },
+  { id: 'gangorra', nome: 'Gangorra', categoria: 'pets', largura: 3, fundo: 1, giros: [0, 1], preco: 1900, libera: { capitulo: 5 } },
 
   { id: 'cerca', nome: 'Cerquinha', categoria: 'praca', largura: 1, fundo: 1, giros: [0, 1], preco: 40, libera: { capitulo: 3, reforma: 1 }, repete: true },
   { id: 'banco', nome: 'Banco', categoria: 'praca', largura: 2, fundo: 1, giros: T, preco: 400, libera: { capitulo: 3, reforma: 2 } },
@@ -69,6 +72,10 @@ export const OBJETOS: ObjetoDef[] = [
   { id: 'placa', nome: 'Placa', categoria: 'praca', largura: 1, fundo: 1, giros: [0, 3], preco: 220, libera: { capitulo: 3, reforma: 5 } },
   { id: 'mesa', nome: 'Mesinha', categoria: 'praca', largura: 2, fundo: 2, giros: [0], preco: 1100, libera: { capitulo: 4 } },
   { id: 'fonte', nome: 'Chafariz', categoria: 'praca', largura: 3, fundo: 3, giros: [0], preco: 4500, libera: { capitulo: 4, pedidos: 10 } },
+  { id: 'pipoca', nome: 'Pipoqueira', categoria: 'praca', largura: 2, fundo: 1, giros: [0, 3], preco: 2600, libera: { capitulo: 5 } },
+  { id: 'radio', nome: 'Som da rádio', categoria: 'praca', largura: 1, fundo: 1, giros: [0, 3], preco: 1500, libera: { capitulo: 6 } },
+  { id: 'medalha', nome: 'Medalhão', categoria: 'praca', largura: 2, fundo: 2, giros: [0, 3], preco: 12000, libera: { capitulo: 9 } },
+  { id: 'coreto', nome: 'Coreto', categoria: 'praca', largura: 4, fundo: 4, giros: [0, 3], preco: 18000, libera: { capitulo: 10 } },
 
   { id: 'laje', nome: 'Pedrinhas', categoria: 'pisos', largura: 1, fundo: 1, giros: [0, 1], preco: 25, libera: { capitulo: 3, reforma: 1 }, piso: true, repete: true },
   { id: 'tijolo', nome: 'Tijolinho', categoria: 'pisos', largura: 1, fundo: 1, giros: [0], preco: 50, libera: { capitulo: 3, reforma: 6 }, piso: true, repete: true },

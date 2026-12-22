@@ -48,6 +48,7 @@ def main():
     par = lambda v: f'{{ x: {v[0]}, y: {v[1]} }}'  # noqa: E731
     open(TS, 'w', encoding='utf-8', newline='\n').write('\n'.join([
         '// Gerado por arte/scripts/construcao_jogo.py a partir de arte/blender/construcao_sprites.py. Não edite à mão.',
+        "import { ARTE_HISTORIA } from './construcaoArteHistoria';",
         '',
         '/** Projeção do chão: onde cai o ponto (0, 0) do mundo no mapa e quanto cada unidade anda na tela (px lógicos). */',
         f"export const PROJECAO = {{ origem: {par(p['origem'])}, ux: {par(p['ux'])}, uy: {par(p['uy'])} }};",
@@ -61,7 +62,7 @@ def main():
         '}',
         '',
         '/** Imagens dos objetos: "<objeto>-<giro>". */',
-        'export const ARTE_OBJETOS: Record<string, ArteObjeto> = {', *objs, '};',
+        'export const ARTE_OBJETOS: Record<string, ArteObjeto> = {', *objs, '  ...ARTE_HISTORIA,', '};',
         '',
         '/** O terreno vazio, antes e depois do jardim. */',
         'export const CHAO: Record<string, { x: number; y: number; w: number; h: number }> = {', *chaos, '};', '']))

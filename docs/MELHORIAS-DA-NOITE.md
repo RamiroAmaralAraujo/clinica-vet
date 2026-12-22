@@ -17,3 +17,4 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Página nova no álbum | Gente do bairro: Marina, Ceci, Seu Raul, Mestre Jorge, Nina e Helena | No ar |
 | A cidade segue a história | No capítulo 5 a Rede Focinho Nobre abre na esquina, no 6 ela fecha e surge a tenda de triagem, no 7 vem o apagão, no 8 aparece o reboque, no 9 as medalhas azuis e, depois do final, a Rede vira a Clínica do Duque | No ar |
 | Família Fisioterapia | Quarta família de itens, com oito itens desenhados para ela e o Armário da fisioterapia, que chega no nível 12 | No ar |
+| Sete objetos no modo construção | Gangorra e pipoqueira (capítulo 5), horta e som da rádio (6), barco do Zeca (8), medalhão (9) e coreto (10) | No ar |
