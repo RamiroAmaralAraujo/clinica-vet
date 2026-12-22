@@ -17,6 +17,7 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | Esteira aquática | Segurar acelera, soltar desacelera: ficar na faixa do programa e pegar os patinhos. A partir da fase 3, encher ou escoar a água quando ela pede. | parte da sessão no ritmo: `ESTEIRA.metas` | capítulo 2 |
 | Trilha de voltagem | Montar o fio do aparelho até o paciente com peças que somam ou tiram volts, até o valor exato. Tocar gira. Fases por semente, sempre com solução. | movimentos perto do necessário; a dica custa 3 | capítulo 2 |
 | Pontos de acupuntura | Passar o dedo por todos os caminhos num traço só; linha dupla passa duas vezes e seta é mão única. Fases por semente, sempre com solução. | poucos passos desfeitos: `GASTOS` | capítulo 3 |
+| Laser que alivia | Tocar nos espelhos para virar e levar a luz a todos os pontos doloridos ao mesmo tempo; o cristal divide a luz. Fases por semente, com o mínimo de toques conferido. | toques perto do mínimo; a dica custa 3 | capítulo 3 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
 

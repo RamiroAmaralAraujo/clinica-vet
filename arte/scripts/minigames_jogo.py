@@ -188,6 +188,26 @@ def icone_da_acupuntura():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'acupuntura.webp'), quality=90, method=6)
 
 
+def icone_do_laser():
+    """Feixe rosa batendo num espelho e chegando num ponto verde."""
+    q = Image.new('RGBA', (600, 600))
+    d = ImageDraw.Draw(q)
+    esc = '#4a2a6a'
+    feixe = [(120, 420), (400, 420), (400, 130)]
+    for w, c in ((66, esc), (44, '#ff4d8d'), (16, '#ffffff')):
+        d.line(feixe, fill=c, width=w, joint='curve')
+    d.rounded_rectangle((20, 330, 220, 510), 48, fill=esc)
+    d.rounded_rectangle((42, 352, 198, 488), 34, fill='#f3e7fe')
+    d.rounded_rectangle((76, 396, 150, 446), 18, fill='#ff7aa8')
+    d.line([(310, 520), (510, 320)], fill=esc, width=84)
+    d.line([(318, 512), (502, 328)], fill='#42c9e0', width=50)
+    d.line([(326, 492), (484, 334)], fill='#ffffff', width=12)
+    d.ellipse((304, 20, 496, 212), fill=esc)
+    d.ellipse((326, 42, 474, 190), fill='#25d366')
+    d.line([(360, 118), (390, 150), (442, 84)], fill='#ffffff', width=26, joint='curve')
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'laser.webp'), quality=90, method=6)
+
+
 def icone_da_trilha():
     """Aparelho de eletroterapia com um raio e o fio colorido."""
     q = Image.new('RGBA', (600, 600))
@@ -256,6 +276,8 @@ def main():
         icone_da_esteira()
     if not so or 'acupuntura' in so:
         icone_da_acupuntura()
+    if not so or 'laser' in so:
+        icone_do_laser()
     print('ok')
 
 
