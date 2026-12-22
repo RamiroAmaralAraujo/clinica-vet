@@ -44,7 +44,7 @@ const SEGURAR_PASSO_MS = 200;
 /** O que abre em cada capítulo, mostrado na faixa. */
 const NOVIDADES: Record<number, string> = {
   2: 'Novidade: a cidade abriu! Toque na casinha lá no alto para passear.',
-  3: 'Novidade: o Combina Pet abriu na cidade! São 45 fases.',
+  3: 'Novidade: o Combina Pet abriu na cidade! São 60 fases.',
 };
 
 type CellView = Phaser.GameObjects.Container;

@@ -94,6 +94,22 @@ const M = {
   temporal: ['i.i..i.i', '........', '..tCCt..', '..C..C..', '..C..C..', '...CC...', '........', 'i.i..i.i'],
   medalha: ['xx.gg.xx', 'x.gGGg.x', '.gGCCGg.', 'gGC..CGg', 'gGC..CGg', '.gGCCGg.', 'x.gGGg.x', 'xx.gg.xx'],
   ruaInteira: ['p.g##g.p', '.gg..gg.', 'c.i..i.c', 'c......c', 'l......l', 'c.i..i.c', '.gg..gg.', 'p.g##g.p'],
+  // 46 a 60: a segunda metade da viagem
+  borboleta: ['xx....xx', 'g.xxxx.g', 'gg....gg', 'gGg..gGg', 'gGg..gGg', 'gg....gg', 'g......g', 'xx....xx'],
+  mutirao: ['........', 'c.c..c.c', '........', 'CcCccCcC', '........', 'c.c..c.c', '........', '........'],
+  rioCheio: ['........', '..i..i..', '>>>>>>>v', '^<<<<<<<', '........', '..i..i..', 'l......l', 'l......l'],
+  pulgueiro: ['p..p..p.', '........', '.p..p..p', '........', '........', '........', '........', '........'],
+  fortaleza: ['cc.##.cc', 'c..gg..c', '..gGGg..', '#gGCCGg#', '#gGCCGg#', '..gGGg..', 'c..gg..c', 'cc.##.cc'],
+  ampulheta: ['........', 'x.gggg.x', 'xx.gg.xx', 'xx.gg.xx', 'x.gggg.x', '........', '........', '........'],
+  dominos: ['c.c.c.c.', '........', '.i.i.i.i', '........', 'c.c.c.c.', '........', '.i.i.i.i', '........'],
+  remedioRio: ['.r....r.', '........', '..#..#..', '........', '>>>>>>>v', '^<<<<<<<', '........', '........'],
+  alagado: ['........', 'g......g', 'gg....gg', '........', '...ll...', '..l..l..', 'gg....gg', 'g......g'],
+  estacao: ['........', '..tCCt..', '.i....i.', '.i.gg.i.', '.i.gg.i.', '.i....i.', '..CCCC..', '........'],
+  olho: ['xx.gg.xx', 'x.gggg.x', '.gg..gg.', '........', '........', '.gg..gg.', 'x.gggg.x', 'xx.gg.xx'],
+  tapete: ['i.i.i.i.', '.g.g.g.g', 'i.i.i.i.', '........', '........', '.g.g.g.g', '........', '........'],
+  remedioPonte: ['..rxxr..', '...xx...', '...xx...', 'cc....cc', '........', '..cccc..', '........', '........'],
+  mudanca: ['p......p', '.CC..CC.', '........', '..c..c..', '..c..c..', '........', '.CC..CC.', '........'],
+  jubileu: ['xg.##.gx', 'gG.cc.Gg', '..i..i..', 'pc.GG.cp', '.c.GG.c.', '..i..i..', 'gG.cc.Gg', 'xg.ll.gx'],
 };
 const n = (m: string[]) => contarMapa(m);
 
@@ -155,6 +171,22 @@ const BASES: FaseBase[] = [
   { cores: 5, objetivos: [caixas(M.temporal), travas(M.temporal)], paciente: 'salsicha', mapa: M.temporal, relogio: { jogadas: 12, chance: 0.02, max: 3 } },
   { cores: 5, objetivos: [gelatina(M.medalha), caixas(M.medalha)], paciente: 'coelho', mapa: M.medalha },
   { cores: 6, objetivos: [pulgas(M.ruaInteira), gelatina(M.ruaInteira), caixas(M.ruaInteira), travas(M.ruaInteira)], paciente: 'yorkshire', mapa: M.ruaInteira },
+  // 46 a 60
+  { cores: 5, objetivos: [gelatina(M.borboleta), coletar(2, 30)], paciente: 'gato', mapa: M.borboleta },
+  { cores: 5, objetivos: [caixas(M.mutirao), coletar(0, 34)], paciente: 'cao', mapa: M.mutirao },
+  { cores: 5, objetivos: [travas(M.rioCheio), lama(M.rioCheio)], paciente: 'coelho', mapa: M.rioCheio },
+  { cores: 5, objetivos: [pulgas(M.pulgueiro), coletar(3, 30)], paciente: 'hamster', mapa: M.pulgueiro },
+  { cores: 5, objetivos: [caixas(M.fortaleza), gelatina(M.fortaleza), travas(M.fortaleza)], paciente: 'yorkshire', mapa: M.fortaleza },
+  { cores: 5, objetivos: [gelatina(M.ampulheta), pontos(9000)], paciente: 'salsicha', mapa: M.ampulheta, tempo: true },
+  { cores: 6, objetivos: [caixas(M.dominos), travas(M.dominos)], paciente: 'gato', mapa: M.dominos },
+  { cores: 5, objetivos: [remedios(3), travas(M.remedioRio)], paciente: 'cao', mapa: M.remedioRio, remedios: 3 },
+  { cores: 5, objetivos: [gelatina(M.alagado), lama(M.alagado), coletar(1, 30)], paciente: 'coelho', mapa: M.alagado },
+  { cores: 5, objetivos: [caixas(M.estacao), travas(M.estacao), gelatina(M.estacao)], paciente: 'salsicha', mapa: M.estacao, relogio: { jogadas: 13, chance: 0.02, max: 3 } },
+  { cores: 6, objetivos: [gelatina(M.olho), coletar(3, 24)], paciente: 'hamster', mapa: M.olho },
+  { cores: 5, objetivos: [travas(M.tapete), gelatina(M.tapete)], paciente: 'yorkshire', mapa: M.tapete, tempo: true },
+  { cores: 5, objetivos: [remedios(2), caixas(M.remedioPonte)], paciente: 'cao', mapa: M.remedioPonte, remedios: 2, portais: PORTAIS_CENTRO },
+  { cores: 5, objetivos: [pulgas(M.mudanca), caixas(M.mudanca), coletar(4, 32)], paciente: 'gato', mapa: M.mudanca },
+  { cores: 5, objetivos: [gelatina(M.jubileu), caixas(M.jubileu), pulgas(M.jubileu), travas(M.jubileu)], paciente: 'yorkshire', mapa: M.jubileu },
 ];
 
 export const FASES: FaseDef[] = BASES.map(({ tempo, ...base }, i) => {

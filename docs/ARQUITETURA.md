@@ -20,6 +20,8 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 | Central de prêmios (abre por cima do mapa ou do tabuleiro) | `src/scenes/PremiosScene.ts` | `src/core/Premios.ts` | `src/data/premios.ts` |
 | Central de diversão: jogos com ingresso, desafios, lojinha, passeio | `src/scenes/DiversaoScene.ts` | `src/core/Diversao.ts` | `src/data/diversao.ts` |
 | Festas do bairro (Natal, carnaval, junina...): entram sozinhas pela data | `src/scenes/MundoScene.ts` e painel em `DiversaoScene.ts` | `src/core/Festas.ts` | `src/data/festas.ts` |
+| Música de fundo, composta na hora | `src/ui/musica.ts` | `src/core/musica.ts` | — |
+| Carteirinha da doutora | painel em `DiversaoScene.ts` (abre pelo retrato na cidade) | `src/core/carreira.ts` | `src/data/carreira.ts` |
 
 - Um único `Game` (estado e save) é criado em `main.ts` e fica no `registry` do Phaser; todas as telas leem dele. As moedas são uma carteira só para todos os minigames.
 - Cada minigame guarda o próprio progresso dentro do save (`SaveData.combina` para o Combina Pet).
@@ -57,7 +59,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 - Especiais trocadas entre si fazem combos: listrada + listrada = cruz, listrada + brilhante = 3 linhas e 3 colunas, brilhante + brilhante = 5x5, novelo + peça = todas daquela cor, novelo + novelo = tabuleiro inteiro.
 - Peças que caem e combinam sozinhas (cascata) multiplicam os pontos.
 - Cada fase é uma sessão de fisioterapia de um paciente, com objetivo (pontos ou coletar petiscos), limite de jogadas e 3 estrelas. Jogadas que sobram viram 250 pontos cada. A primeira vitória paga bem (`moedasDaFase`, `patinhasDaFase`), repetir paga pouco, e uma em cada cinco fases é difícil e paga em dobro.
-- As 45 fases ficam em `src/data/combina.ts` (`BASES`). O limite de jogadas e os pontos das estrelas ficam em `combinaRitmo.ts`, gerado por `npm run calibrar` (um jogador simulado joga cada fase muitas vezes). Mudou uma fase ou uma regra? Rode de novo.
+- As 60 fases ficam em `src/data/combina.ts` (`BASES`). O limite de jogadas e os pontos das estrelas ficam em `combinaRitmo.ts`, gerado por `npm run calibrar` (um jogador simulado joga cada fase muitas vezes). Mudou uma fase ou uma regra? Rode de novo.
 - **Pulguinhas** (`Peca.pulga`, letra `p` no mapa): somem junto com a peça combinada; as que sobram pulam para uma vizinha depois de cada jogada.
 
 ## História

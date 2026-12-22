@@ -3,11 +3,12 @@
 
 interface Ajustes {
   som: boolean;
+  musica: boolean;
   vibrar: boolean;
 }
 const CHAVE = 'clinica-vet-ajustes';
 export const ajustes: Ajustes = (() => {
-  const padrao = { som: true, vibrar: true };
+  const padrao = { som: true, musica: true, vibrar: true };
   try {
     return { ...padrao, ...JSON.parse(localStorage.getItem(CHAVE) ?? '{}') };
   } catch {
@@ -29,10 +30,12 @@ export const temVibracao = typeof navigator !== 'undefined' && typeof navigator.
 
 let ctx: AudioContext | null = null;
 let saida: GainNode | null = null;
+/** O som do aparelho, já acordado (a música usa o mesmo). */
+export const audio = () => ctx;
 
 /** O iPhone só deixa tocar som depois de um toque na tela: chamado em todo toque. */
 export function acordarSom() {
-  if (!ajustes.som) return;
+  if (!ajustes.som && !ajustes.musica) return;
   try {
     if (!ctx) {
       ctx = new AudioContext();

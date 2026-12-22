@@ -3,6 +3,7 @@
 // Regras em src/core/Diversao.ts; conteúdo em src/data/diversao.ts.
 import * as Phaser from 'phaser';
 import { faltaDaSemana } from '../core/dia';
+import { carteirinha } from '../core/carreira';
 import type { Dica, PainelDiversao } from '../core/Diversao';
 import type { Game } from '../core/Game';
 import { writeSave } from '../core/save';
@@ -210,7 +211,7 @@ export class DiversaoScene extends Phaser.Scene {
       case 'temas': return d.tema().nome;
       case 'historias': return `${this.cenasVistas().length} cenas`;
       case 'foto': return 'Sorria!';
-      case 'festa': return ''; // tem o próprio botão na cidade
+      case 'festa': case 'carteirinha': return ''; // têm o próprio botão na cidade
     }
   }
 
@@ -233,6 +234,7 @@ export class DiversaoScene extends Phaser.Scene {
       historias: () => this.telaHistorias(),
       foto: () => this.irPara('mundo', { foto: true }),
       festa: () => this.telaFesta(),
+      carteirinha: () => this.telaCarteirinha(),
     };
     telas[id]();
   }
@@ -943,6 +945,34 @@ export class DiversaoScene extends Phaser.Scene {
   }
 
   // --------------------------------------------------------------- charme
+
+  /** Os números da carreira da doutora: abre pelo retrato no alto da cidade. */
+  private telaCarteirinha() {
+    const { card } = this.quadro('Carteirinha', 960);
+    const c = carteirinha(this.g);
+    card.add(caixa(this, 0, -270, 610, 244, 0xfff1b8, 0xffb020, 30));
+    const moldura = this.add.graphics();
+    moldura.fillStyle(COR.roxoBorda, 1).fillCircle(-196, -270, 98).fillStyle(0xf3e7fe, 1).fillCircle(-196, -270, 90);
+    card.add([moldura, encaixada(this, -196, -270, 'fabrine-rosto', 168)]);
+    const linha = (y: number, t: string, tam: number, cor: string) => {
+      const o = this.add.text(-76, y, t, { fontFamily: FONT, fontSize: `${tam}px`, color: cor, fontStyle: 'bold' }).setOrigin(0, 0.5);
+      return o.setScale(Math.min(1, 366 / o.width));
+    };
+    card.add([linha(-358, 'Dra. Fabrine', 34, TXT.roxoEscuro), linha(-318, c.titulo, 24, '#8a4a00'), linha(-280, `Capítulo ${c.capitulo.numero}: ${c.capitulo.titulo}`, 20, TXT.texto)]);
+    card.add([barra(this, 100, -236, 352, 32, c.falta ? c.xp / c.falta : 1, 0xffb020), outlinedText(this, 100, -236, c.falta ? `Nível ${c.nivel}  ·  ${c.xp} / ${c.falta}` : `Nível ${c.nivel}: o maior de todos!`, 20, '#ffffff', TXT.contorno)]);
+    card.add(linha(-192, c.proximo ? `No nível ${c.proximo.nivel}: ${c.proximo.nome}` : 'Todos os títulos conquistados!', 18, TXT.suave));
+    c.numeros.forEach((n, k) => {
+      const x = k % 2 ? 156 : -156;
+      const y = -84 + Math.floor(k / 2) * 98;
+      card.add([caixa(this, x, y, 298, 84, 0xffffff, 0xd9c9ef, 22), encaixada(this, x - 108, y, n.icone, 60)]);
+      card.add(outlinedText(this, x + 34, y - 13, n.valor, 28, '#ffffff', TXT.roxo));
+      card.add(plainText(this, x + 34, y + 20, n.nome, 19, TXT.suave));
+    });
+    const p = c.preferido;
+    card.add(caixa(this, 0, 336, 610, 112, 0xe7fbff, COR.ciano, 26));
+    if (p) card.add(encaixada(this, -236, 334, p.paciente.sprite, 96));
+    card.add(plainText(this, p ? 46 : 0, 334, p ? `Paciente mais fiel: ${p.vezes} ${p.vezes === 1 ? 'atendimento' : 'atendimentos'}` : 'Atenda o primeiro paciente para começar a sua história!', 24, TXT.texto, p ? 440 : 540));
+  }
 
   private telaCharme() {
     const p = this.quadro('Charme da clínica', 860);
