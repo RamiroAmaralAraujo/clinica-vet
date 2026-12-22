@@ -18,6 +18,7 @@ import { LaserScene } from './LaserScene';
 import { CavaletesScene } from './CavaletesScene';
 import { BandagemScene } from './BandagemScene';
 import { DesfazNoScene } from './DesfazNoScene';
+import { OndaScene } from './OndaScene';
 
 const TELAS: Record<MinigameId, new () => Phaser.Scene> = {
   banho: BanhoScene,
@@ -37,6 +38,7 @@ const TELAS: Record<MinigameId, new () => Phaser.Scene> = {
   cavaletes: CavaletesScene,
   bandagem: BandagemScene,
   desfazno: DesfazNoScene,
+  onda: OndaScene,
 };
 
 export const CENAS_DE_MINIGAME: Record<string, new () => Phaser.Scene> = Object.fromEntries(

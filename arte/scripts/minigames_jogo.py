@@ -268,6 +268,23 @@ def icone_do_desfazno():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'desfazno.webp'), quality=90, method=6)
 
 
+def icone_da_onda():
+    """Monitor com a onda verde em cima da onda branca."""
+    from math import pi, sin
+    q = Image.new('RGBA', (600, 600))
+    d = ImageDraw.Draw(q)
+    esc = '#4a2a6a'
+    d.rounded_rectangle((250, 470, 350, 560), 10, fill=esc)
+    d.rounded_rectangle((170, 520, 430, 580), 28, fill=esc)
+    d.rounded_rectangle((20, 60, 580, 490), 74, fill=esc)
+    d.rounded_rectangle((42, 82, 558, 468), 56, fill='#f3e7fe')
+    d.rounded_rectangle((68, 108, 532, 442), 40, fill='#0f2a3d')
+    onda = [(90 + k * 4.2, 275 - sin(k / 100 * 4 * pi) * 112) for k in range(101)]
+    d.line(onda, fill='#ffffff', width=58, joint='curve')
+    d.line(onda, fill='#25d366', width=34, joint='curve')
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'onda.webp'), quality=90, method=6)
+
+
 def icone_da_trilha():
     """Aparelho de eletroterapia com um raio e o fio colorido."""
     q = Image.new('RGBA', (600, 600))
@@ -344,6 +361,8 @@ def main():
         icone_da_bandagem()
     if not so or 'desfazno' in so:
         icone_do_desfazno()
+    if not so or 'onda' in so:
+        icone_da_onda()
     print('ok')
 
 
