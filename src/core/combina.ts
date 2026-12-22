@@ -958,6 +958,23 @@ export class Combina {
 
   // ------------------------------------------------------------ ferramentas
 
+  /** Ajuda do mascote: leva `n` petiscos de uma vez, começando pelos obstáculos. */
+  ajudaDoMascote(n: number): ResultadoTroca {
+    const fora = { r: -9, c: -9 };
+    const levados = new Set<number>();
+    const alvos: Pos[] = [];
+    while (alvos.length < n) {
+      const p = this.alvoDoPeixe(fora, levados);
+      if (!p) break;
+      levados.add(chave(p));
+      alvos.push(p);
+    }
+    const passo = this.passoVazio(1);
+    this.limpar(alvos, passo);
+    this.cair(passo);
+    return this.resolver([passo], 2);
+  }
+
   /** Martelo: acerta uma casa (some a peça, tira camada de obstáculo, dispara especial). Não gasta jogada. */
   martelo(p: Pos): ResultadoTroca | null {
     const peca = this.peca(p);

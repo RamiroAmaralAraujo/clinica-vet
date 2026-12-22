@@ -1,5 +1,6 @@
 import { Game, SAVE_VERSION } from './Game';
 import { CENAS } from '../data/historia';
+import { diversaoNova } from './Diversao';
 import { premiosNovos } from './Premios';
 import { construcaoDoMapaAntigo } from './construcao';
 import type { SaveData } from './types';
@@ -120,6 +121,8 @@ export function migrate(data: any): SaveData | undefined {
     out.xp = Math.floor(Math.min(0.99, Math.max(0, out.xp) / xpAntes) * LEVELS[out.level - 1].xpToNext);
   }
   // campos que faltarem dentro dos prêmios (saves mexidos à mão) voltam ao começo
+  // v10 -> v11: entra a segunda leva de novidades (jogos rápidos, bingo, van...)
+  out.diversao = { ...diversaoNova(), ...out.diversao };
   out.premios = { ...premiosNovos(Date.now()), ...out.premios };
   return out;
 }

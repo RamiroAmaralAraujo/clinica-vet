@@ -13,11 +13,12 @@ import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../
 import { CESTA, CHANCE_MOEDA, ELOGIO, RELAMPAGO, TURBO, VALOR_MOEDA, type Premio } from '../data/premios';
 import { Construcao, construcaoNova, type MomentoDaHistoria } from './construcao';
 import { diaDe } from './dia';
+import { Diversao, diversaoNova } from './Diversao';
 import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -63,6 +64,7 @@ export function itemSolto(c: Cell): c is Extract<Cell, { kind: 'item' }> {
 export class Game {
   state: SaveData;
   readonly premios: Premios;
+  readonly diversao: Diversao;
   readonly construcao: Construcao;
   private rng: Rng;
   private vendaDesfazivel: { cell: Cell; index: number; valor: number } | null = null;
@@ -73,6 +75,7 @@ export class Game {
     this.rng = rng;
     this.state = state ?? Game.newState(now);
     this.premios = new Premios(this, rng);
+    this.diversao = new Diversao(this, rng);
     this.construcao = new Construcao(this);
     this.relocateFromLocked();
     this.ensureGeneratorsPlaced();
@@ -113,6 +116,7 @@ export class Game {
       historia: { capitulo: 1, atendidos: 0, casos: [] },
       pedidosNaAbertura: 0,
       construcao: construcaoNova(),
+      diversao: diversaoNova(),
       premios: premiosNovos(now),
     };
   }
@@ -364,10 +368,18 @@ export class Game {
     s.patinhas += p.patinhas ?? 0;
     s.premios.album.pacotes += p.figurinhas ?? 0;
     s.premios.roleta.fichas += p.fichas ?? 0;
+    if (p.ingressos) this.diversao.ganharIngressos(p.ingressos);
     for (let k = 0; k < (p.presente ?? 0); k++) this.giveChest('presente');
     for (let k = 0; k < (p.bau ?? 0); k++) this.giveChest('bau');
     for (let k = 0; k < (p.coringa ?? 0); k++) this.giveTool('coringa');
     for (let k = 0; k < (p.tesoura ?? 0); k++) this.giveTool('tesoura');
+  }
+
+  /** Tira um item do tabuleiro para uma entrega (bingo, van de doações). */
+  tirarDoTabuleiro(index: number) {
+    this.state.board[index] = null;
+    this.vendaDesfazivel = null;
+    this.placePending();
   }
 
   avisarCorrida(lugar: number) {
@@ -515,7 +527,7 @@ export class Game {
   /** Depois de um merge, às vezes uma cópia do item novo aparece numa bolha ao lado. */
   private maybeBubble(chain: ChainId, level: number, near: number, now: number) {
     // sorteio "pelo alto" (rng perto de 1): com rng fixo em 0 os testes ficam sem bolhas
-    if (this.rng() <= 1 - BALANCE.bubbleChance) return;
+    if (this.rng() <= 1 - BALANCE.bubbleChance * (this.diversao.temBonus('bolhas', now) ? 2 : 1)) return;
     const idx = this.nearestEmpty(near);
     if (idx === null) return;
     this.state.board[idx] = { kind: 'item', chain, level, bubbleUntil: now + BALANCE.bubbleSeconds * 1000 };
@@ -691,7 +703,7 @@ export class Game {
       order.vip = true;
       order.expiresAt = now + BALANCE.vipMinutes * 60000;
     }
-    if (this.state.level >= ELOGIO.desdeNivel && this.rng() > 1 - ELOGIO.chance) order.elogio = true;
+    if (this.state.level >= ELOGIO.desdeNivel && this.rng() > 1 - ELOGIO.chance * (this.diversao.temBonus('elogios', now) ? 2 : 1)) order.elogio = true;
     return order;
   }
 
@@ -760,13 +772,13 @@ export class Game {
     return this.matchOrder(order).every((i) => i !== null);
   }
 
-  orderReward(order: Order) {
+  orderReward(order: Order, now = Date.now()) {
     const base = order.items.reduce((sum, it) => sum + 2 ** (it.level - 1), 0);
     const vezes = order.caso ? BALANCE.caseMultiplier : order.vip ? 2 : 1;
     return {
-      coins: Math.round(base * BALANCE.orderCoinMultiplier * vezes),
-      xp: Math.max(1, Math.round(base * BALANCE.orderXpMultiplier)),
-      patinhas: order.items.length + (order.caso ? BALANCE.casePaws : order.vip ? 2 : 0),
+      coins: Math.round(base * BALANCE.orderCoinMultiplier * vezes * this.diversao.vezesMoedas(now)),
+      xp: Math.max(1, Math.round(base * BALANCE.orderXpMultiplier * (this.diversao.temBonus('xp', now) ? 1.5 : 1))),
+      patinhas: order.items.length + (order.caso ? BALANCE.casePaws : order.vip ? 2 : 0) + (this.diversao.temBonus('patinhas', now) ? 1 : 0),
       gift: !!order.vip,
     };
   }
@@ -777,7 +789,7 @@ export class Game {
     const match = this.matchOrder(order);
     if (match.some((i) => i === null)) return false;
     for (const i of match) this.state.board[i!] = null;
-    const reward = this.orderReward(order);
+    const reward = this.orderReward(order, now);
     const antes = this.chapter();
     this.state.coins += reward.coins;
     this.state.patinhas += reward.patinhas;
@@ -788,6 +800,7 @@ export class Game {
     this.emit({ type: 'orderCompleted', order, coins: reward.coins, xp: reward.xp });
     this.vendaDesfazivel = null;
     this.premios.aoAtender(order, reward.coins, now);
+    this.diversao.aoAtender(order, now);
     if (especial) {
       this.darPremio(especial.premio);
       this.emit({ type: 'caseSolved', caso: especial });
