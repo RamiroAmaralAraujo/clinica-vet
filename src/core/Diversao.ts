@@ -2,7 +2,7 @@
 // lojinha, charme do terreno, passeio do mascote... Conteúdo em src/data/diversao.ts.
 import { MAX_LEVEL } from '../data/chains';
 import {
-  BINGO, CANTEIROS, CHARME, DIAS_ESPECIAIS, INGREDIENTES, INGRESSOS, LADEIRA, MEMORIA, MUTIRAO, OFERTAS, OFERTAS_POR_DIA, PASSEIOS, PERDIDO, PERGUNTAS, PESCA,
+  BINGO, CANTEIROS, CHARME, DIAS_ESPECIAIS, INGREDIENTES, INGRESSOS, LADEIRA, MEMORIA, MUTIRAO, OFERTAS, OFERTAS_POR_DIA, PASSEIOS, PERDIDO, PERGUNTAS, PESCA, PLANTAO,
   PREMIO_FASE_DO_DIA, PREMIO_PERGUNTA, PREMIO_PESCA_COMPLETA, RECEITA, TEMAS, TESOUROS, VAN,
   type BonusDoDia, type OfertaDef, type PeixeDef, type TesouroId,
 } from '../data/diversao';
@@ -11,12 +11,13 @@ import type { Premio } from '../data/premios';
 import { levelDef, unlockedChains } from '../data/progression';
 import { diaDe, semanaDe } from './dia';
 import type { Game } from './Game';
+import { Plantao } from './plantao';
 import { pick, randInt, seeded, type Rng } from './rng';
 import type { Order, OrderItem, SaveData, SaveDiversao } from './types';
 
 export type PainelDiversao =
   | 'cavar' | 'receita' | 'memoria' | 'pesca' | 'pergunta' | 'ladeira' | 'fasedodia' | 'bingo' | 'van' | 'lojinha'
-  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa' | 'carteirinha' | 'cartas';
+  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa' | 'carteirinha' | 'cartas' | 'plantao';
 
 export type Dica = 'certo' | 'lugar' | 'nao';
 
@@ -47,6 +48,7 @@ export function diversaoNova(): SaveDiversao {
     perdido: '',
     mutirao: { semana: '', eu: 0, pegos: [] },
     passeio: null,
+    plantao: { recorde: 0, partidas: 0 },
     festa: { chave: '', enfeites: 0, pegos: [] },
     cartas: [],
   };
@@ -253,6 +255,24 @@ export class Diversao {
     this.s.pescaPega = true;
     this.game.darPremio(PREMIO_PESCA_COMPLETA);
     return PREMIO_PESCA_COMPLETA;
+  }
+
+  // ---------- plantão relâmpago ----------
+
+  /** Começa uma partida (1 ingresso), ou null se não houver ingresso. */
+  comecarPlantao(): Plantao | null {
+    return this.pagarIngresso() ? new Plantao(unlockedChains(this.todo.level), this.rng) : null;
+  }
+
+  /** Fecha a partida: guarda o recorde e entrega o melhor prêmio alcançado. */
+  terminarPlantao(p: Plantao): { premio: Premio | null; recorde: boolean } {
+    const s = this.s.plantao;
+    const recorde = p.pontos > s.recorde;
+    s.recorde = Math.max(s.recorde, p.pontos);
+    s.partidas++;
+    const premio = PLANTAO.premios.filter((x) => p.pontos >= x.pontos).at(-1)?.premio ?? null;
+    if (premio) this.game.darPremio(premio);
+    return { premio, recorde };
   }
 
   // ---------- pergunta da doutora ----------

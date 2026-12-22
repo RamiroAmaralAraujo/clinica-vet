@@ -10,7 +10,7 @@ const TELAS: Record<'diversao' | 'premios', { titulo: string; quem: PersonagemId
   diversao: {
     titulo: 'Oi, doutora!',
     quem: 'teo',
-    linhas: ['Aqui ficam os jogos rápidos e os desafios do bairro.', 'Escavação, receita e pescaria gastam ingressos. Cada paciente atendido rende ingressos novos.', 'Quadro amarelo é novidade esperando você!'],
+    linhas: ['Aqui ficam os jogos rápidos e os desafios do bairro.', 'Escavação, receita, plantão e pescaria gastam ingressos. Cada paciente atendido rende ingressos novos.', 'Quadro amarelo é novidade esperando você!'],
   },
   premios: {
     titulo: 'Seus prêmios',
