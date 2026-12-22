@@ -1,4 +1,5 @@
 // Conteúdo do Ache o bichinho: o que enche a cena do bairro, onde ficam as fileiras e a dificuldade de cada fase.
+import { RACAS } from './racas';
 
 export interface Coisa {
   tex: string;
@@ -34,7 +35,7 @@ export const CENA = {
   casasAte: 3, // casas só nas primeiras fileiras
 };
 
-export const BICHOS_DO_ACHE = ['cachorro', 'gato', 'coelho', 'hamster', 'salsicha', 'yorkshire'];
+export const BICHOS_DO_ACHE = ['cachorro', 'gato', 'coelho', 'hamster', 'salsicha', 'yorkshire', ...RACAS.map((r) => r.id)];
 export const ACHE = {
   alto: 112, // bichinho na fileira da frente
   mostra: [0.3, 0.58], // parte dele que precisa aparecer

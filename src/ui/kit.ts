@@ -28,7 +28,7 @@ export function preloadAssets(scene: Phaser.Scene) {
   scene.load.image('gerador-cesta', `${base}geradores/gerador-cesta.png`);
   for (const f of FIGURINHAS) if (f.textura.startsWith('fig-')) scene.load.image(f.textura, `${base}figurinhas/${f.textura}.webp`);
   for (const g of GENERATORS) scene.load.image(g.sprite, `${base}geradores/${g.sprite}.png`);
-  for (const p of PATIENTS) scene.load.image(p.sprite, `${base}pets/${p.sprite}.png`);
+  for (const p of PATIENTS) scene.load.image(p.sprite, `${base}pets/${p.sprite}.${p.raca ? 'webp' : 'png'}`);
   for (const k of ['hud-moeda', 'hud-energia', 'hud-estrela', 'hud-maleta', 'hud-martelo', 'hud-chave', ...HUD_PREMIOS]) scene.load.image(k, `${base}hud/${k}.png`);
   for (const k of ['tile-caixa', 'tile-embalagem', 'tile-presente', 'tile-bau']) scene.load.image(k, `${base}tabuleiro/${k}.png`);
   scene.load.image('cena-clinica-venda', `${base}cenario/cena-clinica-venda.png`);

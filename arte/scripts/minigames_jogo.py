@@ -4,6 +4,7 @@
 
 Também gera os pacientes em tamanho grande (paciente-<nome>), recortados dos originais de arte/ia/escolhidas.
 """
+import math
 import os
 import sys
 
@@ -132,6 +133,59 @@ def icone_do_coral():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'coral.webp'), quality=90, method=6)
 
 
+def mascote_andando():
+    """Folha do salsicha andando de lado (8 quadros): esteira aquática e cavaletes."""
+    ims = [Image.open(os.path.join(PREVIAS, f'anda-{i:02d}.png')).convert('RGBA') for i in range(1, 9)]
+    caixas = [im.getbbox() for im in ims]
+    x0, y0, x1, y1 = min(c[0] for c in caixas) - 1, min(c[1] for c in caixas) - 1, max(c[2] for c in caixas) + 1, max(c[3] for c in caixas) + 1
+    w, h = x1 - x0, y1 - y0
+    folha = Image.new('RGBA', (w * 4, h * 2))
+    for i, im in enumerate(ims):
+        folha.alpha_composite(im.crop((x0, y0, x1, y1)), (i % 4 * w, i // 4 * h))
+    folha.save(os.path.join(DESTINO, 'mascote-anda.webp'), quality=90, method=6)
+    print('mascote-anda: quadro', w, h)
+
+
+def icone_da_esteira():
+    """O salsicha andando com água pela canela, atrás do vidro."""
+    q = Image.new('RGBA', (640, 560))
+    d = ImageDraw.Draw(q)
+    esc = '#4a2a6a'
+    d.rounded_rectangle((10, 60, 630, 550), 60, fill=esc)
+    d.rounded_rectangle((32, 82, 608, 528), 42, fill='#dff6fb')
+    a = Image.open(os.path.join(PREVIAS, 'anda-01.png')).convert('RGBA')
+    a = a.crop(a.getbbox())
+    a = a.resize((540, round(a.height * 540 / a.width)), Image.LANCZOS)
+    q.alpha_composite(a, (50, 478 - a.height))
+    agua = Image.new('RGBA', q.size)
+    e = ImageDraw.Draw(agua)
+    pontos = [(32 + k * 12, 330 + round(12 * math.sin(k * 0.55))) for k in range(49)]
+    e.polygon(pontos + [(608, 470), (32, 470)], fill=(66, 201, 224, 165))
+    e.line(pontos, fill=(255, 255, 255, 235), width=12, joint='curve')
+    q.alpha_composite(agua)
+    d.rectangle((32, 470, 608, 500), fill='#55357a')
+    for k in range(9):
+        d.rounded_rectangle((48 + k * 62, 478, 84 + k * 62, 492), 6, fill='#cdb8e6')
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'esteira.webp'), quality=90, method=6)
+
+
+def icone_da_trilha():
+    """Aparelho de eletroterapia com um raio e o fio colorido."""
+    q = Image.new('RGBA', (600, 600))
+    d = ImageDraw.Draw(q)
+    esc = '#4a2a6a'
+    d.line([(300, 380), (300, 520), (470, 520), (470, 300), (560, 300)], fill=esc, width=64, joint='curve')
+    d.line([(300, 380), (300, 520), (470, 520), (470, 300), (560, 300)], fill='#ffb52e', width=40, joint='curve')
+    d.ellipse((430, 480, 510, 560), fill='#4cc3f0', outline=esc, width=12)
+    d.rounded_rectangle((60, 40, 400, 420), 70, fill=esc)
+    d.rounded_rectangle((80, 60, 380, 400), 54, fill='#e3d0f7')
+    d.rounded_rectangle((112, 92, 348, 290), 34, fill='#2b1e38')
+    d.polygon([(250, 100), (165, 205), (222, 205), (200, 282), (292, 172), (234, 172)], fill='#ffe14d')
+    d.ellipse((130, 318, 186, 374), fill='#25d366')
+    d.ellipse((272, 318, 328, 374), fill='#ff5a6e')
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'trilha.webp'), quality=90, method=6)
+
+
 def main():
     so = set(sys.argv[1:])
     os.makedirs(DESTINO, exist_ok=True)
@@ -176,6 +230,11 @@ def main():
         icone_da_racao()
     if not so or 'coral' in so:
         icone_do_coral()
+    if not so or 'trilha' in so:
+        icone_da_trilha()
+    if not so or 'esteira' in so:
+        mascote_andando()
+        icone_da_esteira()
     print('ok')
 
 

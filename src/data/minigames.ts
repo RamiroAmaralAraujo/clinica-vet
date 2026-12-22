@@ -1,7 +1,7 @@
 // Os minigames da cidade: cada um tem um ícone no mapa e uma tela própria (src/scenes/minigames).
 // As regras de prêmio e progresso ficam em src/core/minigames.ts; as de cada jogo, em src/core/<jogo>.ts.
 
-export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral';
+export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira';
 
 export interface MinigameDef {
   id: MinigameId;
@@ -58,6 +58,14 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'coral', nome: 'Coral dos bichos', icone: 'mg-coral', desdeCapitulo: 4, lugar: { x: 1330, y: 960 }, fundo: 'fundo-coral', recorde: true,
     como: 'Ouça a música do coral e toque nos bichos na mesma ordem. A cada rodada entra mais uma nota!',
+  },
+  {
+    id: 'trilha', nome: 'Trilha de voltagem', icone: 'mg-trilha', desdeCapitulo: 2, lugar: { x: 1150, y: 335 }, fundo: 'fundo-consultorio',
+    como: 'Ligue o aparelho ao paciente. As peças somam ou tiram volts: chegue com o valor exato! Toque numa peça para girar.',
+  },
+  {
+    id: 'esteira', nome: 'Esteira aquática', icone: 'mg-esteira', desdeCapitulo: 2, lugar: { x: 820, y: 1190 }, fundo: 'fundo-hidro',
+    como: 'Segure o dedo para acelerar e solte para ir mais devagar. Fique na faixa verde e pegue os patinhos!',
   },
 ];
 

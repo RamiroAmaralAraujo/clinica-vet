@@ -1,0 +1,223 @@
+// As raças de cachorro que o bairro traz para a clínica. A ficha tem uma linha por coração de amizade.
+export interface RacaDef {
+  id: string; // a textura é pet-<id>, em public/assets/pets
+  nome: string;
+  ficha: [string, string, string, string, string];
+}
+
+export const TODAS_AS_RACAS: RacaDef[] = [
+  { id: 'corgi', nome: 'Corgi', ficha: [
+    'Perna curta, passo decidido. Chegou antes do dono.',
+    'A coluna comprida pede rampa. Ele pediu tapete vermelho.',
+    'Tentou pastorear as crianças da praça. Conseguiu.',
+    'Na esteira, só anda se alguém elogiar o bumbum.',
+    'Ganhou corrida de um galgo. O galgo estava dormindo.',
+  ] },
+  { id: 'shihtzu', nome: 'Shih tzu', ficha: [
+    'Entrou sem ver a porta. A franja tapava tudo.',
+    'Com o elástico no cabelo, descobriu que a clínica é lilás.',
+    'Faz fisioterapia deitado. Diz que é o método dele.',
+    'A Dona Lurdes tricotou três laços. Ele escolheu os três.',
+    'Dormiu no colo da Dra. Fabrine e a agenda inteira esperou.',
+  ] },
+  { id: 'pastor-alemao', nome: 'Pastor-alemão', ficha: [
+    'Conferiu a sala inteira antes de aceitar sentar.',
+    'O quadril reclamava na escada. Ele nunca reclamou.',
+    'Cumpre a série de exercícios e ainda fiscaliza a dos outros.',
+    'Achou a chave do Seu Antônio. Estava no bolso do Seu Antônio.',
+    'Fica na porta até o último paciente ir embora. Todo dia.',
+  ] },
+  { id: 'husky', nome: 'Husky siberiano', ficha: [
+    'Contou a semana inteira em uivos. A Bia anotou.',
+    'Deitou na frente do ventilador e chamou de tratamento.',
+    'Fez a hidroterapia pedindo mais gelo.',
+    'Discutiu com o interfone por dez minutos. Venceu.',
+    'Puxou o carrinho de feira do Raul ladeira acima, só por gosto.',
+  ] },
+  { id: 'border-collie', nome: 'Border collie', ficha: [
+    'Aprendeu o circuito olhando os outros fazerem.',
+    'Machucou a pata porque o dia só tem vinte e quatro horas.',
+    'Arrumou os cones por tamanho. Ninguém tinha pedido.',
+    'Descanso, para ele, é um exercício com bola.',
+    'Recebeu alta e voltou no dia seguinte para ajudar.',
+  ] },
+  { id: 'golden', nome: 'Golden retriever', ficha: [
+    'Cumprimentou a sala toda, inclusive o vaso.',
+    'Trouxe um chinelo de presente. O outro ficou em casa.',
+    'O cotovelo melhorou. O rabo nunca parou.',
+    'Senta ao lado de quem está com medo. Funciona sempre.',
+    'Virou o recepcionista honorário das quintas-feiras.',
+  ] },
+  { id: 'labrador', nome: 'Labrador', ficha: [
+    'Subiu na balança e perguntou onde fica o lanche.',
+    'O regime começou na segunda. Ele não disse de qual mês.',
+    'Mergulhou na piscina antes de alguém falar "já".',
+    'Perdeu dois quilos e achou uma bola. Bom negócio.',
+    'A Marina guarda um pãozinho sem sal com o nome dele.',
+  ] },
+  { id: 'poodle', nome: 'Poodle', ficha: [
+    'Chegou penteado, saiu penteado e avisou que ia conferir.',
+    'O joelho estalava no ritmo certo. Agora só dança.',
+    'Aprendeu a girar nas duas patas para pular a fila.',
+    'Ensinou a Ceci a fazer pose para foto.',
+    'Abriu o desfile da praça sem ter sido convidado.',
+  ] },
+  { id: 'pug', nome: 'Pug', ficha: [
+    'Roncou na sala de espera. Estava acordado.',
+    'Caminhada curta, pausa longa, repetir.',
+    'Respira melhor desde que trocou a corrida pela conversa.',
+    'Faz cara de preocupado até quando ganha biscoito.',
+    'O Téo desenhou o rosto dele. Acertou de primeira, em círculos.',
+  ] },
+  { id: 'bulldog-frances', nome: 'Buldogue francês', ficha: [
+    'As orelhas entram na sala primeiro.',
+    'A coluna pediu calma. Ele pediu um sofá.',
+    'Sobe a rampinha como quem sobe ao palco.',
+    'Tem ciúme do estetoscópio.',
+    'Dorme de barriga para cima no tapete da recepção. É elogio.',
+  ] },
+  { id: 'bulldog-ingles', nome: 'Buldogue inglês', ficha: [
+    'Veio andando devagar e chegou na hora certa.',
+    'Negociou cada passo da esteira por um carinho.',
+    'Descobriu a massagem e cancelou os outros planos.',
+    'O Raul diz que não se parecem. Os dois franziram a testa.',
+    'Deu uma corridinha. Existem testemunhas.',
+  ] },
+  { id: 'beagle', nome: 'Beagle', ficha: [
+    'Achou o pote de petiscos pelo cheiro, dentro do armário, trancado.',
+    'Torceu a pata seguindo um rastro. Era de coxinha.',
+    'Faz o circuito inteiro com o nariz no chão.',
+    'Encontrou a luva perdida da Dona Lurdes. E outras quatro.',
+    'O bairro usa o faro dele para saber quando o bolo ficou pronto.',
+  ] },
+  { id: 'spitz', nome: 'Spitz alemão', ficha: [
+    'Pesa pouco. O resto é penteado.',
+    'Latiu para o próprio reflexo e exigiu desculpas.',
+    'O joelhinho está firme. A opinião também.',
+    'Depois do banho some metade dele. A coragem fica.',
+    'Desafiou um são-bernardo para uma soneca. Empate.',
+  ] },
+  { id: 'maltes', nome: 'Maltês', ficha: [
+    'Entrou branquinho. A Bia limpou o chão duas vezes, por respeito.',
+    'Só pisa na bola de equilíbrio de meia.',
+    'Descobriu a poça da praça. Voltou bege e feliz.',
+    'Dá a patinha para agradecer. Às vezes, para apressar.',
+    'Passeia no colo da Dona Lurdes e jura que caminhou.',
+  ] },
+  { id: 'chihuahua', nome: 'Chihuahua', ficha: [
+    'Tremeu de frio. Depois explicou que era de raiva.',
+    'Exige a mesma maca dos grandões.',
+    'Fez a sessão enrolado na manta. Só o nariz trabalhou.',
+    'Defendeu a clínica de uma sacola voando.',
+    'Escolheu a bolsa da Dra. Fabrine como escritório.',
+  ] },
+  { id: 'pinscher', nome: 'Pinscher', ficha: [
+    'Três quilos de segurança particular.',
+    'Deslocou o joelho perseguindo uma moto. A moto se assustou.',
+    'Aceita massagem, mas de olho aberto.',
+    'Fez as pazes com o carteiro. O carteiro ainda não sabe.',
+    'Dorme em cima do pastor-alemão. Diz que está de guarda.',
+  ] },
+  { id: 'schnauzer', nome: 'Schnauzer', ficha: [
+    'A barba chega molhada em qualquer estação.',
+    'Escuta a explicação inteira com cara de quem vai opinar.',
+    'O Seu Antônio reconheceu um bigode à altura.',
+    'Alonga as costas todo dia às sete. Acorda a rua às sete e um.',
+    'Posou para o retrato da clínica sem piscar.',
+  ] },
+  { id: 'rottweiler', nome: 'Rottweiler', ficha: [
+    'A sala ficou em silêncio. Ele pediu colo.',
+    'Tem medo da balança e de mais nada. Talvez do secador.',
+    'O ligamento curou forte, como o abraço dele.',
+    'Deixa o hamster dormir entre as patas.',
+    'O Téo o apresentou como guarda-costas. Ele lambeu todo mundo.',
+  ] },
+  { id: 'dalmata', nome: 'Dálmata', ficha: [
+    'O Téo tentou contar as pintas. Parou no almoço.',
+    'Corre bonito e freia tarde. Daí o tornozelo.',
+    'Aprendeu a parar no cone. No terceiro cone.',
+    'Deitou no tapete preto e branco. Demoramos para achar.',
+    'O Téo terminou a conta. É segredo dos dois.',
+  ] },
+  { id: 'boxer', nome: 'Boxer', ficha: [
+    'Cumprimenta com o corpo inteiro. Segure os óculos.',
+    'Pulou tanto que o joelho pediu férias.',
+    'Aprendeu a esperar sentado. Vibra, mas sentado.',
+    'Treina equilíbrio com as orelhas em pé e a língua de fora.',
+    'Tem dez anos e o Téo acha que é filhote. Ninguém corrigiu.',
+  ] },
+  { id: 'doberman', nome: 'Dobermann', ficha: [
+    'Entrou elegante e tropeçou no tapete. Fingiu que era passo.',
+    'O pescoço tenso relaxou com compressa e música baixa.',
+    'Encosta na perna de quem está de pé. É o jeito dele de abraçar.',
+    'Faz fila atrás do chihuahua. Sabe quem manda.',
+    'Usa suéter no inverno. A Dona Lurdes fez no tamanho certo.',
+  ] },
+  { id: 'cocker', nome: 'Cocker spaniel', ficha: [
+    'As orelhas provaram a água antes dele.',
+    'Bebe água de touca. Foi ideia da Bia.',
+    'O ouvido sarou e agora ele escuta o pacote de biscoito da esquina.',
+    'Abana o rabo tão forte que conta como exercício.',
+    'A Marina jura que o pelo dele é da cor do pão certo.',
+  ] },
+  { id: 'shiba', nome: 'Shiba', ficha: [
+    'Olhou a coleira nova e decidiu não andar.',
+    'Aceitou a sessão depois de ler o contrato, ao que parece.',
+    'Sorri com os olhos fechados quando a compressa esquenta.',
+    'Gritou por causa de uma folha. A folha saiu.',
+    'Deixou a Dra. Fabrine fazer carinho dois segundos a mais.',
+  ] },
+  { id: 'samoieda', nome: 'Samoieda', ficha: [
+    'Uma nuvem entrou pela porta. Ela sorria.',
+    'Sobrou pelo na escova para fazer outro cachorro.',
+    'Na piscina encolhe pela metade. Saindo, dobra.',
+    'O gato da recepção passou a dormir nele no inverno.',
+    'A Bia guardou um tufo. Diz que dá sorte em prova.',
+  ] },
+  { id: 'sao-bernardo', nome: 'São-bernardo', ficha: [
+    'A maca é pequena. O chão serve.',
+    'Um passo dele vale quatro. Uma soneca também.',
+    'Carregou a sacola da Dona Lurdes até o portão.',
+    'O babador tem bolso. No bolso tem petisco.',
+    'Nos dias de chuva, metade do bairro espera embaixo dele.',
+  ] },
+  { id: 'pastor-australiano', nome: 'Pastor-australiano', ficha: [
+    'Cada olho tem uma ideia diferente. As duas são correr.',
+    'Torceu o ombro num salto que todo mundo aplaudiu.',
+    'Reorganizou a fila da sala por ordem de sono.',
+    'Pega o disco no ar e devolve na mão certa.',
+    'Ensinou o circuito para um filhote. Teve paciência e petisco.',
+  ] },
+  { id: 'basset', nome: 'Basset hound', ficha: [
+    'Pisou na própria orelha. Olhou em volta procurando o culpado.',
+    'A tristeza é só do rosto. O rabo desmente.',
+    'Anda na esteira na velocidade "domingo".',
+    'Seguiu um cheiro até a quitanda e voltou com uma cenoura.',
+    'Canta junto com a sirene da ambulância. Na mesma nota.',
+  ] },
+  { id: 'jack-russell', nome: 'Jack Russell', ficha: [
+    'Pulou a recepção. Literalmente.',
+    'O repouso durou quatro minutos. Recorde pessoal.',
+    'A bolinha entrou na clínica com ficha própria.',
+    'Cavou um buraco na caixa de areia e achou outra bolinha.',
+    'Fez o circuito tão rápido que a Bia pediu para repetir.',
+  ] },
+  { id: 'galgo', nome: 'Galgo', ficha: [
+    'Corre como o vento e deita como uma cortina.',
+    'Chegou magrinho de um abrigo. Ganhou manta e nome.',
+    'O músculo voltou, uma caminhada de cada vez.',
+    'Ocupa o sofá inteiro usando só as pernas.',
+    'Deu uma volta na praça a toda. Voltou para o sofá sorrindo.',
+  ] },
+  { id: 'chow-chow', nome: 'Chow-chow', ficha: [
+    'A língua é azul. Não foi picolé, a gente conferiu.',
+    'Pensa bastante antes de aceitar um carinho.',
+    'Aceitou. Pensou mais um pouco e pediu outro.',
+    'A juba esconde um pescoço que adora massagem.',
+    'Escolheu três pessoas no mundo. Uma usa jaleco vinho.',
+  ] },
+];
+
+/** Raças com a ficha escrita e o desenho ainda a caminho: não aparecem no jogo. */
+const A_CAMINHO = new Set(['shihtzu', 'labrador', 'beagle', ...TODAS_AS_RACAS.slice(12).map((r) => r.id)]);
+export const RACAS = TODAS_AS_RACAS.filter((r) => !A_CAMINHO.has(r.id));

@@ -13,7 +13,7 @@ import {
   PREMIOS_CONQUISTA, PRESENTES_DIARIOS, type Premio,
 } from '../data/premios';
 import { boasVindas } from '../ui/boasVindas';
-import { FONT, closeButton, hudPill, outlinedText, plainText, popupFrame, ribbon, type Popup, mostrarMoedas } from '../ui/kit';
+import { FONT, button, closeButton, hudPill, outlinedText, plainText, popupFrame, ribbon, type Popup, mostrarMoedas } from '../ui/kit';
 import { pedirFundos } from '../ui/fundos';
 import { confettiFx } from '../ui/fx';
 import { COR, TXT } from '../ui/paleta';
@@ -559,33 +559,52 @@ export class PremiosScene extends Phaser.Scene {
     return CORACOES.map((_, k) => this.add.image(x + (k - 2) * lado * 1.05, y, 'combina-coracao').setDisplaySize(lado, lado).setTint(k < cheios ? 0xffffff : 0x9a8aa8).setAlpha(k < cheios ? 1 : 0.35));
   }
 
-  private telaAmigos() {
-    const p = this.quadro('Pacientes amigos', 960);
+  /** Nove por página; sem página pedida, abre onde há coração para receber. */
+  private telaAmigos(pagina?: number) {
+    const POR_PAGINA = 9;
+    const pr = this.g.premios;
+    const paginas = Math.ceil(PATIENTS.length / POR_PAGINA);
+    const pronta = (n: number) => PATIENTS.slice(n * POR_PAGINA, (n + 1) * POR_PAGINA).some((x) => pr.amizade(x.id).pronta);
+    const pag = pagina ?? Math.max(0, Array.from({ length: paginas }, (_, n) => pronta(n)).indexOf(true));
+    const p = this.quadro('Pacientes amigos', 1010);
     const { card } = p;
-    card.add(plainText(this, 0, -396, 'Cada atendimento aproxima. Toque para abrir a ficha.', 21, TXT.suave, 600));
-    PATIENTS.forEach((pac, k) => {
-      const x = ((k % 2) * 2 - 1) * 156;
-      const y = -246 + Math.floor(k / 2) * 258;
-      const a = this.g.premios.amizade(pac.id);
+    const conhecidos = PATIENTS.filter((x) => pr.amizade(x.id).visitas).length;
+    card.add(plainText(this, 0, -420, `Cada atendimento aproxima. Você já conhece ${conhecidos} de ${PATIENTS.length}.`, 21, TXT.suave, 600));
+    PATIENTS.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA).forEach((pac, k) => {
+      const x = ((k % 3) - 1) * 208;
+      const y = -274 + Math.floor(k / 3) * 254;
+      const a = pr.amizade(pac.id);
       const c = this.add.container(x, y);
-      c.add(caixa(this, 0, 0, 300, 246, a.pronta ? 0xfff1b8 : 0xf3e7fe, a.pronta ? 0xffb020 : 0xcdb8e6, 26));
-      const pet = this.add.image(0, 44, pac.sprite).setOrigin(0.5, 1).setDisplaySize(150, 150);
+      c.add(caixa(this, 0, 0, 200, 242, a.pronta ? 0xfff1b8 : 0xf3e7fe, a.pronta ? 0xffb020 : 0xcdb8e6, 26));
+      const pet = this.add.image(0, 40, pac.sprite).setOrigin(0.5, 1).setDisplaySize(142, 142);
       if (!a.visitas) pet.setTint(0x6a548f).setTintMode(Phaser.TintModes.FILL).setAlpha(0.5);
-      c.add([pet, plainText(this, 0, 64, pac.species, 21, TXT.roxoEscuro, 280), ...this.coracoes(0, 98, a.coracoes, 34)]);
+      c.add([pet, plainText(this, 0, 64, pac.species, 19, TXT.roxoEscuro, 188), ...this.coracoes(0, 100, a.coracoes, 28)]);
       if (a.pronta) this.tweens.add({ targets: pet, scaleY: pet.scaleY * 1.06, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      c.setSize(300, 246).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+      c.setSize(200, 242).setInteractive({ useHandCursor: true }).on('pointerup', () => {
         som('toque');
         p.layer.destroy();
         this.telaFicha(pac.id);
       });
       card.add(c);
     });
+    const ir = (n: number) => {
+      p.layer.destroy();
+      this.telaAmigos((n + paginas) % paginas);
+    };
+    card.add([
+      button(this, -190, 424, 150, 70, 'Voltar', COR.roxo, COR.roxoEscuro, () => ir(pag - 1), 24),
+      button(this, 190, 424, 150, 70, 'Mais', COR.roxo, COR.roxoEscuro, () => ir(pag + 1), 24),
+    ]);
+    // uma bolinha por página; amarela quando há coração para receber ali
+    const g = this.add.graphics();
+    for (let n = 0; n < paginas; n++) g.fillStyle(n === pag ? COR.roxoEscuro : pronta(n) ? 0xffb020 : 0xcdb8e6, 1).fillCircle((n - (paginas - 1) / 2) * 34, 422, n === pag ? 11 : 8);
+    card.add(g);
   }
 
   private telaFicha(id: string) {
     const pac = PATIENTS.find((x) => x.id === id)!;
     const a = this.g.premios.amizade(id);
-    const p = popupFrame(this, pac.species, 680, 1020, () => this.telaAmigos(), { cy: 670 });
+    const p = popupFrame(this, pac.species, 680, 1020, () => this.telaAmigos(Math.floor(PATIENTS.indexOf(pac) / 9)), { cy: 670 });
     const { card } = p;
     card.add(this.add.image(0, -290, 'brilho').setDisplaySize(330, 330).setTint(0xffd6ec));
     const pet = this.add.image(0, -170, pac.sprite).setOrigin(0.5, 1).setDisplaySize(240, 240);

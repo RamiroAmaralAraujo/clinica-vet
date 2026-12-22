@@ -1,5 +1,6 @@
 // Conteúdo da Sala de espera: quem são os pacientes e o tamanho do problema de cada fase.
-export const PACIENTES_DA_SALA = ['cachorro', 'gato', 'coelho', 'hamster', 'salsicha', 'yorkshire'];
+import { RACAS } from './racas';
+export const PACIENTES_DA_SALA = ['cachorro', 'gato', 'coelho', 'hamster', 'salsicha', 'yorkshire', ...RACAS.map((r) => r.id)];
 
 export interface CfgSala {
   linhas: number;

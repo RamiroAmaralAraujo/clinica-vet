@@ -2,6 +2,7 @@
 // amizade com os pacientes, corrida do bairro, elogios e o que a clínica rende com o jogo fechado.
 // As regras ficam em src/core/Premios.ts.
 import type { PersonagemId } from './historia';
+import { RACAS } from './racas';
 
 /** Um prêmio pode juntar várias coisas. `Game.darPremio` entrega tudo de uma vez. */
 export interface Premio {
@@ -235,6 +236,7 @@ export const PREMIOS_AMIZADE: Premio[] = [{ moedas: 25 }, { energia: 30 }, { fig
 
 /** A ficha de cada paciente: um trecho da história por coração. */
 export const FICHAS: Record<string, string[]> = {
+  ...Object.fromEntries(RACAS.map((r) => [r.id, r.ficha])),
   cao: [
     'Apareceu na feira do bairro e resolveu que todo mundo ali era família.',
     'Mancava da pata de trás. Hoje só manca quando quer petisco.',

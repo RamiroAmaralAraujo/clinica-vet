@@ -8,9 +8,10 @@ export interface NovidadeDef {
   desdeCapitulo: number;
 }
 
-export const EDICAO = 3;
+export const EDICAO = 4;
 
 export const NOVIDADES: NovidadeDef[] = [
+  { icone: 'pet-corgi', nome: 'Raças novas', texto: 'Corgi, husky, border collie e mais. Conheça em Prêmios, Pacientes amigos.', desdeCapitulo: 1 },
   { icone: 'mg-corrida', nome: 'Minigames da cidade', texto: '10 jogos novos! Procure os ícones no mapa: os primeiros já estão abertos.', desdeCapitulo: 2 },
   { icone: 'livro', nome: 'História em 10 capítulos', texto: 'Personagens, casos e lugares novos até o final.', desdeCapitulo: 1 },
   { icone: 'hud-calendario', nome: 'Prêmios todo dia', texto: 'Presente, roleta e tarefas: botão Prêmios.', desdeCapitulo: 1 },

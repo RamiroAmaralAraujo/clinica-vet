@@ -109,6 +109,186 @@
       "altura": 1152,
       "prompt": "half body portrait from the waist up, looking at the viewer, a calm friendly riverside boatman of about 50 years, tanned dark skin, (straw hat:1.3), short gray beard, (teal open shirt over a white tank top:1.2), a coiled rope over the shoulder, warm shy smile",
       "negativo": "woman, young, suit, scrubs, multiple characters, extra fingers, deformed hands, text"
+    },
+    "raca-corgi": {
+      "prompt": "full body of a cute pembroke welsh corgi puppy, orange and white short fur, white blaze and chest, very short legs, long body, big upright pointy ears, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, purple collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-shihtzu": {
+      "prompt": "full body of a cute shih tzu puppy, long silky white and golden brown fur, short flat muzzle, floppy ears covered in long hair, small topknot on the head, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, teal collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-pastor-alemao": {
+      "prompt": "full body of a cute german shepherd puppy, black and tan fur, black saddle on the back, black muzzle, tall upright pointy ears, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, red collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-husky": {
+      "prompt": "full body of a cute siberian husky puppy, black gray and white thick fur, white face mask, upright ears, bright ice blue eyes, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, light blue collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-border-collie": {
+      "prompt": "full body of a cute border collie puppy, long black and white fur, white blaze on the forehead, white chest and collar of fur, semi erect ears, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, pink collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-golden": {
+      "prompt": "full body of a cute golden retriever puppy, long wavy golden fur, floppy ears, feathered chest, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, green collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-labrador": {
+      "prompt": "full body of a cute chocolate brown labrador retriever puppy, short smooth chocolate brown fur, floppy ears, strong body, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, yellow collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-poodle": {
+      "prompt": "full body of a cute white toy poodle, curly fluffy white fur, round pom pom hair on top of the head, long curly floppy ears, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, purple collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-pug": {
+      "prompt": "full body of a cute pug puppy, fawn beige short fur, black face mask, flat wrinkled face, small black folded ears, curly tail, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, teal collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-bulldog-frances": {
+      "prompt": "full body of a cute french bulldog puppy, gray blue short fur with white chest, big upright bat ears, flat face, stocky body, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, red collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-bulldog-ingles": {
+      "prompt": "full body of a cute english bulldog puppy, white and brown patches short fur, wrinkled face, big jowls, small folded ears, very stocky wide body, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, light blue collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-beagle": {
+      "prompt": "full body of a cute beagle puppy, tricolor short fur, black back, brown head, white muzzle and white legs, long floppy ears, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, pink collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-spitz": {
+      "prompt": "full body of a cute orange pomeranian spitz, extremely fluffy round orange fur like a ball, tiny pointy ears, fox like face, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, green collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-maltes": {
+      "prompt": "full body of a cute maltese puppy, long straight silky pure white fur, floppy ears, small black nose, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, yellow collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-chihuahua": {
+      "prompt": "full body of a cute chihuahua puppy, short light fawn cream fur, very big upright ears, apple shaped head, tiny body, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, purple collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-pinscher": {
+      "prompt": "full body of a cute miniature pinscher, short shiny black and tan fur, slim athletic small body, upright pointy ears, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, teal collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-schnauzer": {
+      "prompt": "full body of a cute miniature schnauzer, salt and pepper gray fur, (long white beard and bushy white eyebrows:1.3), folded ears, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, red collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-rottweiler": {
+      "prompt": "full body of a cute rottweiler puppy, short black fur with tan eyebrows, tan cheeks and tan legs, floppy ears, big strong body, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, light blue collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-dalmata": {
+      "prompt": "full body of a cute dalmatian puppy, short white fur with (many black spots:1.3), black floppy ears, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, pink collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-boxer": {
+      "prompt": "full body of a cute boxer dog puppy, short fawn brown fur, black face mask, white chest and white paws, folded ears, square muzzle, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, green collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-doberman": {
+      "prompt": "full body of a cute doberman puppy, short shiny black fur with rust tan markings, long elegant neck, tall slim body, (upright pointy ears:1.2), sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, yellow collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-cocker": {
+      "prompt": "full body of a cute english cocker spaniel puppy, golden red silky fur, (very long wavy floppy ears:1.3), domed head, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, purple collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-shiba": {
+      "prompt": "full body of a cute shiba inu puppy, red orange and cream fur, small triangular upright ears, curled tail, fox like face, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, teal collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-samoieda": {
+      "prompt": "full body of a cute samoyed puppy, very fluffy thick pure white fur, small upright ears, smiling mouth, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, red collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-sao-bernardo": {
+      "prompt": "full body of a cute saint bernard puppy, big fluffy body, white and reddish brown fur, brown patches around the eyes, white blaze, floppy ears, big jowls, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, light blue collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-pastor-australiano": {
+      "prompt": "full body of a cute australian shepherd puppy, (blue merle marbled gray and black fur:1.3), white chest, copper tan legs, folded ears, blue eyes, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, pink collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-basset": {
+      "prompt": "full body of a cute basset hound puppy, tricolor short fur, (extremely long droopy ears:1.3), droopy sad eyes, long body, very short legs, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, green collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-jack-russell": {
+      "prompt": "full body of a cute jack russell terrier puppy, short white fur with brown patches on the head and ears, small folded ears, small athletic body, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, yellow collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-galgo": {
+      "prompt": "full body of a cute greyhound puppy, short light gray fur, very slim body, long thin legs, (long narrow muzzle:1.3), small folded back ears, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, purple collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
+    },
+    "raca-chow-chow": {
+      "prompt": "full body of a cute chow chow puppy, very thick fluffy cinnamon red fur like a lion mane, small round ears, small deep set eyes, broad face, sitting facing the viewer, all four paws visible, big glossy expressive eyes, happy open mouth smile, teal collar with small round gold tag, plain light background",
+      "negativo": "human, person, clothes, multiple animals, multiple dogs, extra tail, extra ears, toy, plush, cropped, (genitals, groin, pink belly, bare skin, nipples, red mark:1.4)",
+      "largura": 832,
+      "altura": 832
     }
   },
   "estilo_fim": "centered, (plain solid white background:1.2), high quality",

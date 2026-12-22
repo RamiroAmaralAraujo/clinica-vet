@@ -14,6 +14,8 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | Ache o bichinho | Arrastar a cena e tocar nos pacientes escondidos antes do tempo acabar. Toque errado e dica tiram segundos. Cenas montadas por semente. | tempo que sobra | capítulo 4 |
 | Hora da ração | Segurar despeja, soltar para (e ainda cai um restinho). Parar na faixa verde de cada paciente. | pontos: na medida 3, bom 2, completou 1 | capítulo 4 |
 | Coral dos bichos | Ouvir a música e tocar nos bichos na mesma ordem; a cada rodada entra uma nota, e nas rodadas 6 e 10, um cantor. Sem música de fundo. Jogo de recorde. | rodadas completas em `CORAL.metas` | capítulo 4 |
+| Esteira aquática | Segurar acelera, soltar desacelera: ficar na faixa do programa e pegar os patinhos. A partir da fase 3, encher ou escoar a água quando ela pede. | parte da sessão no ritmo: `ESTEIRA.metas` | capítulo 2 |
+| Trilha de voltagem | Montar o fio do aparelho até o paciente com peças que somam ou tiram volts, até o valor exato. Tocar gira. Fases por semente, sempre com solução. | movimentos perto do necessário; a dica custa 3 | capítulo 2 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
 
@@ -24,3 +26,18 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 3. Uma cena que estende `CenaMinigame` (`src/scenes/minigames/base.ts`) e entra em `src/scenes/minigames/index.ts`. A base cuida do fundo, do topo, dos cartões de início e fim, do prêmio e do salvamento; a cena só faz `pecas`, `montar`, `comecar`, `passo` e chama `terminar`.
 4. Peças 3D em `arte/blender/minigames.py`, levadas para o jogo por `arte/scripts/minigames_jogo.py`. Fundos pintados em `arte/ia/cenarios.py`.
 5. A folha do mascote de lado e as casas da rua vêm de `arte/meshy/corrida.py` (modelos da Meshy).
+
+## Próximos (fisioterapia animal)
+
+Lista aprovada em 22/12/2026, na ordem de construção. A mecânica pode lembrar jogos conhecidos; arte, nomes e fases são nossos.
+
+1. **Trilha de voltagem** (eletroterapia): montar a trilha do aparelho até o músculo com peças que somam ou tiram volts, até o valor exato.
+2. **Esteira aquática**: velocidade e nível da água para o paciente andar no ritmo certo, sem cansar.
+3. **Pontos de acupuntura**: ligar todos os pontos num traço só, sem repetir caminho.
+4. **Laser que alivia** (laserterapia): girar espelhos para levar a luz aos pontos doloridos.
+5. **Pista de cavaletes**: ritmo; tocar quando cada pata passa por cima da barra.
+6. **Bandagem colorida**: ligar as cores iguais com fitas que cobrem a pata inteira sem se cruzar.
+7. **Desfaz-nó** (massagem): arrastar os pontos do músculo até nenhuma linha ficar cruzada.
+8. **Onda certa** (ultrassom): ajustar altura e largura da onda até encaixar no desenho pedido.
+9. **Quente e frio** (compressas): separar os géis por cor nos potes.
+10. **Cadeirinha sob medida**: soltar os parafusos na ordem certa para montar a cadeirinha de rodas.

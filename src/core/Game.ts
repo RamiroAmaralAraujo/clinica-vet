@@ -6,7 +6,7 @@ import { CHAINS, MAX_LEVEL, type ChainId } from '../data/chains';
 import { Adocao, adocaoNova } from './adocao';
 import { Ajudantes } from './ajudantes';
 import { GENERATORS, GENERATOR_MAX_LEVEL, GENERATOR_UPGRADES, type GeneratorDef, type GeneratorUpgrade } from '../data/generators';
-import { PATIENTS, PET_NAMES } from '../data/patients';
+import { PET_NAMES, sortearPaciente } from '../data/patients';
 import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
 import type { EstadoMundo } from './mundo';
@@ -726,7 +726,7 @@ export class Game {
     }
     const order: Order = {
       id: this.state.nextOrderId++,
-      patientId: pick(PATIENTS, this.rng).id,
+      patientId: sortearPaciente(this.rng).id,
       petName: pick(PET_NAMES, this.rng),
       items,
     };

@@ -86,7 +86,7 @@ def girar(arm, osso, graus, eixo='Y'):
     bpy.context.view_layer.update()
 
 
-def mascote(na_bola=False):
+def mascote(na_bola=False, andando=False):
     """Eixo Y do modelo: positivo leva as patas para a frente. As poses são feitas com ele olhando para -x; o suporte vira depois."""
     sup = importar('mascote/mascote-parado.glb')
     arm = next(o for o in cena.objects if o.type == 'ARMATURE')
@@ -123,6 +123,24 @@ def mascote(na_bola=False):
             f = 2 * math.pi * i / 8
             quadro(f'bola-{i + 1:02d}', -24, 26, 1.2 * math.sin(f), -6 - 5 * math.sin(f), 14 + 24 * math.sin(2 * f), 0, dif=5)
         quadro('bola-09', 26, -20, 14, -46, 40, 0, dif=14)  # escorregando
+        return
+    if andando:  # passo calmo, com as patas em diagonal: esteira aquática e cavaletes
+        for i in range(8):
+            f = 2 * math.pi * i / 8
+            sup.rotation_euler.z = 0
+            sup.location.z = -base + 0.012 * (1 - math.cos(2 * f)) / 2
+            for b in arm.pose.bones:
+                b.matrix_basis = inicial[b.name]
+            bpy.context.view_layer.update()
+            for lado, fase in (('L', 0), ('R', math.pi)):
+                for cima, baixo, p, sinal in ((f'clavicle.{lado}', f'frontLwr.{lado}', f + fase, 1), (f'rearLeg.{lado}_01', f'rearLwr.{lado}', f + fase + math.pi, -1)):
+                    girar(arm, cima, 21 * math.cos(p))
+                    girar(arm, baixo, sinal * 34 * max(0, -math.sin(p)))
+                girar(arm, f'ear.{lado}_01', -4 - 4 * math.sin(2 * f))
+            girar(arm, 'tail1', -(12 + 16 * math.sin(f)))
+            girar(arm, 'neck1', 2 * math.sin(2 * f))
+            sup.rotation_euler.z = R(180 - 16)
+            render(f'anda-{i + 1:02d}')
         return
     n = 10
     for i in range(n):
@@ -174,6 +192,9 @@ quer = lambda n: not filtro or any(f in n for f in filtro)
 if quer('corre'):
     nova()
     mascote()
+if quer('anda'):
+    nova()
+    mascote(andando=True)
 if quer('bola'):
     nova()
     mascote(na_bola=True)
