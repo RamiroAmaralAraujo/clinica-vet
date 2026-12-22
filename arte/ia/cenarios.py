@@ -26,7 +26,7 @@ NEGATIVO = ('(photo, photograph, photorealistic, realistic, hyperrealistic:1.5),
             'animal, dog, puppy, cat, pet, creature:1.7), (text, letters, words, sign, signage, logo, watermark, signature:1.5), frame, border, blurry, '
             'low quality, jpeg artifacts, deformed, scary, horror, dark gloomy')
 # Coisas a evitar só em alguns cenários.
-NEGATIVO_EXTRA = {'fundo-consultorio': '(hospital bed, dentist chair, recliner, armchair, massage table, headrest, pillow:1.4), (kitchen, stove, oven, fridge, food, fruit, dishes, pans:1.5)'}
+NEGATIVO_EXTRA = {'fundo-consultorio': '(table, chair, stool, bed, hospital bed, dentist chair, recliner, armchair, massage table, headrest, pillow:1.4), (kitchen, stove, oven, fridge, food, fruit, dishes, pans:1.5)'}
 CENARIOS = {
     'fundo-bairro': 'cozy residential street of a small brazilian town at late afternoon, colorful little houses with red clay tile roofs, '
                     'green trees, sidewalk, warm orange and lilac sunset sky, the lower third calm, simple and darker, empty street',
@@ -43,9 +43,10 @@ CENARIOS = {
                          'strings of warm glowing light bulbs, (a small low round stone fountain far away in the background:1.1), '
                          '(little wooden market stalls with striped awnings on both sides:1.2), low colorful brazilian colonial houses with clay roofs, trees, '
                          'starry purple night sky, the lower third calm empty stone plaza floor, empty scene',
-    'fundo-consultorio': '(veterinary clinic exam room:1.4), (stainless steel veterinary examination table with a flat purple rubber mat:1.3), '
-                         'medical supply cabinets with medicine bottles, rolled bandages and cotton jars, stethoscope hanging on the wall, medical lamp, '
-                         'lavender walls, cyan accents, big window with daylight, light clean tile floor, the lower third calm empty floor',
+    # a mesa de exame entra depois, feita no Blender (arte/ia/consultorio.py): o modelo só sabe desenhar cadeira de gente
+    'fundo-consultorio': 'bright cheerful veterinary clinic room, (wide empty open floor in the center:1.4), white and cyan cabinets along the walls, '
+                         'shelves with medicine bottles, rolled bandages and cotton jars, small counter with a sink, potted plant, '
+                         '(lavender walls:1.3), big window with daylight, light clean tile floor, the lower third calm empty floor',
     'fundo-hidro': 'indoor hydrotherapy room, (small turquoise swimming pool with clear water:1.3), gentle entry ramp with handrail, a few colorful floating toy balls, '
                    'big bright windows, green potted plants, lavender and cyan tiles, sunny and fresh, the lower third calm',
     'fundo-fisio': 'colorful physiotherapy gym room, big round exercise balls, soft foam floor mats, small foam ramps, little orange training cones, '
