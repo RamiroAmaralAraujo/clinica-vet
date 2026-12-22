@@ -19,6 +19,7 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | Pontos de acupuntura | Passar o dedo por todos os caminhos num traço só; linha dupla passa duas vezes e seta é mão única. Fases por semente, sempre com solução. | poucos passos desfeitos: `GASTOS` | capítulo 3 |
 | Laser que alivia | Tocar nos espelhos para virar e levar a luz a todos os pontos doloridos ao mesmo tempo; o cristal divide a luz. Fases por semente, com o mínimo de toques conferido. | toques perto do mínimo; a dica custa 3 | capítulo 3 |
 | Pista de cavaletes | Ritmo: levantar as patas da frente (toque à direita) e as de trás (à esquerda) quando cada barra passa. A pista acelera e as barras vêm em dupla nas fases altas. | parte dos passos no tempo certo: `CAVALETES.metas` | capítulo 3 |
+| Bandagem colorida | Puxar cada faixa entre as pontas da mesma cor, sem cruzar, até cobrir a pata inteira. Fases por semente, sempre com solução. | gestos além de um por faixa: `BANDAGEM.folga` | capítulo 4 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
 

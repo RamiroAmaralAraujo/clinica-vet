@@ -229,6 +229,25 @@ def icone_dos_cavaletes():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'cavaletes.webp'), quality=90, method=6)
 
 
+def icone_da_bandagem():
+    """Rolo de bandagem rosa e azul com um coração."""
+    q = Image.new('RGBA', (600, 600))
+    d = ImageDraw.Draw(q)
+    esc = '#4a2a6a'
+    for cor, y in (('#2f9bff', 440), ('#ff4d78', 300)):
+        d.rounded_rectangle((230, y - 72, 580, y + 72), 40, fill=esc)
+        d.rounded_rectangle((230, y - 52, 560, y + 52), 26, fill=cor)
+        for x in range(330, 540, 62):
+            d.line([(x, y - 34), (x + 24, y + 34)], fill='#ffffff', width=9)
+    d.ellipse((20, 130, 420, 530), fill=esc)
+    d.ellipse((44, 154, 396, 506), fill='#ffffff')
+    d.arc((86, 196, 354, 464), 0, 360, fill='#d9c9ef', width=14)
+    d.ellipse((140, 250, 226, 336), fill='#ff4d78')
+    d.ellipse((214, 250, 300, 336), fill='#ff4d78')
+    d.polygon([(147, 316), (293, 316), (220, 412)], fill='#ff4d78')
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'bandagem.webp'), quality=90, method=6)
+
+
 def icone_da_trilha():
     """Aparelho de eletroterapia com um raio e o fio colorido."""
     q = Image.new('RGBA', (600, 600))
@@ -301,6 +320,8 @@ def main():
         icone_do_laser()
     if not so or 'cavaletes' in so:
         icone_dos_cavaletes()
+    if not so or 'bandagem' in so:
+        icone_da_bandagem()
     print('ok')
 
 
