@@ -23,3 +23,5 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Fundo da obra | Quem comprava a clínica sem passar pela cidade via um quadrado quebrado atrás dos pedidos; corrigido | No ar |
 | Semanas do bairro | Depois do final da história, o jogo segue com uma meta por semana, cada uma com uma família de itens valendo o dobro e um prêmio no fim. As metas crescem devagar | No ar |
 | Economia de bateria | Opção no menu que deixa o jogo em 30 quadros por segundo, para esquentar e gastar menos | No ar |
+| Primeiros passos com texto | A barra de baixo explica cada passo que a mãozinha mostra no primeiro atendimento | No ar |
+| Apresentação das telas | Na primeira visita, o Téo explica a Diversão e a Dona Lurdes explica os Prêmios | No ar |

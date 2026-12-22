@@ -17,6 +17,7 @@ import { CARTAS, type CartaDef } from '../data/cartas';
 import { FESTA } from '../data/festas';
 import { CENAS, PERSONAGENS, type CenaDef } from '../data/historia';
 import type { Premio } from '../data/premios';
+import { boasVindas } from '../ui/boasVindas';
 import { tocarCena } from '../ui/dialogo';
 import { confettiFx, floatText } from '../ui/fx';
 import { closeButton, FONT, goTo, hudPill, mostrarMoedas, outlinedText, plainText, popupFrame, ribbon, type Popup } from '../ui/kit';
@@ -106,6 +107,7 @@ export class DiversaoScene extends Phaser.Scene {
         this.scene.start('premios', { de: this.de });
       }, 28);
       b.add(this.add.image(-160, -2, 'tile-presente').setDisplaySize(58, 58));
+      boasVindas(this, this.g, 'diversao');
     }
     this.atualizar();
   }

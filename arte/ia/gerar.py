@@ -125,6 +125,8 @@ def main():
         p = cfg['personagens'][nome]
         pos = ', '.join(x for x in (cfg['estilo'], p['prompt'], cfg.get('estilo_fim', '')) if x)
         neg = cfg['negativo'] + (', ' + p['negativo'] if p.get('negativo') else '')
+        for tirar in p.get('permitir', []):  # ex.: rugas suaves em personagem mais velho
+            neg = neg.replace(tirar, '')
         sementes = a.sementes or [random.randint(1, 2**31) for _ in range(a.n)]
         pasta = os.path.join(AQUI, 'saida', nome)
         os.makedirs(pasta, exist_ok=True)

@@ -63,6 +63,13 @@ const ACOES: Record<Exclude<AcaoDaBarra, 'none'>, { w: number; fill: number; edg
   organizar: { w: 136, fill: COR.ciano, edge: COR.cianoEscuro, txt: TXT.cianoEscuro },
 };
 
+/** O que a barra de baixo diz em cada passo da mãozinha (g: gerador, m: juntar, o: entregar). */
+const PASSOS_DA_MAOZINHA: Record<string, [string, string]> = {
+  g: ['Primeiro passo', 'Toque no armário: ele solta um item e gasta 1 de energia'],
+  m: ['Segundo passo', 'Arraste um item para cima do outro igual: eles viram um melhor'],
+  o: ['Terceiro passo', 'O pedido está pronto! Toque no cartão para entregar'],
+};
+
 export class BoardScene extends Phaser.Scene {
   private g!: Game;
   private cellViews: (CellView | null)[] = [];
@@ -1069,6 +1076,7 @@ export class BoardScene extends Phaser.Scene {
     this.handKey = key;
     this.hand?.destroy();
     this.hand = null;
+    this.updateInfo(); // a barra de baixo explica o passo que a mãozinha mostra
     if (!from) return;
     const h = this.add.container(from.x + 14, from.y + 20).setDepth(150);
     const g = this.add.graphics();
@@ -2109,11 +2117,13 @@ export class BoardScene extends Phaser.Scene {
       title = semana.def.nome;
       hint = `${semana.done} de ${semana.goal} pontos. Pedidos com ${semana.def.destaque} valem 2!`;
     }
+    const passo = this.handKey && PASSOS_DA_MAOZINHA[this.handKey[0]];
     let name = '';
     let kind: AcaoDaBarra = 'none';
     let label = '';
     let run = () => {};
-    if (!cell) {
+    if (passo) [title, hint] = passo; // nos primeiros passos nem o item escolhido tira a explicação da barra
+    else if (!cell) {
       const troco = this.g.valorParaDesfazer();
       if (troco > 0) {
         title = 'Item vendido';

@@ -12,6 +12,7 @@ import {
   ALBUM, COLA_POR_TROCA, CONQUISTAS, CORACOES, CORRIDA, ELOGIO, FATIAS_ROLETA, FICHAS, FIGURINHAS, PASSE, PREMIO_ALBUM, PREMIOS_AMIZADE,
   PREMIOS_CONQUISTA, PRESENTES_DIARIOS, type Premio,
 } from '../data/premios';
+import { boasVindas } from '../ui/boasVindas';
 import { FONT, closeButton, hudPill, outlinedText, plainText, popupFrame, ribbon, type Popup, mostrarMoedas } from '../ui/kit';
 import { confettiFx } from '../ui/fx';
 import { COR, TXT } from '../ui/paleta';
@@ -97,6 +98,7 @@ export class PremiosScene extends Phaser.Scene {
         }, 28);
         b.add(this.add.image(-152, -2, 'ingresso').setDisplaySize(56, 56));
       }
+      boasVindas(this, this.g, 'premios');
     }
     this.atualizar();
   }
