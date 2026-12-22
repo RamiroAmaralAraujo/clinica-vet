@@ -23,6 +23,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 | Música de fundo, composta na hora | `src/ui/musica.ts` | `src/core/musica.ts` | — |
 | Carteirinha da doutora | painel em `DiversaoScene.ts` (abre pelo retrato na cidade) | `src/core/carreira.ts` | `src/data/carreira.ts` |
 | Cartas do bairro | painel em `DiversaoScene.ts` (abre pelo envelope na cidade) | `src/core/Cartas.ts` | `src/data/cartas.ts` |
+| Peças da história na cidade (Rede, tenda, reboque, medalhas, apagão) | `src/scenes/MundoScene.ts` (`momentoDaHistoria`) | `cidadeDaHistoria` em `src/core/mundo.ts` | `src/data/historiaCidade.ts`, gerado por `arte/scripts/historia_cidade.py` |
 
 - Um único `Game` (estado e save) é criado em `main.ts` e fica no `registry` do Phaser; todas as telas leem dele. As moedas são uma carteira só para todos os minigames.
 - Cada minigame guarda o próprio progresso dentro do save (`SaveData.combina` para o Combina Pet).

@@ -4,13 +4,14 @@
 import * as Phaser from 'phaser';
 import type { Game } from '../core/Game';
 import { gradeDaTela, profundidadeDeQuemAnda, telaDaGrade, type Ponto } from '../core/construcao';
-import { afastarIcones, camadasVisiveis, choveAgora, figurantes, luzDaHora, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
+import { afastarIcones, camadasVisiveis, choveAgora, cidadeDaHistoria, figurantes, luzDaHora, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
 import { writeSave } from '../core/save';
 import { COLUNAS } from '../data/construcao';
 import { ARTE_OBJETOS, CHAO } from '../data/construcaoArte';
 import { FOCO_DA_TAREFA, type PontoDeInteresse } from '../data/mundo';
 import { AREA_CAMERA, CAMADAS, ESCALA_ARTE, FOLHAS, GUIA, ORIGEM, PONTOS, TAMANHO_MAPA } from '../data/mundoCamadas';
 import { CAPITULOS } from '../data/historia';
+import { PECAS_DA_HISTORIA, type PecaDaHistoria } from '../data/historiaCidade';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
@@ -138,6 +139,7 @@ export class MundoScene extends Phaser.Scene {
     for (const n of Object.keys(CAMADAS)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
     carregarPersonagens(this);
     for (const [n, f] of Object.entries(FOLHAS)) if (!this.textures.exists(`mundo-${n}`)) this.load.spritesheet(`mundo-${n}`, `${base}${n}.webp`, { frameWidth: f.w, frameHeight: f.h });
+    for (const n of Object.keys(PECAS_DA_HISTORIA)) this.load.image(`mundo-historia-${n}`, `${base}historia-${n}.webp`);
     for (const n of Object.keys(CHAO)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
     for (const n of Object.keys(ARTE_OBJETOS)) this.load.image(`mundo-obj-${n}`, `${base}obj-${n}.webp`);
     this.load.image('mundo-icone-maca', `${base}icone-maca.webp`);
@@ -157,6 +159,7 @@ export class MundoScene extends Phaser.Scene {
       return;
     }
     this.carroDaFabrine();
+    this.momentoDaHistoria();
     this.enfeitarParaFesta();
     this.climaDaCidade();
     this.criarPersonagens(visto);
@@ -253,16 +256,55 @@ export class MundoScene extends Phaser.Scene {
     }
   }
 
+  // =============================================================== a história na cidade
+
+  private cidadeAgora() {
+    return cidadeDaHistoria({ capitulo: this.g.chapter(), atendidos: this.g.state.historia.atendidos, completa: this.g.historiaCompleta() });
+  }
+
+  /** Prédio da Rede, tenda de triagem, reboque e medalhas azuis: a cidade muda com os capítulos. */
+  private momentoDaHistoria() {
+    const h = this.cidadeAgora();
+    const por = (n: PecaDaHistoria) => {
+      const p = PECAS_DA_HISTORIA[n];
+      return this.add.image(p.x, MAPA_Y + p.y, `mundo-historia-${n}`).setOrigin(0).setScale(1 / ESCALA).setDepth(profundidade(p.base));
+    };
+    if (h.rede) {
+      this.camadas.get('cidade-casa-4')?.setVisible(false); // a Rede comprou a casa da esquina
+      por(h.rede);
+    }
+    if (h.toldo) por('toldo');
+    if (h.reboque) por('reboque');
+    if (h.medalhas) {
+      const [a, b] = ['cidade-praca-poste-1', 'cidade-praca-poste-2'].map((n) => this.topoDoPoste(n));
+      const curva = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(a.x, a.y), new Phaser.Math.Vector2((a.x + b.x) / 2, (a.y + b.y) / 2 + 70), new Phaser.Math.Vector2(b.x, b.y));
+      const g = this.add.graphics().setDepth(ICONES - 4);
+      g.lineStyle(2.5, 0x4a3a5e, 0.9).strokePoints(curva.getPoints(30));
+      const n = Math.round(curva.getLength() / 34);
+      for (let k = 1; k < n; k++) {
+        const v = curva.getPoint(k / n);
+        const m = this.add.graphics().setPosition(v.x, v.y).setDepth(ICONES - 4);
+        m.fillStyle(0xe8b54a, 1).fillCircle(0, 15, 11).fillStyle(0x3f7fd8, 1).fillCircle(0, 15, 8.5).lineStyle(2, 0x4a3a5e, 0.9).lineBetween(0, 0, 0, 5);
+        m.fillStyle(0xffffff, 0.95).fillEllipse(0, 17, 7, 5.5).fillCircle(-4, 13, 1.7).fillCircle(-1.4, 11, 1.7).fillCircle(1.4, 11, 1.7).fillCircle(4, 13, 1.7);
+        this.tweens.add({ targets: m, angle: { from: -8, to: 8 }, duration: 1100 + (k % 4) * 140, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
+    }
+  }
+
+  /** Onde os cordões se prendem, em cima da lâmpada. */
+  private topoDoPoste(n: string) {
+    return { x: CAMADAS[n].x + CAMADAS[n].w * LAMPADA.x, y: MAPA_Y + CAMADAS[n].y + CAMADAS[n].h * LAMPADA.y - 16 };
+  }
+
   // =============================================================== festa da época
 
   /** Cordões de luzinhas ou bandeirinhas de poste a poste e, em algumas festas, uma peça grande na praça. */
   private enfeitarParaFesta() {
     const f = this.g.festas.placar();
     if (!f) return;
-    const topo = (n: string) => ({ x: CAMADAS[n].x + CAMADAS[n].w * LAMPADA.x, y: MAPA_Y + CAMADAS[n].y + CAMADAS[n].h * LAMPADA.y - 16 });
     const { tipo, cores } = f.def.cordao;
     for (const [a, b] of [['poste-0', 'poste-1'], ['poste-2', 'poste-3'], ['poste-0', 'cidade-praca-poste-1'], ['poste-3', 'cidade-praca-poste-2']]) {
-      const [p, q] = [topo(a), topo(b)];
+      const [p, q] = [this.topoDoPoste(a), this.topoDoPoste(b)];
       const meio = new Phaser.Math.Vector2((p.x + q.x) / 2, (p.y + q.y) / 2 + 46);
       const curva = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(p.x, p.y), meio, new Phaser.Math.Vector2(q.x, q.y));
       const g = this.add.graphics().setDepth(ICONES - 4);
@@ -276,6 +318,7 @@ export class MundoScene extends Phaser.Scene {
           continue;
         }
         g.fillStyle(cor, 1).fillCircle(v.x, v.y + 5, 4.5).fillStyle(0xffffff, 0.8).fillCircle(v.x - 1.5, v.y + 3.5, 1.5);
+        if (this.cidadeAgora().apagao) continue; // sem luz no bairro, as lâmpadas ficam apagadas
         // acima da noite, para brilhar no escuro
         const luz = this.add.image(v.x, v.y + 5, 'brilho').setDisplaySize(34, 34).setTint(cor).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
         this.tweens.add({ targets: luz, alpha: 0.25, duration: 520, delay: (k % cores.length) * 260, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -304,7 +347,13 @@ export class MundoScene extends Phaser.Scene {
   /** A cidade acompanha o relógio do aparelho: entardecer, noite com os postes acesos e, às vezes, chuva. */
   private climaDaCidade() {
     const agora = Date.now();
-    const luz = luzDaHora(new Date(agora).getHours());
+    // no apagão do capítulo 7 é sempre noite, e só a clínica tem luz (o gerador do Mestre Jorge)
+    const { apagao } = this.cidadeAgora();
+    const luz = apagao ? { cor: 0x5a62a8, postes: false } : luzDaHora(new Date(agora).getHours());
+    if (apagao) {
+      const p = ponto('icone-clinica');
+      for (const [lado, alfa] of [[620, 0.55], [300, 0.5]]) this.add.image(p.x, p.y + 200, 'brilho').setDisplaySize(lado, lado * 0.8).setTint(0xffc46a).setAlpha(alfa).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
+    }
     if (luz) {
       this.add.rectangle(W / 2, H / 2, W, H, luz.cor).setScrollFactor(0).setDepth(ICONES - 2).setBlendMode(Phaser.BlendModes.MULTIPLY);
       if (luz.postes) {

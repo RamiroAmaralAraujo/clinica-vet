@@ -15,3 +15,4 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Progresso protegido | O jogo pede ao iPhone para não apagar o progresso quando faltar espaço | No ar |
 | Cartas do bairro | 23 cartas dos personagens, com um presente em cada. Chegam conforme os atendimentos, e cinco delas só depois do final da história | No ar |
 | Página nova no álbum | Gente do bairro: Marina, Ceci, Seu Raul, Mestre Jorge, Nina e Helena | No ar |
+| A cidade segue a história | No capítulo 5 a Rede Focinho Nobre abre na esquina, no 6 ela fecha e surge a tenda de triagem, no 7 vem o apagão, no 8 aparece o reboque, no 9 as medalhas azuis e, depois do final, a Rede vira a Clínica do Duque | No ar |

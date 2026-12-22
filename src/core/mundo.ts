@@ -160,3 +160,15 @@ export function sentido(ini: { y: number }, fim: { y: number }): 'desce' | 'sobe
 export function figurantes(prefixos: string[], existe: (nome: string) => boolean): string[] {
   return prefixos.filter((p) => existe(`${p}-desce`) && existe(`${p}-sobe`));
 }
+
+/** O que a história põe na cidade em cada momento: o prédio da Rede, a tenda de triagem, o reboque, o apagão e as medalhas. */
+export function cidadeDaHistoria(h: { capitulo: number; atendidos: number; completa: boolean }) {
+  const c = h.capitulo;
+  return {
+    rede: c < 5 ? null : h.completa ? ('rede-duque' as const) : c === 6 ? ('rede-fechada' as const) : ('rede-aberta' as const),
+    toldo: c === 6,
+    reboque: c === 8,
+    apagao: c === 7 && h.atendidos >= 20 && h.atendidos < 40,
+    medalhas: c >= 9,
+  };
+}

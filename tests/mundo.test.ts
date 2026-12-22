@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
-import { afastarIcones, camadasVisiveis, caminhoDoCarro, choveAgora, figurantes, limitarCamera, luzDaHora, mudancaDaTarefa, paradaAtual, pontosDeInteresse, sentido, telaInicial } from '../src/core/mundo';
+import { afastarIcones, camadasVisiveis, caminhoDoCarro, choveAgora, figurantes, limitarCamera, luzDaHora, mudancaDaTarefa, paradaAtual, pontosDeInteresse, sentido, telaInicial, cidadeDaHistoria } from '../src/core/mundo';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
 import { casosDoCapitulo } from '../src/data/casos';
@@ -176,5 +176,19 @@ describe('hora e tempo na cidade', () => {
     expect(quantas(4)).toBeGreaterThan(0.04);
     expect(quantas(4)).toBeLessThan(0.25);
     expect(quantas(7)).toBeGreaterThan(0.35);
+  });
+});
+
+describe('a cidade acompanha a história', () => {
+  const em = (capitulo: number, atendidos = 0, completa = false) => cidadeDaHistoria({ capitulo, atendidos, completa });
+  it('a Rede abre no 5, fecha na tosse, volta e muda de nome depois do final', () => {
+    expect([4, 5, 6, 7, 10].map((c) => em(c).rede)).toEqual([null, 'rede-aberta', 'rede-fechada', 'rede-aberta', 'rede-aberta']);
+    expect(em(10, 60, true).rede).toBe('rede-duque');
+  });
+  it('tenda, reboque, apagão e medalhas têm a sua hora', () => {
+    expect([5, 6, 7].map((c) => em(c).toldo)).toEqual([false, true, false]);
+    expect([7, 8, 9].map((c) => em(c).reboque)).toEqual([false, true, false]);
+    expect([em(7, 5), em(7, 25), em(7, 40), em(8, 25)].map((x) => x.apagao)).toEqual([false, true, false, false]);
+    expect([8, 9, 10].map((c) => em(c).medalhas)).toEqual([false, true, true]);
   });
 });
