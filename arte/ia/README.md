@@ -17,3 +17,5 @@ As imagens ficam em `arte/ia/saida/` (fora do git). A escolhida de cada personag
 As raças de cachorro (`raca-<id>` em `personagens.json`, nomes e fichas em `src/data/racas.ts`) vão para o jogo por `racas.py`, que guarda a versão escolhida de cada uma em `escolhidas/racas/`. Algumas foram retocadas à mão (rabo sobrando, manchas na barriga): a versão certa é sempre a de `escolhidas/racas/`, então rode `racas.py` sem argumentos para refazer os arquivos do jogo. Ele também gera `paciente-<id>.webp`, o tamanho grande usado nos minigames.
 
 Os personagens são originais: as descrições não citam nem imitam personagens de outros jogos.
+
+**Ramiro:** o retrato (`escolhidas/ramiro.png`) não sai só do texto. Ele partiu de uma base pintada à mão no computador (formato do rosto, olhos amendoados, cabelo ondulado) e passou pelo img2img de `variar.py` (denoise 0,65 no rosto, 0,55 só no cabelo e 0,42 no conjunto). Para mudar algo nele, parta da imagem escolhida com denoise baixo; gerar do zero dá outra pessoa. As fotos de referência ficam fora do repositório.

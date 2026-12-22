@@ -16,7 +16,7 @@ import os
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 
-from variar import CAES, CARROS, GENTE, regras_do_carro, trocar
+from variar import CAES, CARROS, GENTE, regras_do_carro, trocar, RAMIRO
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CAMADAS = os.path.join(RAIZ, 'arte', 'renders', 'mundo', 'camadas')
@@ -107,6 +107,8 @@ def variantes(nome, carro):
     De chapéu ou gorro, a roupa também muda: senão a mesma pessoa aparece duas vezes na rua."""
     if carro:
         return [(nome, None)] + [(f'{nome}-{cor}', regras_do_carro(nome, cor)) for cor in CARROS[nome][1]]
+    if nome == 'ramiro':
+        return [(nome, RAMIRO)]
     if nome == 'passeio-1-natal-pessoa':
         return [(nome, GENTE['passeio-1-pessoa']['b']), ('passeio-2-natal-pessoa', None)]
     extra = next((k for k in ('-natal', '-chapeu', '-touca') if nome.endswith(k)), None)

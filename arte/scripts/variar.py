@@ -51,6 +51,9 @@ def trocar(im, regras):
 PELE = dict(de=8, ate=40, s=(0.2, 0.62), v=(0.35, 2))
 MORENA, NEGRA = dict(PELE, ks=1.18, kv=0.74), dict(PELE, ks=1.25, kv=0.52)
 
+# o Ramiro tem a pele clara; a do modelo da Meshy saiu alaranjada
+RAMIRO = [dict(de=0, ate=40, s=(0.3, 1.5), v=(0.42, 2), h=22, ks=0.66, kv=1.06)]
+
 # nome da variante: regras. As cores de origem são as dos modelos da Meshy (arte/meshy/README.md)
 GENTE = {
     'pedestre-1': {  # avó: casaco lilás, saia verde-água
