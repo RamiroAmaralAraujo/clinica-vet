@@ -26,7 +26,7 @@
   "cidade-fundo": {
    "x": 0,
    "y": 0,
-   "base": -396.8
+   "base": 1.0
   },
   "chao-seco": {
    "x": 0,
@@ -384,17 +384,17 @@
   },
   "cidade-lado-esq": {
    "x": 0,
-   "y": 607,
-   "base": 793.8
+   "y": 535,
+   "base": 775.1
   },
   "cidade-lado-dir": {
-   "x": 452,
+   "x": 737,
    "y": 0,
    "base": 74.7
   },
   "cidade-frente": {
    "x": 0,
-   "y": 555,
+   "y": 305,
    "base": 2032.6
   }
  },

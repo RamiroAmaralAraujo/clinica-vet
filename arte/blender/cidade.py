@@ -231,18 +231,22 @@ def longe(grupo):
         for k in range(40):
             arvores.append((rnd.uniform(-50, 50), rnd.uniform(31.5, 52)))
     elif grupo == 'frente':
+        # tudo que fica na frente da calçada 2 e longe da praça: sempre desenhado por cima de quem passa
         casas = _fileira(rnd, RUA_FRENTE_Y - 6.2, -46, 46, 7.6)
         for k in range(40):
             arvores.append((rnd.uniform(-50, 50), rnd.uniform(-56, -34)))
+        for s in (-1, 1):
+            casas.append((rnd.choice(MODELOS), s * 43.4, -14.4, rnd.random() < 0.5))
+            for k in range(8):
+                arvores.append((s * rnd.uniform(18, 46), rnd.uniform(-21.6, -19.6)))
     else:
+        # quarteirões dos lados, atrás da calçada 1: sempre desenhados atrás de quem passa
         s = -1 if grupo == 'lado-esq' else 1
         for i, x in enumerate((21.2, 28.6, 36.0, 43.4)):
             casas.append((rnd.choice(MODELOS), s * x, 11.8 + rnd.uniform(-0.3, 0.3), rnd.random() < 0.5))
         casas.append((rnd.choice(MODELOS), s * 43.4, 2.4, rnd.random() < 0.5))
-        casas.append((rnd.choice(MODELOS), s * 43.4, -14.4, rnd.random() < 0.5))
         for k in range(8):
             arvores.append((s * rnd.uniform(18, 46), rnd.uniform(16.2, 18.4)))
-            arvores.append((s * rnd.uniform(18, 46), rnd.uniform(-21.6, -19.6)))
     arbustos = []
     for i, (m, x, y, esp) in enumerate(casas):
         predio(m, x, y, espelhar=esp, rotulo=f'{grupo}-casa{i}')
