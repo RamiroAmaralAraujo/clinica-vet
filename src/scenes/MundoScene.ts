@@ -15,7 +15,7 @@ import { PECAS_DA_HISTORIA, type PecaDaHistoria } from '../data/historiaCidade';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
-import { balaoDoMapa, botaoDiversao, botaoCartas, botaoFesta, botaoPremios, retratoDaDoutora } from '../ui/botoes';
+import { alertaVermelho, balaoDoMapa, botaoDiversao, botaoCartas, botaoFesta, botaoPremios, retratoDaDoutora } from '../ui/botoes';
 import { COR, TXT } from '../ui/paleta';
 import { diaDe } from '../core/dia';
 import { som } from '../ui/som';
@@ -100,7 +100,7 @@ export class MundoScene extends Phaser.Scene {
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
   private mascote?: Phaser.GameObjects.Sprite;
-  private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container; diversao?: Phaser.GameObjects.Container; festa?: Phaser.GameObjects.Container; cartas?: Phaser.GameObjects.Container };
+  private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container; diversao?: Phaser.GameObjects.Container; festa?: Phaser.GameObjects.Container; cartas?: Phaser.GameObjects.Container; ajudantes?: Phaser.GameObjects.Container };
 
   constructor() {
     super('mundo');
@@ -246,6 +246,7 @@ export class MundoScene extends Phaser.Scene {
     this.carteira.patinhas?.setText(String(this.g.state.patinhas));
     this.carteira.alerta.setVisible(this.g.premios.pendentes().length > 0);
     this.carteira.festa?.setVisible(this.g.festas.temPremio());
+    this.carteira.ajudantes?.setVisible(this.g.ajudantes.algumPode());
     this.carteira.cartas?.setVisible(this.g.cartas.fechadas() > 0);
     this.carteira.diversao?.setVisible(this.g.diversao.pendentes().length > 0);
   }
@@ -952,11 +953,23 @@ export class MundoScene extends Phaser.Scene {
     const moedas = outlinedText(this, 126, 52, String(s.coins), 28, TXT.texto, '#ffffff');
     fixo(moedas);
     let patinhas: Phaser.GameObjects.Text | undefined;
+    let ajudantes: Phaser.GameObjects.Container | undefined;
     if (this.g.chapter() >= 2) {
       fixo(hudPill(this, 262, 52, 150));
       fixo(this.add.image(252, 52, 'combina-patinha').setDisplaySize(54, 54));
       patinhas = outlinedText(this, 326, 52, String(s.patinhas), 28, TXT.texto, '#ffffff');
       fixo(patinhas);
+      if (this.g.ajudantes.abertos()) {
+        // depois da reforma, as patinhas são dos ajudantes: tocar nelas abre a lista
+        ajudantes = fixo(alertaVermelho(this, 404, 30)) as Phaser.GameObjects.Container;
+        const area = fixo(this.add.rectangle(330, 52, 180, 70, 0, 0)) as Phaser.GameObjects.Rectangle;
+        area.setInteractive({ useHandCursor: true }).on('pointerup', () => {
+          if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
+          som('toque');
+          this.arrasto = null;
+          abrirDiversao(this, 'ajudantes');
+        });
+      }
     }
     fixo(iconButton(this, 668, 52, 'engrenagem', () => window.dispatchEvent(new CustomEvent('open-menu'))));
     fixo(retratoDaDoutora(this, 566, 52, s.level, () => {
@@ -1007,7 +1020,7 @@ export class MundoScene extends Phaser.Scene {
       fixo(b.botao);
       cartas = b.alerta;
     }
-    this.carteira = { moedas, patinhas, alerta, diversao, festa, cartas };
+    this.carteira = { moedas, patinhas, alerta, diversao, festa, cartas, ajudantes };
     this.atualizarHud();
     const cap = this.g.chapter();
     const rotulo = this.g.semana()?.def.nome ?? `Capítulo ${cap}: ${CAPITULOS[cap - 1].titulo}`;

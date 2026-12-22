@@ -14,6 +14,7 @@ import { FASES } from '../data/combina';
 import {
   BINGO, CHARME, INGREDIENTES, LADEIRA, MEMORIA, MUTIRAO, PASSEIOS, PESCA, PLANTAO, PREMIO_FASE_DO_DIA, PREMIO_PESCA_COMPLETA, TEMAS, VAN,
 } from '../data/diversao';
+import { AJUDANTES, PRECO_AJUDANTE } from '../data/ajudantes';
 import { CARTAS, type CartaDef } from '../data/cartas';
 import { FESTA } from '../data/festas';
 import { CENAS, PERSONAGENS, type CenaDef } from '../data/historia';
@@ -217,7 +218,7 @@ export class DiversaoScene extends Phaser.Scene {
       case 'temas': return d.tema().nome;
       case 'historias': return `${this.cenasVistas().length} cenas`;
       case 'foto': return 'Sorria!';
-      case 'festa': case 'carteirinha': case 'cartas': return ''; // têm o próprio botão na cidade
+      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': return ''; // têm o próprio botão na cidade
     }
   }
 
@@ -243,6 +244,7 @@ export class DiversaoScene extends Phaser.Scene {
       carteirinha: () => this.telaCarteirinha(),
       cartas: () => this.telaCartas(),
       plantao: () => this.telaPlantao(),
+      ajudantes: () => this.telaAjudantes(),
     };
     telas[id]();
   }
@@ -614,6 +616,56 @@ export class DiversaoScene extends Phaser.Scene {
     }));
     else card.add(plainText(this, 0, 322, s.pescaPega ? 'Coleção completa! Continue pescando pelos prêmios.' : `Ache os oito para ganhar ${PREMIO_PESCA_COMPLETA.moedas} moedas, um baú e um coringa.`, 20, TXT.suave, 580));
     this.rodapeDeIngressos(p, 400);
+  }
+
+  // --------------------------------------------------------------- ajudantes
+
+  private telaAjudantes() {
+    const p = this.quadro('Ajudantes', 1070, 660);
+    const { card } = p;
+    const aj = this.g.ajudantes;
+    card.add(plainText(this, -60, -452, 'Os vizinhos querem ajudar! Cada nível vale para sempre.', 21, TXT.roxoEscuro, 420));
+    card.add([encaixada(this, 208, -452, 'combina-patinha', 50), outlinedText(this, 262, -452, String(this.g.state.patinhas), 28, TXT.texto, '#ffffff')]);
+    AJUDANTES.forEach((a, k) => {
+      const y = -346 + k * 146;
+      const nivel = aj.nivel(a);
+      const preco = aj.preco(a);
+      const chegou = this.g.chapter() >= a.desdeCapitulo;
+      const quem = PERSONAGENS[a.quem];
+      card.add(caixa(this, 0, y, 620, 134, chegou ? 0xf3e7fe : 0xe1dbe9, chegou ? 0xcdb8e6 : 0xaaa0b9, 26));
+      const roda = this.add.graphics();
+      roda.fillStyle(chegou ? quem.cor : 0x9b93a8, 1).fillCircle(-244, y, 54);
+      const rosto = encaixada(this, -244, y, `${quem.sprite}-rosto`, 98);
+      if (!chegou) rosto.setTint(0x5a4a78).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45);
+      card.add([roda, rosto]);
+      const linha = (dy: number, t: string, tam: number, cor: string, w = 316) => {
+        const o = this.add.text(-176, y + dy, t, { fontFamily: FONT, fontSize: `${tam}px`, color: cor, fontStyle: 'bold' }).setOrigin(0, 0.5);
+        card.add(o.setScale(Math.min(1, w / o.width)));
+      };
+      linha(-38, a.titulo, 25, TXT.roxoEscuro);
+      if (!chegou) return linha(6, `Chega no capítulo ${a.desdeCapitulo}`, 20, TXT.suave);
+      linha(-6, preco === null ? a.texto(nivel * a.porNivel) : a.texto((nivel + 1) * a.porNivel), 20, preco === null ? '#3f7d1e' : TXT.texto);
+      // bolinhas: uma por nível
+      const bolas = this.add.graphics();
+      PRECO_AJUDANTE.forEach((_, i) => {
+        bolas.fillStyle(i < nivel ? COR.verdeEscuro : 0xb9a9c9, 1).fillCircle(-164 + i * 32, y + 33, 12);
+        bolas.fillStyle(i < nivel ? COR.verde : 0xffffff, 1).fillCircle(-164 + i * 32, y + 32, 9);
+      });
+      card.add(bolas);
+      if (preco === null) return card.add(visto(this, 226, y, 28));
+      const b = botao(this, 222, y, 150, 76, `    ${preco}`, aj.pode(a), () => {
+        if (!aj.melhorar(a)) return;
+        writeSave(this.g.state);
+        this.atualizar();
+        som('premio');
+        vibrar(20);
+        confettiFx(this, W / 2 - 244, 660 + y, 24, 332);
+        floatText(this, W / 2 - 40, 660 + y - 30, nivel ? `Nível ${nivel + 1}!` : 'Obrigada pela ajuda!', '#ffe14d', 334);
+        this.refazer(p, () => this.telaAjudantes());
+      }, 28);
+      b.add(this.add.image(-40, -2, 'combina-patinha').setDisplaySize(42, 42));
+      return card.add(b);
+    });
   }
 
   // --------------------------------------------------------------- plantão relâmpago

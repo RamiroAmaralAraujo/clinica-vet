@@ -101,3 +101,12 @@ function botaoDeCanto(scene: Phaser.Scene, x: number, y: number, v: { icone: str
   botao.on('pointerup', aoTocar);
   return { botao, alerta };
 }
+
+/** Bolinha vermelha com "!" que pulsa, para pôr ao lado de um contador. */
+export function alertaVermelho(scene: Phaser.Scene, x: number, y: number) {
+  const g = scene.add.graphics();
+  g.fillStyle(0xffffff, 1).fillCircle(0, 0, 17).fillStyle(0xd7263d, 1).fillCircle(0, 0, 13);
+  const c = scene.add.container(x, y, [g, outlinedText(scene, 0, -1, '!', 21, '#ffffff', '#8a1020')]);
+  scene.tweens.add({ targets: c, scale: 1.2, duration: 500, yoyo: true, repeat: -1 });
+  return c;
+}

@@ -27,3 +27,4 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Apresentação das telas | Na primeira visita, o Téo explica a Diversão e a Dona Lurdes explica os Prêmios | No ar |
 | Hora do banho | Mais 15 fases no Combina Pet (agora são 75) com uma mecânica nova: combinar em cima da espuma faz ela se espalhar pelo tabuleiro | No ar |
 | Plantão relâmpago | Jogo rápido novo na Diversão: 40 segundos para entregar o item que cada paciente mostra. Com o tempo as opções ficam parecidas e o balão some depressa. Guarda o recorde | No ar |
+| Ajudantes | Depois da reforma as patinhas sobravam. Agora elas chamam seis vizinhos, com cinco níveis cada: mais energia, mais moedas, energia mais rápida, mais experiência, mais tempo para os VIP e armários mais baratos. É só tocar nas patinhas, no alto da tela | No ar |

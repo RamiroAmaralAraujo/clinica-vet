@@ -3,6 +3,7 @@ import { BALANCE, LOCKED_CELLS, PULGAS, START_WRAPPED } from '../data/balance';
 import { BAUS, type BauId } from '../data/baus';
 import { caso, casosDoCapitulo, ULTIMO_CAPITULO, metaDeAtendimentos, type CasoDef } from '../data/casos';
 import { CHAINS, MAX_LEVEL, type ChainId } from '../data/chains';
+import { Ajudantes } from './ajudantes';
 import { GENERATORS, GENERATOR_MAX_LEVEL, GENERATOR_UPGRADES, type GeneratorDef, type GeneratorUpgrade } from '../data/generators';
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { LEVELS, levelDef, unlockedChains } from '../data/progression';
@@ -21,7 +22,7 @@ import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -72,6 +73,7 @@ export class Game {
   readonly diversao: Diversao;
   readonly festas: Festas;
   readonly cartas: Cartas;
+  readonly ajudantes: Ajudantes;
   readonly construcao: Construcao;
   private rng: Rng;
   private vendaDesfazivel: { cell: Cell; index: number; valor: number } | null = null;
@@ -85,6 +87,7 @@ export class Game {
     this.diversao = new Diversao(this, rng);
     this.festas = new Festas(this);
     this.cartas = new Cartas(this);
+    this.ajudantes = new Ajudantes(this);
     this.construcao = new Construcao(this);
     this.relocateFromLocked();
     this.ensureGeneratorsPlaced();
@@ -122,6 +125,7 @@ export class Game {
       mundoVisto: 0,
       turbo: false,
       proximoRelampago: 0,
+      ajudantes: {},
       historia: { capitulo: 1, atendidos: 0, casos: [], semanas: 0, naSemana: 0 },
       pedidosNaAbertura: 0,
       construcao: construcaoNova(),
@@ -144,26 +148,36 @@ export class Game {
 
   // ---------- Energia ----------
 
+  /** Até onde a energia volta sozinha (o café da Dona Lurdes aumenta). */
+  energiaMax(): number {
+    return BALANCE.energyMax + this.ajudantes.bonus('energiaMax');
+  }
+
+  /** Tempo para voltar 1 de energia (a fornada da Marina diminui). */
+  segundosPorEnergia(): number {
+    return BALANCE.energyRegenSeconds - this.ajudantes.bonus('recarga');
+  }
+
   /** Aplica a recarga desde a última atualização (funciona com o app fechado). */
   tickEnergy(now = Date.now()) {
     const s = this.state;
-    if (s.energy >= BALANCE.energyMax) {
+    if (s.energy >= this.energiaMax()) {
       s.energyUpdatedAt = now;
       return;
     }
-    const period = BALANCE.energyRegenSeconds * 1000;
+    const period = this.segundosPorEnergia() * 1000;
     const gained = Math.floor((now - s.energyUpdatedAt) / period);
     if (gained > 0) {
-      s.energy = Math.min(BALANCE.energyMax, s.energy + gained);
+      s.energy = Math.min(this.energiaMax(), s.energy + gained);
       s.energyUpdatedAt += gained * period;
-      if (s.energy >= BALANCE.energyMax) s.energyUpdatedAt = now;
+      if (s.energy >= this.energiaMax()) s.energyUpdatedAt = now;
     }
   }
 
   /** Segundos até a próxima unidade de energia (0 se cheia). */
   secondsToNextEnergy(now = Date.now()): number {
-    if (this.state.energy >= BALANCE.energyMax) return 0;
-    const period = BALANCE.energyRegenSeconds * 1000;
+    if (this.state.energy >= this.energiaMax()) return 0;
+    const period = this.segundosPorEnergia() * 1000;
     return Math.ceil((period - (now - this.state.energyUpdatedAt)) / 1000);
   }
 
@@ -247,7 +261,7 @@ export class Game {
     const target = this.nearestEmpty(index);
     if (target === null) return { ok: false, reason: 'boardFull' };
 
-    const wasFull = this.state.energy >= BALANCE.energyMax;
+    const wasFull = this.state.energy >= this.energiaMax();
     this.state.energy -= gen.energyCost * (turbo ? TURBO.energia : 1);
     if (wasFull) this.state.energyUpdatedAt = now;
 
@@ -406,7 +420,9 @@ export class Game {
     const c = this.state.board[index];
     if (c?.kind !== 'generator') return null;
     const lv = c.nivel ?? 1;
-    return lv >= GENERATOR_MAX_LEVEL ? null : GENERATOR_UPGRADES[lv - 1];
+    if (lv >= GENERATOR_MAX_LEVEL) return null;
+    const up = GENERATOR_UPGRADES[lv - 1];
+    return { ...up, preco: Math.round(up.preco * (1 - this.ajudantes.bonus('oficina') / 100)) };
   }
 
   canUpgradeGenerator(index: number): boolean {
@@ -710,7 +726,7 @@ export class Game {
     const temVip = this.state.orders.some((o) => o.vip);
     if (!temVip && this.state.level >= BALANCE.vipFromLevel && this.rng() > 1 - BALANCE.vipChance) {
       order.vip = true;
-      order.expiresAt = now + BALANCE.vipMinutes * 60000;
+      order.expiresAt = now + (BALANCE.vipMinutes + this.ajudantes.bonus('vip')) * 60000;
     }
     if (this.state.level >= ELOGIO.desdeNivel && this.rng() > 1 - ELOGIO.chance * (this.diversao.temBonus('elogios', now) ? 2 : 1)) order.elogio = true;
     return order;
@@ -785,8 +801,8 @@ export class Game {
     const base = order.items.reduce((sum, it) => sum + 2 ** (it.level - 1), 0);
     const vezes = order.caso ? BALANCE.caseMultiplier : order.vip ? 2 : 1;
     return {
-      coins: Math.round(base * BALANCE.orderCoinMultiplier * vezes * this.diversao.vezesMoedas(now)),
-      xp: Math.max(1, Math.round(base * BALANCE.orderXpMultiplier * (this.diversao.temBonus('xp', now) ? 1.5 : 1))),
+      coins: Math.round(base * BALANCE.orderCoinMultiplier * vezes * this.diversao.vezesMoedas(now) * (1 + this.ajudantes.bonus('moedas') / 100)),
+      xp: Math.max(1, Math.round(base * BALANCE.orderXpMultiplier * (this.diversao.temBonus('xp', now) ? 1.5 : 1) * (1 + this.ajudantes.bonus('xp') / 100))),
       patinhas: order.items.length + (order.caso ? BALANCE.casePaws : order.vip ? 2 : 0) + (this.diversao.temBonus('patinhas', now) ? 1 : 0),
       gift: !!order.vip,
     };
