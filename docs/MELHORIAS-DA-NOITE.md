@@ -38,3 +38,4 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Menu com a cara do jogo | O menu de ajustes ganhou as cores e os botões do jogo, com as opções de teste separadas | No ar |
 | Segunda volta | O Combina Pet foi de 75 para 135 fases: as da segunda volta são desafios já conhecidos, virados no espelho, com outros petiscos e menos jogadas. O caminho das fases também ficou mais leve para o celular | No ar |
 | Caça às medalhas azuis | Nos capítulos 9 e 10, a cidade mostra quantas das 999 medalhas o bairro já juntou. Uma medalha brilha escondida em um canto do mapa a cada três atendimentos, e cada uma conta a história de um paciente antigo do Seu Antônio | No ar |
+| Álbum: Além da esquina | Página nova com seis figurinhas: padaria, quitanda, estrada, Zeca, Dr. Vítor e Otávia. O álbum tem 36 | No ar |

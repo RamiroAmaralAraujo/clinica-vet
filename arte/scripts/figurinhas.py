@@ -11,7 +11,7 @@ CENARIO = Path("public/assets/cenario")
 SAIDA = Path("public/assets/figurinhas")
 LADO = 288
 # nome da figurinha: altura (0 a 1) do centro do recorte no cenário
-RECORTES = {"sitio": 0.38, "parque": 0.4, "hidro": 0.6, "petshop": 0.45, "clinica-noite": 0.5, "praca-festa": 0.62}
+RECORTES = {"sitio": 0.38, "parque": 0.4, "hidro": 0.6, "petshop": 0.45, "clinica-noite": 0.5, "praca-festa": 0.62, "padaria": 0.52, "quitanda": 0.72, "estrada": 0.6}
 
 SAIDA.mkdir(parents=True, exist_ok=True)
 for nome, centro in RECORTES.items():

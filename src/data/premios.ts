@@ -177,6 +177,19 @@ export const ALBUM: ColecaoDef[] = [
       f('festa', 'Festa na praça', 'fig-praca-festa', 3),
     ],
   },
+  {
+    id: 'viagem',
+    nome: 'Além da esquina',
+    premio: { moedas: 400, energia: 80, figurinhas: 1 },
+    figurinhas: [
+      f('padaria', 'Padaria', 'fig-padaria'),
+      f('quitanda', 'Quitanda', 'fig-quitanda'),
+      f('zeca', 'Zeca', 'zeca-rosto'),
+      f('estrada', 'Estrada do Prata', 'fig-estrada', 2),
+      f('vitor', 'Dr. Vítor', 'vitor-rosto', 2),
+      f('otavia', 'Otávia Nobre', 'otavia-rosto', 3),
+    ],
+  },
 ];
 export const FIGURINHAS = ALBUM.flatMap((c) => c.figurinhas);
 export const POR_PACOTE = 3;
