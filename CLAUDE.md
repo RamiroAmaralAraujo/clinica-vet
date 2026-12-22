@@ -1,4 +1,4 @@
-# Projeto: Clínica Vet (jogo de merge, PWA para iPhone)
+# Projeto: VeterAnna (jogo de merge, PWA para iPhone)
 
 - Stack: Phaser 4 + TypeScript + Vite; testes com Vitest; publicado no GitHub Pages pelo workflow em `.github/workflows/deploy.yml`.
 - O dono do projeto não escreve código nem arte: Claude faz tudo. Textos do jogo e da documentação em português do Brasil.

@@ -1,4 +1,4 @@
-# Clínica Vet (protótipo)
+# VeterAnna
 
 Coleção de minigames com tema de clínica veterinária, feita para rodar no iPhone como web app (PWA), sem App Store. O menu principal tem um ícone para cada minigame:
 

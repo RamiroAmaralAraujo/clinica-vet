@@ -48,7 +48,7 @@ export function arrumarMinigames(s: unknown): SaveMinigames {
 }
 
 /** Marca guardada no save de que os jogos do capítulo já foram anunciados. */
-const anuncio = (cap: number) => `minigames_${cap}`;
+const anuncio = (cap: number) => `jogos_${cap}`;
 
 export class Minigames {
   /** A partida de agora gastou energia: três estrelas devolvem uma parte. */

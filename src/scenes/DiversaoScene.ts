@@ -1606,7 +1606,7 @@ export class DiversaoScene extends Phaser.Scene {
     const seguinte = minigamesDoCapitulo(cap + 1).length;
     const alto = 250 + novos.length * 176;
     const { card } = this.quadro('Minigames novos!', alto);
-    card.add(plainText(this, 0, -alto / 2 + 84, `O capítulo ${cap} abriu ${novos.length} jogos na cidade.`, 25, TXT.roxoEscuro, 600));
+    card.add(plainText(this, 0, -alto / 2 + 84, `O capítulo ${cap} abriu ${novos.length === 1 ? 'um jogo' : `${novos.length} jogos`} na cidade.`, 25, TXT.roxoEscuro, 600));
     novos.forEach((m, k) => {
       const y = -alto / 2 + 206 + k * 176;
       const nome = this.add.text(-166, y - 48, m.nome, { fontFamily: FONT, fontSize: '28px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0, 0.5);

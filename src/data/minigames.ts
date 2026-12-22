@@ -20,22 +20,23 @@ export interface MinigameDef {
   recorde?: boolean;
 }
 
-/**
- * Em ordem de capítulo: a cidade abre no 2 e cada capítulo novo libera um jogo da cidade e um de fisioterapia
- * (três no 2 e no 3, para ter o que escolher), combinando com a história quando dá.
- */
+/** Em ordem de capítulo, na divisão escolhida pelo dono do projeto. A cidade abre no 2. */
 export const MINIGAMES: MinigameDef[] = [
   {
-    id: 'banho', nome: 'Banho e tosa', icone: 'mg-esponja', desdeCapitulo: 2, lugar: { x: 650, y: 335 }, fundo: 'fundo-banho',
-    como: 'Dê o banho antes de a água acabar. Guarde na memória o laço que ele pediu e pegue logo as pulgas: elas sujam tudo de novo!',
+    id: 'raiox', nome: 'Raio-X misterioso', icone: 'mg-raiox', desdeCapitulo: 2, lugar: { x: 1180, y: 1190 }, fundo: 'fundo-raiox',
+    como: 'Monte a radiografia antes de acabarem os movimentos e descubra o que ele engoliu. A peça queimada só aparece depois de mexida!',
   },
   {
-    id: 'corrida', nome: 'Corrida do mascote', icone: 'mg-corrida', desdeCapitulo: 2, lugar: { x: 640, y: 1020 }, fundo: 'fundo-bairro', recorde: true,
-    como: 'Toque para pular; de novo no ar, pula mais alto. Do passarinho, não pule! Ossinhos sem deixar nenhum para trás valem até o triplo.',
+    id: 'trilha', fisio: true, nome: 'Trilha de voltagem', icone: 'mg-trilha', desdeCapitulo: 2, lugar: { x: 1150, y: 335 }, fundo: 'fundo-consultorio',
+    como: 'Ligue o aparelho ao paciente. As peças somam ou tiram volts: chegue ao valor exato, sem dar choque no caminho e antes de acabarem os movimentos.',
   },
   {
-    id: 'cavaletes', fisio: true, nome: 'Pista de cavaletes', icone: 'mg-cavaletes', desdeCapitulo: 2, lugar: { x: 1000, y: 1010 }, fundo: 'fundo-parque',
-    como: 'Quando a barra chegar às patas da frente, toque à direita. Às de trás, toque à esquerda. Tropeço cansa, e no meio a pista acelera!',
+    id: 'fisio', nome: 'Fisioterapia na bola', icone: 'mg-fisio', desdeCapitulo: 2, lugar: { x: 1660, y: 640 }, fundo: 'fundo-fisio',
+    como: 'Arraste para os lados e não deixe o mascote escorregar. Pegue ao menos metade dos petiscos, e atenção quando a bola murchar!',
+  },
+  {
+    id: 'acupuntura', fisio: true, nome: 'Pontos de acupuntura', icone: 'mg-acupuntura', desdeCapitulo: 2, lugar: { x: 1510, y: 430 }, fundo: 'fundo-consultorio',
+    como: 'Passe o dedo por todos os caminhos num traço só, sem repetir nenhum. Linha dupla passa duas vezes, e a bandeira é a chegada. Voltar gasta agulha!',
   },
   {
     id: 'vacina', nome: 'Vacina na hora certa', icone: 'remedios-6', desdeCapitulo: 3, lugar: { x: 415, y: 1220 }, fundo: 'fundo-consultorio',
@@ -58,16 +59,16 @@ export const MINIGAMES: MinigameDef[] = [
     como: 'Puxe cada faixa até a ponta da mesma cor. As faixas não se cruzam, a pata fica toda coberta, e cada puxada gasta o rolo!',
   },
   {
-    id: 'fisio', nome: 'Fisioterapia na bola', icone: 'mg-fisio', desdeCapitulo: 5, lugar: { x: 1660, y: 640 }, fundo: 'fundo-fisio',
-    como: 'Arraste para os lados e não deixe o mascote escorregar. Pegue ao menos metade dos petiscos, e atenção quando a bola murchar!',
+    id: 'banho', nome: 'Banho e tosa', icone: 'mg-esponja', desdeCapitulo: 5, lugar: { x: 650, y: 335 }, fundo: 'fundo-banho',
+    como: 'Dê o banho antes de a água acabar. Guarde na memória o laço que ele pediu e pegue logo as pulgas: elas sujam tudo de novo!',
   },
   {
-    id: 'acupuntura', fisio: true, nome: 'Pontos de acupuntura', icone: 'mg-acupuntura', desdeCapitulo: 5, lugar: { x: 1510, y: 430 }, fundo: 'fundo-consultorio',
-    como: 'Passe o dedo por todos os caminhos num traço só, sem repetir nenhum. Linha dupla passa duas vezes, e a bandeira é a chegada. Voltar gasta agulha!',
+    id: 'racao', nome: 'Hora da ração', icone: 'mg-racao', desdeCapitulo: 5, lugar: { x: 415, y: 345 }, fundo: 'fundo-cozinha',
+    como: 'Segure o dedo para despejar a ração e solte na faixa verde. Sempre cai mais um restinho. Três potes errados e acabou!',
   },
   {
-    id: 'raiox', nome: 'Raio-X misterioso', icone: 'mg-raiox', desdeCapitulo: 6, lugar: { x: 1180, y: 1190 }, fundo: 'fundo-raiox',
-    como: 'Monte a radiografia antes de acabarem os movimentos e descubra o que ele engoliu. A peça queimada só aparece depois de mexida!',
+    id: 'corrida', nome: 'Corrida do mascote', icone: 'mg-corrida', desdeCapitulo: 6, lugar: { x: 640, y: 1020 }, fundo: 'fundo-bairro', recorde: true,
+    como: 'Toque para pular; de novo no ar, pula mais alto. Do passarinho, não pule! Ossinhos sem deixar nenhum para trás valem até o triplo.',
   },
   {
     id: 'gel', fisio: true, nome: 'Quente e frio', icone: 'mg-gel', desdeCapitulo: 6, lugar: { x: 1100, y: 830 }, fundo: 'fundo-consultorio',
@@ -78,8 +79,8 @@ export const MINIGAMES: MinigameDef[] = [
     como: 'Arraste a cena e ache só os da lista antes de o tempo acabar. Tem fujão que troca de esconderijo!',
   },
   {
-    id: 'trilha', fisio: true, nome: 'Trilha de voltagem', icone: 'mg-trilha', desdeCapitulo: 7, lugar: { x: 1150, y: 335 }, fundo: 'fundo-consultorio',
-    como: 'Ligue o aparelho ao paciente. As peças somam ou tiram volts: chegue ao valor exato, sem dar choque no caminho e antes de acabarem os movimentos.',
+    id: 'cavaletes', fisio: true, nome: 'Pista de cavaletes', icone: 'mg-cavaletes', desdeCapitulo: 7, lugar: { x: 1000, y: 1010 }, fundo: 'fundo-parque',
+    como: 'Quando a barra chegar às patas da frente, toque à direita. Às de trás, toque à esquerda. Tropeço cansa, e no meio a pista acelera!',
   },
   {
     id: 'ambulancia', nome: 'Ambulância no trânsito', icone: 'mg-ambulancia', desdeCapitulo: 8, lugar: { x: 1330, y: 660 }, fundo: 'fundo-bairro',
@@ -88,10 +89,6 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'onda', fisio: true, nome: 'Onda certa', icone: 'mg-onda', desdeCapitulo: 8, lugar: { x: 1510, y: 1190 }, fundo: 'fundo-consultorio',
     como: 'Arraste os controles até a sua onda encaixar na linha branca, e segure um pouquinho. Corra: o aparelho tem tempo contado!',
-  },
-  {
-    id: 'racao', nome: 'Hora da ração', icone: 'mg-racao', desdeCapitulo: 9, lugar: { x: 415, y: 345 }, fundo: 'fundo-cozinha',
-    como: 'Segure o dedo para despejar a ração e solte na faixa verde. Sempre cai mais um restinho. Três potes errados e acabou!',
   },
   {
     id: 'desfazno', fisio: true, nome: 'Desfaz-nó', icone: 'mg-desfazno', desdeCapitulo: 9, lugar: { x: 1700, y: 400 }, fundo: 'fundo-fisio',

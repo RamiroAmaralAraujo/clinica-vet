@@ -1,6 +1,6 @@
 {
-  "name": "Clínica Vet (protótipo)",
-  "short_name": "Clínica Vet",
+  "name": "VeterAnna",
+  "short_name": "VeterAnna",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

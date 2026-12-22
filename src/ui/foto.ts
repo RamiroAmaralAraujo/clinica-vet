@@ -16,7 +16,7 @@ export function tirarFoto(scene: Phaser.Scene, legenda: string, aoFechar: () => 
     g.textAlign = 'center';
     g.fillStyle = '#6a3fa0';
     g.font = `800 ${Math.round(pe * 0.3)}px Inter, system-ui, sans-serif`;
-    g.fillText('Clínica Vet da Dra. Fabrine', c.width / 2, img.height + m + pe * 0.42);
+    g.fillText('VeterAnna, da Dra. Fabrine', c.width / 2, img.height + m + pe * 0.42);
     g.fillStyle = '#8e7ca3';
     g.font = `600 ${Math.round(pe * 0.2)}px Inter, system-ui, sans-serif`;
     g.fillText(legenda, c.width / 2, img.height + m + pe * 0.74);

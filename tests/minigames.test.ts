@@ -61,18 +61,21 @@ describe('Minigames da cidade', () => {
     }
   });
 
-  it('cada capítulo a partir do 2 abre jogos novos, em partes iguais e sempre com um de fisioterapia', () => {
-    expect(minigamesDoCapitulo(1)).toEqual([]); // a cidade ainda não abriu
-    let total = 0;
-    for (let cap = 2; cap <= 10; cap++) {
-      const abre = minigamesDoCapitulo(cap);
-      total += abre.length;
-      expect(abre.length, `capítulo ${cap}`).toBe(cap <= 3 ? 3 : 2);
-      expect(abre.some((m) => m.fisio) && abre.some((m) => !m.fisio), `capítulo ${cap}`).toBe(true);
-    }
-    expect(total).toBe(MINIGAMES.length);
-    const caps = MINIGAMES.map((m) => m.desdeCapitulo);
-    expect(caps).toEqual([...caps].sort((a, b) => a - b));
+  it('cada capítulo abre os jogos escolhidos para ele, e todo capítulo a partir do 2 abre algum', () => {
+    const ORDEM: Record<number, string[]> = {
+      1: [], // a cidade ainda não abriu
+      2: ['raiox', 'trilha', 'fisio', 'acupuntura'],
+      3: ['vacina', 'cadeirinha', 'esteira'],
+      4: ['sala', 'bandagem'],
+      5: ['banho', 'racao'],
+      6: ['corrida', 'gel'],
+      7: ['ache', 'cavaletes'],
+      8: ['ambulancia', 'onda'],
+      9: ['desfazno'],
+      10: ['coral', 'laser'],
+    };
+    for (const [cap, ids] of Object.entries(ORDEM)) expect(minigamesDoCapitulo(Number(cap)).map((m) => m.id), `capítulo ${cap}`).toEqual(ids);
+    expect(Object.values(ORDEM).flat()).toEqual(MINIGAMES.map((m) => m.id));
   });
 
   it('os jogos do capítulo são anunciados uma vez só, e o capítulo seguinte anuncia os dele', () => {
