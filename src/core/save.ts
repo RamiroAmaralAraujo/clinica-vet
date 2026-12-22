@@ -1,6 +1,7 @@
 import { Game, SAVE_VERSION } from './Game';
 import { CENAS } from '../data/historia';
 import { premiosNovos } from './Premios';
+import { construcaoDoMapaAntigo } from './construcao';
 import type { SaveData } from './types';
 import { BALANCE } from '../data/balance';
 import { RETIRED_PATIENTS } from '../data/patients';
@@ -97,6 +98,12 @@ export function migrate(data: any): SaveData | undefined {
     const passadas = CENAS.filter((c) => c.nova && (cap > c.quando.capitulo || (cap === c.quando.capitulo && cap < 4 && feitas > (c.quando.reforma ?? feitas)))).map((c) => c.id);
     out.seenChapters = [...new Set([...(out.seenChapters ?? []), ...passadas])];
   }
+  // v8 -> v9: o terreno virou uma grade que o jogador arruma. O que a reforma já tinha posto no mapa continua lá
+  // (o que ainda não apareceu entra quando o mapa mostrar).
+  const obra = out.construcao;
+  if (data.version < 9 || !obra || !Array.isArray(obra.itens) || typeof obra.proximoId !== 'number') {
+    out.construcao = construcaoDoMapaAntigo(Math.min(out.mundoVisto, out.reforma.length));
+  } else if (!obra.guardados || typeof obra.guardados !== 'object') obra.guardados = {};
   // campos que faltarem dentro dos prêmios (saves mexidos à mão) voltam ao começo
   out.premios = { ...premiosNovos(Date.now()), ...out.premios };
   return out;

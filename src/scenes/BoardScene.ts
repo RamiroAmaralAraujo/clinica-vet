@@ -13,7 +13,7 @@ import { Game, type GameEvent } from '../core/Game';
 import { writeSave } from '../core/save';
 import type { Cell, Order } from '../core/types';
 import { COR, TXT } from '../ui/paleta';
-import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel, plainText, popupFrame, ribbon } from '../ui/kit';
+import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel, plainText, popupFrame, ribbon, mostrarMoedas } from '../ui/kit';
 import { confettiFx, floatText, flyArc, heartsFx, punch, smokeFx } from '../ui/fx';
 import { tocarCena } from '../ui/dialogo';
 import { mostrarGanho } from '../ui/premio';
@@ -281,13 +281,13 @@ export class BoardScene extends Phaser.Scene {
 
   /** A clínica do mini mundo: a velha até a última tarefa da reforma, depois a nova. */
   private clinicTexture() {
-    return this.g.state.reforma.length >= TAREFAS_REFORMA.length ? 'mundo-clinica-nova' : 'mundo-clinica-velha';
+    return this.g.state.reforma.length >= TAREFAS_REFORMA.length ? 'mundo-obj-clinica-nova-0' : 'mundo-obj-clinica-velha-0';
   }
 
   /** Imagem do painel da reforma: a próxima peça em silhueta (ou a clínica pronta, no fim). */
   private imagemDaReforma() {
     const t = this.g.nextRenovation();
-    return `mundo-${t ? IMAGEM_DA_TAREFA[t.id] : 'clinica-nova'}`;
+    return `mundo-${t ? IMAGEM_DA_TAREFA[t.id] : 'obj-clinica-nova-0'}`;
   }
 
   /** Ajusta a imagem para caber num quadrado de `lado` px sem distorcer. */
@@ -405,7 +405,7 @@ export class BoardScene extends Phaser.Scene {
       r.arc(50, HUD_Y, 41, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
       r.strokePath();
     }
-    this.hud.coins.setText(String(s.coins));
+    mostrarMoedas(this.hud.coins, s.coins, 88);
     this.hud.paws.setText(String(s.patinhas));
     this.hud.taskAlert.setVisible(this.g.canRenovate() || this.g.canBuyClinic());
     this.hud.premiosAlert.setVisible(this.g.premios.pendentes().length > 0);

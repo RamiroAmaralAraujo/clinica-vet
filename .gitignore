@@ -20,3 +20,6 @@ arte/renders/mundo/camadas/*.png
 arte/meshy/previas/cidade/*-0[1-8].png
 arte/meshy/previas/cidade/carro-*-desce.png
 arte/meshy/previas/cidade/carro-*-sobe.png
+
+# renders do modo construção (refazer com arte/blender/construcao_sprites.py)
+arte/renders/mundo/construcao/

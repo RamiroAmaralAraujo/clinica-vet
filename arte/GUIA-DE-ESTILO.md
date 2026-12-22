@@ -66,6 +66,7 @@ Pacientes atuais: vira-lata caramelo, gato cinza e branco, coelho, hamster, sals
 | Fundo | Cenário pintado do capítulo (rua do bairro, fachada da clínica ou recepção), escurecendo para roxo-noite atrás dos pedidos e do tabuleiro. |
 | Tabuleiro | Casas encostadas em xadrez lavanda bem suave, moldura fina ciano. Itens ocupam quase a casa toda, com contorno roxo-escuro e sombra de contato. Casas bloqueadas são caixas de papelão com selo do nível. |
 | Seleção e arraste | Cantoneiras amarelas pulsando na seleção; cantoneiras brancas na casa de destino; itens iguais pulsam ao levantar um item. |
+| Modo construção | Cidade apagada em volta, linhas brancas da grade e borda ciano no terreno. Pegada verde onde cabe, vermelha onde não cabe, com cantoneiras amarelas. Loja em gaveta roxa embaixo. |
 | Item pedido | Casa verde com visto branco embaixo do item que algum paciente quer. |
 | HUD | Medalha dourada com o nível e anel ciano de experiência; pílulas claras com ícone 3D (energia com "+" verde, moedas, patinhas); botões quadrados de prêmios (rosa, com o presente), história (dourado) e casa (roxo). Alerta vermelho com "!" quando há prêmio. |
 | Pedidos | Retrato grande do paciente saindo de uma bandeja creme; itens em quadradinhos brancos que ficam verdes com visto; moedas e patinhas no rodapé; pronto = bandeja verde-limão e botão verde com ✓. VIP com moldura dourada e relógio. |
