@@ -65,6 +65,11 @@ html, body {
 #menu button.secondary { background: #e2e8f0; color: #334155; }
 #menu button.danger { background: #ef4444; }
 #menu select { font-size: 15px; padding: 9px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; }
+#menu details { font-size: 15px; color: #64748b; }
+#menu details[open] { display: flex; flex-direction: column; gap: 8px; }
+#menu details button, #menu details textarea { width: 100%; margin-top: 8px; box-sizing: border-box; }
+#menu summary { padding: 4px 0; text-align: center; }
+#menu .panel { max-height: 92vh; overflow-y: auto; }
 #menu textarea { font-size: 14px; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; user-select: text; -webkit-user-select: text; }
 #menu-status { margin: 0; color: #16a34a; min-height: 1.2em; font-size: 15px; }
 
@@ -74,3 +79,25 @@ html, body {
 #foto p { margin: 0; color: #fff; font: 600 14px system-ui, sans-serif; }
 #foto button { margin: 0 6px; padding: 13px 22px; border: 0; border-radius: 14px; background: #43c463; color: #fff; font: 700 16px system-ui, sans-serif; }
 #foto button.secondary { background: #e2e8f0; color: #334155; }
+
+/* aviso por cima de tudo (progresso recuperado, versão antiga) */
+#aviso { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(26, 15, 46, 0.85); }
+#aviso div { max-width: 340px; padding: 24px; border-radius: 22px; background: #fff8ec; text-align: center; }
+#aviso p { margin: 0 0 18px; color: #3b2a55; font: 600 18px/1.4 system-ui, sans-serif; }
+#aviso button { padding: 13px 26px; border: 0; border-radius: 14px; background: #43c463; color: #fff; font: 700 17px system-ui, sans-serif; }
+
+/* menu com a cara do jogo: papel creme, borda roxa e botões com espessura */
+#menu { background: rgba(26, 15, 46, 0.72); }
+#menu .panel { background: #fff8ec; border: 5px solid #8859b1; border-radius: 28px; box-shadow: 0 8px 0 #5b2f86; padding: 0 16px 16px; gap: 11px; }
+#menu h2 { position: sticky; top: 0; z-index: 1; margin: 0 -16px 4px; padding: 12px; background: #42c9e0; color: #fff; text-align: center; font: 800 24px system-ui, sans-serif; text-shadow: 0 2px 0 #1f7f95; }
+#menu .par { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+#menu button { padding: 11px 8px; border-radius: 16px; background: #43c463; box-shadow: 0 4px 0 #2b8f45; font: 700 16px system-ui, sans-serif; }
+#menu .par button { font-size: 14px; }
+#menu button:active { transform: translateY(3px); box-shadow: none; }
+#menu button.secondary { background: #eadcfb; color: #4a2d78; box-shadow: 0 4px 0 #c3a8e0; }
+#menu button.danger { background: #ef5a5a; box-shadow: 0 4px 0 #b43434; }
+#menu details, #menu summary { color: #7a6a92; font-weight: 600; }
+#menu select, #menu textarea { border: 2px solid #c3a8e0; border-radius: 12px; color: #3b2a55; }
+#menu fieldset { display: flex; flex-direction: column; gap: 11px; margin: 0; padding: 8px 12px 14px; border: 2px dashed #c3a8e0; border-radius: 16px; }
+#menu legend { padding: 0 8px; color: #7a6a92; font: 600 14px system-ui, sans-serif; }
+#menu-status:empty { display: none; }

@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { Game } from './core/Game';
-import { clearSave, exportSave, importSave, loadSave, lockSaves, writeSave } from './core/save';
+import { clearSave, exportSave, importSave, loadSave, lockSaves, nomeDaCopia, writeSave } from './core/save';
+import { avisar } from './ui/aviso';
 import { dinheiroDeTeste, pularParaCapitulo } from './core/teste';
 import { BoardScene } from './scenes/BoardScene';
 import { usarImagensLeves } from './ui/arquivos';
@@ -17,7 +18,8 @@ import { ligarMusica } from './ui/musica';
 import { ajustes, mudarAjuste, som, temVibracao } from './ui/som';
 import './style.css';
 
-const game = new Game(loadSave());
+const aberto = loadSave();
+const game = new Game(aberto.data);
 dinheiroDeTeste(game.state);
 writeSave(game.state);
 
@@ -103,6 +105,41 @@ for (const [id, chave, nome] of [['btn-som', 'som', 'Som'], ['btn-musica', 'musi
   if (chave === 'vibrar') b.hidden = !temVibracao;
   pintar();
 }
+// cópia do progresso em arquivo: no iPhone abre a folha de compartilhar (Arquivos, mensagem, e-mail)
+document.getElementById('btn-copia')!.onclick = async () => {
+  const arquivo = new File([exportSave(game.state)], nomeDaCopia(), { type: 'text/plain' });
+  try {
+    if (navigator.canShare?.({ files: [arquivo] })) await navigator.share({ files: [arquivo] });
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(arquivo);
+      a.download = arquivo.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    }
+    status.textContent = 'Cópia pronta. Guarde o arquivo em um lugar seguro.';
+  } catch {
+    status.textContent = 'A cópia não foi guardada.';
+  }
+};
+/** Troca o progresso deste aparelho pelo da cópia. */
+function usarCopia(codigo: string, falhou: string) {
+  const data = importSave(codigo);
+  if (!data) {
+    status.textContent = falhou;
+    return;
+  }
+  lockSaves();
+  writeSave(data, true);
+  location.reload();
+}
+const arquivoDaCopia = document.getElementById('arquivo-copia') as HTMLInputElement;
+document.getElementById('btn-abrir-copia')!.onclick = () => arquivoDaCopia.click();
+arquivoDaCopia.onchange = async () => {
+  const arquivo = arquivoDaCopia.files?.[0];
+  arquivoDaCopia.value = '';
+  if (arquivo) usarCopia(await arquivo.text(), 'Este arquivo não é uma cópia do jogo, ou é de uma versão mais nova.');
+};
 document.getElementById('btn-export')!.onclick = async () => {
   saveBox.value = exportSave(game.state);
   saveBox.select();
@@ -113,16 +150,7 @@ document.getElementById('btn-export')!.onclick = async () => {
     status.textContent = 'Copie o código acima e guarde em um lugar seguro.';
   }
 };
-document.getElementById('btn-import')!.onclick = () => {
-  const data = importSave(saveBox.value);
-  if (!data) {
-    status.textContent = 'Código inválido. Cole o código completo na caixa.';
-    return;
-  }
-  lockSaves();
-  writeSave(data, true);
-  location.reload();
-};
+document.getElementById('btn-import')!.onclick = () => usarCopia(saveBox.value, 'Código inválido. Cole o código completo na caixa.');
 document.getElementById('btn-energy')!.onclick = () => {
   game.state.energy += 50;
   writeSave(game.state);
@@ -153,6 +181,13 @@ resetBtn.onclick = () => {
   clearSave();
   location.reload();
 };
+
+if (aberto.aviso === 'futuro') {
+  avisar('O jogo abriu em uma versão antiga. O seu progresso está guardado: atualize para continuar.', 'Atualizar', async () => {
+    for (const r of (await navigator.serviceWorker?.getRegistrations?.()) ?? []) await r.unregister();
+    location.reload();
+  });
+} else if (aberto.aviso === 'recuperado') avisar('O último salvamento não abriu, então o jogo voltou para a cópia de reserva.', 'Continuar');
 
 // pede ao aparelho para não apagar o progresso quando faltar espaço
 void navigator.storage?.persist?.();

@@ -11,13 +11,50 @@ import { TAREFAS_ANTIGAS, TAREFAS_REFORMA } from '../data/reforma';
 
 const KEY = 'clinica-vet-save';
 
-export function loadSave(): SaveData | undefined {
+/** O último save que abriu sem problema: volta sozinho se o principal estragar. */
+const RESERVA = `${KEY}-reserva`;
+/** O save que não abriu fica guardado aqui, para dar para investigar. */
+const QUEBRADO = `${KEY}-quebrado`;
+
+export type SaveAberto = { data?: SaveData; aviso?: 'recuperado' | 'futuro' };
+
+function abrir(raw: string | null): SaveData | undefined {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return undefined;
-    return migrate(JSON.parse(raw));
+    return raw ? migrate(JSON.parse(raw)) : undefined;
   } catch {
     return undefined;
+  }
+}
+
+const versaoDe = (raw: string): number => {
+  try {
+    return Number(JSON.parse(raw)?.version) || 0;
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * Abre o progresso do aparelho. Se o save principal estiver estragado, usa a reserva.
+ * Save de uma versão mais nova do jogo (o app abriu desatualizado) não é tocado: avisa e para de salvar.
+ */
+export function loadSave(): SaveAberto {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw && versaoDe(raw) > SAVE_VERSION) {
+      lockSaves();
+      return { aviso: 'futuro' };
+    }
+    const data = abrir(raw);
+    if (data) {
+      localStorage.setItem(RESERVA, raw!);
+      return { data };
+    }
+    if (raw) localStorage.setItem(QUEBRADO, raw);
+    const reserva = abrir(localStorage.getItem(RESERVA));
+    return reserva ? { data: reserva, aviso: 'recuperado' } : {};
+  } catch {
+    return {};
   }
 }
 
@@ -39,7 +76,12 @@ export function writeSave(data: SaveData, force = false) {
 
 export function clearSave() {
   localStorage.removeItem(KEY);
+  localStorage.removeItem(RESERVA); // senão o progresso apagado voltaria
 }
+
+/** Nome do arquivo da cópia, com o dia em que foi feita. */
+export const nomeDaCopia = (agora = new Date()): string =>
+  `clinica-vet-${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}.txt`;
 
 /** Código do save para copiar e colar (backup manual). */
 export function exportSave(data: SaveData): string {
