@@ -5,6 +5,7 @@ import { avisar } from './ui/aviso';
 import { dinheiroDeTeste, pularParaCapitulo } from './core/teste';
 import { BoardScene } from './scenes/BoardScene';
 import { usarImagensLeves } from './ui/arquivos';
+import { ligarCarregamento } from './ui/carregamento';
 import { ALTURA, NITIDEZ, W, textosNitidos } from './ui/tela';
 import { CombinaScene } from './scenes/CombinaScene';
 import { abrirDiversao, DiversaoScene } from './scenes/DiversaoScene';
@@ -26,6 +27,7 @@ writeSave(game.state);
 
 textosNitidos();
 usarImagensLeves();
+ligarCarregamento(() => game.chapter());
 
 // presença: com o app aberto o relógio anda; ficou fora um tempo, a clínica rende (ver Premios.marcarPresenca)
 game.premios.marcarPresenca();

@@ -21,7 +21,7 @@ function imagensLeves(): Plugin {
     async buildStart() {
       const nomes = readdirSync(join(publico, 'assets'), { recursive: true, withFileTypes: true })
         .filter((f) => f.isFile())
-        .map((f) => join(f.parentPath, f.name).slice(publico.length + 1));
+        .map((f) => join(f.parentPath, f.name).slice(publico.length + 1).replaceAll('\\', '/'));
       await Promise.all(
         nomes.map(async (nome) => {
           let dados: Buffer = readFileSync(join(publico, nome));
@@ -45,7 +45,11 @@ function imagensLeves(): Plugin {
         }),
       );
     },
-    transformIndexHtml: () => [{ tag: 'script', children: `window.ARQUIVOS=${JSON.stringify(lista)}`, injectTo: 'head-prepend' }],
+    // as imagens da capa são pedidas pela própria página: ganham o carimbo aqui
+    transformIndexHtml: (html) => ({
+      html: html.replace(/(src="[^"]*?)(assets\/marca\/[\w-]+\.\w+)"/g, (tudo, antes, nome) => (lista[nome] ? `${antes}${lista[nome]}"` : tudo)),
+      tags: [{ tag: 'script', children: `window.ARQUIVOS=${JSON.stringify(lista)}`, injectTo: 'head-prepend' }],
+    }),
     closeBundle() {
       for (const [nome, dados] of leves) {
         writeFileSync(join(saida, nome.replace(/\.(png|jpg)$/, '.webp')), dados);

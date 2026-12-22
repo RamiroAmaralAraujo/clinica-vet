@@ -143,17 +143,6 @@ export class MundoScene extends Phaser.Scene {
   preload() {
     prepararCamera(this);
     if (this.textures.exists('mundo-chao-verde')) return;
-    const barra = this.add.graphics();
-    const txt = this.add.text(W / 2, H / 2 - 50, 'Carregando...', { fontFamily: FONT, fontSize: '30px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0.5);
-    this.load.on('progress', (v: number) => {
-      barra.clear();
-      barra.fillStyle(COR.lavandaMedia, 1).fillRoundedRect(160, H / 2, 400, 26, 13);
-      barra.fillStyle(COR.roxo, 1).fillRoundedRect(160, H / 2, Math.max(26, 400 * v), 26, 13);
-    });
-    this.load.once('complete', () => {
-      barra.destroy();
-      txt.destroy();
-    });
     if (!this.textures.exists('hud-moeda')) preloadAssets(this);
     soltarFundos(this, []);
     const base = 'assets/mundo/';

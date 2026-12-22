@@ -101,3 +101,31 @@ html, body {
 #menu fieldset { display: flex; flex-direction: column; gap: 11px; margin: 0; padding: 8px 12px 14px; border: 2px dashed #c3a8e0; border-radius: 16px; }
 #menu legend { padding: 0 8px; color: #7a6a92; font: 600 14px system-ui, sans-serif; }
 #menu-status:empty { display: none; }
+
+/* capa de abertura (.capa) e tela de carregamento (.espera). Medidas na tela do jogo, de 720 de largura: --u é uma unidade. */
+#carga { --v: 0; --u: min(calc(100vw / 720), calc(100vh / 1450)); --baixo: max(calc(16 * var(--u)), env(safe-area-inset-bottom)); position: fixed; inset: 0; z-index: 15; overflow: hidden; background: #6b4fa0; transition: opacity 0.3s; animation: carga-entra 0.18s; }
+#carga.capa { animation: none; }
+#carga.saindo { opacity: 0; }
+#carga[hidden] { display: none; }
+@keyframes carga-entra { from { opacity: 0; } }
+#carga img { position: absolute; -webkit-user-drag: none; pointer-events: none; }
+#carga .fundo { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 46% 100%; }
+#carga.espera .fundo { object-position: 50% 100%; }
+#carga .veu { position: absolute; inset: 0; background: linear-gradient(#3b1f6b66, #3b1f6b00 30%, #3b1f6b00 70%, #2b1642dd); }
+#carga .palco { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(720 * var(--u)); transform: translateX(-50%); }
+#carga .letreiro { left: calc(62 * var(--u)); top: max(calc(56 * var(--u)), env(safe-area-inset-top)); width: calc(596 * var(--u)); filter: drop-shadow(0 6px 8px #2b1e3866); }
+#carga.espera .letreiro { top: max(calc(90 * var(--u)), env(safe-area-inset-top)); }
+#carga .turma { left: calc(-40 * var(--u)); width: calc(800 * var(--u)); bottom: calc(142 * var(--u) + var(--baixo)); }
+#carga.espera .turma { bottom: calc(292 * var(--u) + var(--baixo)); }
+#carga .dica { position: absolute; left: calc(60 * var(--u)); width: calc(600 * var(--u)); bottom: calc(206 * var(--u) + var(--baixo)); box-sizing: border-box; margin: 0; padding: calc(13 * var(--u)) calc(22 * var(--u)) calc(15 * var(--u)); border: calc(6 * var(--u)) solid #8859b1; border-radius: calc(30 * var(--u)); background: #fff8ec; box-shadow: 0 calc(6 * var(--u)) 0 #3d2159; color: #2b1e38; text-align: center; font: 700 calc(24 * var(--u))/1.25 system-ui, sans-serif; }
+#carga .dica b { color: #6e4592; }
+#carga.capa .dica { display: none; }
+#carga .barra { position: absolute; left: calc(74 * var(--u)); width: calc(572 * var(--u)); height: calc(46 * var(--u)); bottom: calc(68 * var(--u) + var(--baixo)); }
+#carga .trilho { position: absolute; inset: 0; overflow: hidden; border-radius: calc(23 * var(--u)); background: url(/assets/marca/patas.svg) 0 0 / calc(71.5 * var(--u)) 100% #2b1642; background-blend-mode: soft-light; box-shadow: 0 0 0 calc(3 * var(--u)) #2b1642, 0 0 0 calc(11 * var(--u)) #8859b1, 0 0 0 calc(15 * var(--u)) #3d2159, 0 calc(8 * var(--u)) 0 calc(15 * var(--u)) #3d2159; }
+#carga .cheio { position: absolute; inset: 0; clip-path: inset(0 calc((1 - var(--v)) * (100% - 46 * var(--u))) 0 0 round calc(23 * var(--u))); transition: clip-path 0.25s linear; background: linear-gradient(#fff8 0 0) calc(12 * var(--u)) calc(5 * var(--u)) / calc(100% - 24 * var(--u)) calc(8 * var(--u)) no-repeat, url(/assets/marca/patas.svg) 0 0 / calc(71.5 * var(--u)) 100%, repeating-linear-gradient(118deg, #fff2 0 calc(16 * var(--u)), #fff0 calc(16 * var(--u)) calc(36 * var(--u))), linear-gradient(90deg, #8859b1, #5f93d0 50%, #42c9e0); }
+#carga .cao { position: absolute; left: calc((46 * var(--u) - 104 * var(--u)) + var(--v) * 526 * var(--u)); bottom: calc(26 * var(--u)); width: calc(122.4 * var(--u)); height: calc(108 * var(--u)); background: url(/assets/minigames/mascote-anda.webp) 0 0 / 400% 200%; transition: left 0.25s linear; animation: cao-anda 0.72s step-end infinite; filter: drop-shadow(0 2px 2px #2b1e3866); }
+@keyframes cao-anda { 0% { background-position: 0 0; } 12.5% { background-position: 33.333% 0; } 25% { background-position: 66.667% 0; } 37.5% { background-position: 100% 0; } 50% { background-position: 0 100%; } 62.5% { background-position: 33.333% 100%; } 75% { background-position: 66.667% 100%; } 87.5% { background-position: 100% 100%; } }
+#carga .coracao { position: absolute; right: calc(-50 * var(--u)); top: calc(-30 * var(--u)); width: calc(105 * var(--u)); overflow: visible; }
+#carga .coracao path { fill: #ff5d7d; stroke: #3d2159; stroke-width: 9; stroke-linejoin: round; paint-order: stroke; }
+#carga .coracao ellipse { fill: #fff; opacity: 0.8; }
+#carga .passo { position: absolute; left: 0; right: 0; bottom: calc(2 * var(--u) + var(--baixo)); margin: 0; text-align: center; color: #fff; font: 800 calc(29 * var(--u))/1.2 system-ui, sans-serif; -webkit-text-stroke: calc(8 * var(--u)) #3d2159; paint-order: stroke fill; }
