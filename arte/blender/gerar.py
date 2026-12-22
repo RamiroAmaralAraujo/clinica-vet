@@ -26,6 +26,9 @@ except ImportError:
 import combina  # noqa: E402  (peças do minigame Combina Pet)
 trabalhos += combina.TRABALHOS
 
+import recompensas  # noqa: E402  (cesta, moedas e ícones de prêmios)
+trabalhos += recompensas.TRABALHOS
+
 for nome, sub, f, opts in trabalhos:
     if args and not any(a in nome for a in args):
         continue
