@@ -4,6 +4,8 @@
 import * as Phaser from 'phaser';
 import type { Game } from '../core/Game';
 import { gradeDaTela, profundidadeDeQuemAnda, telaDaGrade, type Ponto } from '../core/construcao';
+import { ajusteDaFaixa, CALCADAS, CARRO_NO_CHAO, FAIXAS, mundoNaTela, VAGAS, type Rota } from '../core/cidade';
+import { casasLivres } from '../core/mascote';
 import { afastarIcones, camadasVisiveis, choveAgora, cidadeDaHistoria, figurantes, luzDaHora, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
 import { etapaAtual, guiaPronto } from '../core/guia';
 import { decisaoNaRua } from '../core/decisoes';
@@ -11,6 +13,8 @@ import { acharMedalha, medalhaEscondida, medalhasAbertas, medalhasAchadas, medal
 import { writeSave } from '../core/save';
 import { COLUNAS } from '../data/construcao';
 import { ARTE_OBJETOS, CHAO } from '../data/construcaoArte';
+import { BOLINHAS_NATAL, ENFEITES } from '../data/enfeitesArte';
+import { MATO } from '../data/mato';
 import { FOCO_DA_TAREFA, REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
 import { AREA_CAMERA, CAMADAS, ESCALA_ARTE, FOLHAS, GUIA, ORIGEM, PONTOS, TAMANHO_MAPA } from '../data/mundoCamadas';
 import { CAPITULOS, PERSONAGENS } from '../data/historia';
@@ -27,7 +31,8 @@ import { temNovidades } from '../core/novidades';
 import { som } from '../ui/som';
 import { Terreno } from '../ui/terreno';
 import { EdicaoTerreno } from './EdicaoTerreno';
-import { animarPersonagens, carregarPersonagens, ESCALA_FABRINE, ESCALA_MASCOTE, tocar } from '../ui/personagens';
+import { animarPersonagens, carregarPersonagens, ESCALA_FABRINE, sombra, tocar } from '../ui/personagens';
+import { MascoteDaCidade } from '../ui/mascoteDaCidade';
 import { chuva } from '../ui/dialogo';
 import { tirarFoto } from '../ui/foto';
 import { PATIENTS } from '../data/patients';
@@ -39,7 +44,7 @@ import { W, ALTURA as H, prepararCameraDoMapa as prepararCamera, toqueNoMapa as 
 const MAPA_Y = 0; // a cidade ocupa a tela toda; o topo (HUD) fica por cima dela
 /** As camadas são renderizadas com mais pixels que o tamanho lógico (para a tela nítida). */
 const ESCALA = ESCALA_ARTE;
-const ALTURA_FABRINE = 150; // altura do quadro (o corpo fica com uns 105 px; o resto é a folga do aceno)
+const ALTURA_FABRINE = 80; // px do pé ao alto da cabeça
 const VELOCIDADE = 170; // px por segundo
 const ICONES = 5000; // profundidade dos ícones (acima de tudo do mapa)
 
@@ -53,9 +58,8 @@ const FALAS = [
 /** Ponto do mapa em coordenadas do mundo do Phaser. */
 /** Onde fica a lâmpada dentro da imagem de um poste. */
 const LAMPADA = { x: 0.507, y: 0.25 };
-/** Lugar da peça grande da festa, na areia da praça, e as bolinhas da árvore (px do desenho). */
+/** Lugar da peça grande da festa, na areia da praça. */
 const PECA_DA_FESTA = { x: 925, y: 1150 };
-const BOLINHAS = [[78, 190], [120, 144], [92, 96], [142, 186], [60, 150], [112, 200], [84, 140], [118, 96], [40, 196], [100, 170], [138, 150], [104, 66]];
 /** Cantos da cidade onde o bichinho perdido pode estar. */
 const ESCONDERIJOS = [
   { x: 1185, y: 1070 }, // do lado do banco da praça
@@ -69,17 +73,16 @@ const ESCONDERIJOS = [
   { x: 1355, y: 500 }, // cerca da casa amarela
 ];
 const CALCADA_DO_VIZINHO = { x: 800, y: 1090 };
-const CARRO = { x: 640, y: 985 };
-const LADO_CARRO = 297; // px na tela; o meio da imagem é o chão embaixo do carro
+const LADO_CARRO = 258; // px na tela; o meio da imagem é o chão embaixo do carro
 
 function ponto(nome: string) {
   const p = PONTOS[nome];
   return { x: p.x, y: p.y + MAPA_Y };
 }
 
-/** Meio de uma casa da grade no mapa (a linha -1 é a calçada). */
+/** Meio de uma casa da grade no mapa. Na calçada (linha -1), encostado no terreno: os pedestres passam na frente. */
 function casaNaTela(c: Ponto) {
-  return telaDaGrade(c.x + 0.5, c.y + 0.5);
+  return telaDaGrade(c.x + 0.5, c.y + (c.y < 0 ? 0.86 : 0.5));
 }
 
 /** Casa da grade embaixo de um ponto do mapa. */
@@ -104,14 +107,14 @@ export class MundoScene extends Phaser.Scene {
   private inicioCamera?: { x: number; y: number };
   private andando = false;
   private indo = false; // a caminho de um minigame, do toque no ícone até a tela trocar
-  private balaoAberto = false;
   private guia?: Phaser.GameObjects.Container;
   private vizinho?: Phaser.GameObjects.Container;
   private contaMedalhas?: Phaser.GameObjects.Text;
   private conversa?: Phaser.GameObjects.Container;
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
-  private mascote?: Phaser.GameObjects.Sprite;
+  private mascote?: MascoteDaCidade;
+  private mato: { casa: Ponto; img: Phaser.GameObjects.Image }[] = [];
   private carteira!: { moedas: Phaser.GameObjects.Text; patinhas?: Phaser.GameObjects.Text; alerta: Phaser.GameObjects.Container; diversao?: Phaser.GameObjects.Container; festa?: Phaser.GameObjects.Container; cartas?: Phaser.GameObjects.Container; ajudantes?: Phaser.GameObjects.Container; guia?: Phaser.GameObjects.Container };
 
   constructor() {
@@ -125,9 +128,10 @@ export class MundoScene extends Phaser.Scene {
     this.g = this.registry.get('game');
     this.camadas = new Map();
     this.icones = [];
+    this.mato = [];
+    this.mascote = undefined;
     this.andando = false;
     this.indo = false;
-    this.balaoAberto = false;
     this.arrasto = null;
     this.revelando = false;
   }
@@ -158,6 +162,8 @@ export class MundoScene extends Phaser.Scene {
     for (const n of Object.keys(PECAS_DA_HISTORIA)) this.load.image(`mundo-historia-${n}`, `${base}historia-${n}.webp`);
     for (const n of Object.keys(CHAO)) if (!sumiu.has(n)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
     for (const n of Object.keys(ARTE_OBJETOS)) if (!this.textures.exists(`mundo-obj-${n}`)) this.load.image(`mundo-obj-${n}`, `${base}obj-${n}.webp`);
+    const enfeites = Object.keys(ENFEITES).filter((n) => (n.startsWith('mato') ? !sumiu.has('mato') : this.g.festas.placar()?.def.peca === 'arvore-natal'));
+    for (const n of enfeites) if (!this.textures.exists(`mundo-enfeite-${n}`)) this.load.image(`mundo-enfeite-${n}`, `${base}enfeite-${n}.webp`);
     this.load.image('mundo-icone-maca', `${base}icone-maca.webp`);
     if (!this.textures.exists('carro-prata-x-menos')) this.load.image('carro-prata-x-menos', `${base}carro-prata-x-menos.webp`);
   }
@@ -173,6 +179,7 @@ export class MundoScene extends Phaser.Scene {
     const visto = Math.min(this.g.state.mundoVisto, this.g.state.reforma.length);
     for (const n of camadasVisiveis(visto)) this.porCamada(n);
     this.terreno = new Terreno(this, this.g.construcao, visto >= TAREFAS_REFORMA.length, !this.modoEdicao);
+    if (camadasVisiveis(visto).includes('mato')) this.plantarMato();
     if (this.modoEdicao) {
       this.criarEdicao();
       return;
@@ -356,20 +363,50 @@ export class MundoScene extends Phaser.Scene {
     }
     if (!f.def.peca) return;
     const { x, y } = PECA_DA_FESTA;
+    if (f.def.peca === 'arvore-natal') return this.arvoreDeNatal(x, y, f.enfeites / f.total);
     const peca = this.add.image(x, MAPA_Y + y, f.def.peca).setOrigin(0.5, 0.95).setDepth(profundidade(y));
-    peca.setScale((f.def.peca === 'praca-natal' ? 175 : 96) / peca.height);
-    if (f.def.peca === 'praca-junina') {
-      this.tweens.add({ targets: peca, scaleY: peca.scaleY * 1.07, scaleX: peca.scaleX * 0.98, duration: 240, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      this.add.image(x, MAPA_Y + y - 40, 'brilho').setDisplaySize(230, 230).setTint(0xff9a3c).setAlpha(0.6).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
-      return;
-    }
-    // a árvore enche de bolinhas conforme o bairro junta os enfeites
-    const quantas = Math.ceil((BOLINHAS.length * Math.min(f.enfeites, f.total)) / f.total);
-    for (const [bx, by] of BOLINHAS.slice(0, quantas)) {
-      const b = this.add.image(peca.x + (bx - 100) * peca.scaleX, peca.y + (by - peca.height * 0.95) * peca.scaleY, f.def.icone).setDisplaySize(21, 21).setDepth(peca.depth + 0.1);
-      this.tweens.add({ targets: b, angle: { from: -9, to: 9 }, duration: 900 + bx * 3, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    }
-    this.add.image(peca.x, peca.y - peca.displayHeight * 0.88, 'brilho').setDisplaySize(90, 90).setTint(0xffe58a).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
+    peca.setScale(96 / peca.height);
+    this.tweens.add({ targets: peca, scaleY: peca.scaleY * 1.07, scaleX: peca.scaleX * 0.98, duration: 240, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.add.image(x, MAPA_Y + y - 40, 'brilho').setDisplaySize(230, 230).setTint(0xff9a3c).setAlpha(0.6).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
+  }
+
+  private enfeite(nome: string, x: number, y: number) {
+    return this.add.image(x, y, `mundo-enfeite-${nome}`).setOrigin(ENFEITES[nome].x, ENFEITES[nome].y).setScale(1 / ESCALA);
+  }
+
+  /** A árvore da praça enche de bolinhas conforme o bairro junta os enfeites (`parte` vai de 0 a 1). */
+  private arvoreDeNatal(x: number, y: number, parte: number) {
+    const fundo = profundidade(y);
+    this.enfeite('natal', x, MAPA_Y + y).setDepth(fundo);
+    BOLINHAS_NATAL.slice(0, Math.ceil(BOLINHAS_NATAL.length * Math.min(parte, 1))).forEach((p, k) => {
+      const b = this.enfeite(`natal-bola-${(k % 4) + 1}`, x + p.x, MAPA_Y + y + p.y).setDepth(fundo + 0.1);
+      b.setOrigin(0.5, 0.1).setY(b.y - b.displayHeight * (ENFEITES['natal-bola-1'].y - 0.1)); // balança pelo ganchinho
+      this.tweens.add({ targets: b, angle: { from: -8, to: 8 }, duration: 1000 + k * 90, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    });
+    const estrela = this.add.image(x, MAPA_Y + y - 158, 'brilho').setDisplaySize(80, 80).setTint(0xffe58a).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: estrela, alpha: 0.55, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+
+  // =============================================================== mato alto do terreno abandonado
+
+  private plantarMato() {
+    this.mato = MATO.map((m) => {
+      const p = telaDaGrade(m.x, m.y);
+      const img = this.enfeite(`mato-${m.tipo}`, p.x, p.y).setDepth(this.profundidadeEm(p));
+      if (m.espelho) img.setFlipX(true).setOrigin(1 - ENFEITES[`mato-${m.tipo}`].x, img.originY);
+      // o vento passa da esquerda para a direita do terreno
+      this.tweens.add({ targets: img, angle: { from: -1.6, to: 2.2 }, duration: 1500 + (m.tipo * 130), delay: m.x * 90, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      return { casa: { x: m.x, y: m.y }, img };
+    });
+  }
+
+  /** Terreno limpo: o mato é cortado, uma touceira depois da outra. */
+  private cortarMato() {
+    this.mato.forEach(({ img }, k) => {
+      this.tweens.killTweensOf(img);
+      this.tweens.add({ targets: img, scaleY: 0, alpha: 0, angle: 12, delay: k * 18, duration: 320, ease: 'Quad.In', onComplete: () => img.destroy() });
+    });
+    this.mato = [];
   }
 
   // =============================================================== hora, chuva, bichinho perdido e foto
@@ -519,12 +556,12 @@ export class MundoScene extends Phaser.Scene {
     botoes.forEach((b) => b.setScrollFactor(0).setDepth(ICONES + 100));
   }
 
-  /** O carro prateado da avó, parado na guia em frente à clínica. */
+  /** O carro prateado da avó, estacionado na vaga em frente à clínica. */
   private carroDaFabrine() {
     if (!this.textures.exists('carro-prata-x-menos')) return;
-    const { x, y } = CARRO;
+    const { x, y } = mundoNaTela(VAGAS[0]);
     const img = this.add.image(x, MAPA_Y + y, 'carro-prata-x-menos').setDisplaySize(LADO_CARRO, LADO_CARRO);
-    img.setDepth(this.profundidadeEm(img));
+    img.setDepth(this.profundidadeEm(img) + ajusteDaFaixa(VAGAS[0].y));
   }
 
   private porCamada(nome: string, aparecer = false) {
@@ -535,7 +572,6 @@ export class MundoScene extends Phaser.Scene {
     img.setScale(cheia);
     // o chão da cidade fica embaixo de tudo, depois o terreno da clínica, depois o resto pela base
     img.setDepth(nome === 'cidade-chao' ? 0.5 : nome.startsWith('chao-') ? 1 : profundidade(c.base));
-    if (nome === 'entulho') img.setDepth(2);
     this.camadas.set(nome, img);
     if (nome === 'van') this.tweens.add({ targets: img, y: img.y - 2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     if (aparecer) {
@@ -546,6 +582,7 @@ export class MundoScene extends Phaser.Scene {
   }
 
   private tirarCamada(nome: string) {
+    if (nome === 'mato') return this.cortarMato();
     const img = this.camadas.get(nome);
     if (!img) return;
     this.camadas.delete(nome);
@@ -631,8 +668,7 @@ export class MundoScene extends Phaser.Scene {
     const p = casaNaTela(this.fabCasa);
     this.fabrine = this.add.sprite(p.x, p.y, 'mundo-fabrine-parada').setScale(ESCALA_FABRINE);
     this.fabrine.setDepth(this.profundidadeEm(p));
-    this.sombra(this.fabrine, 68);
-    this.destacar(this.fabrine);
+    sombra(this, this.fabrine, 40, 11);
     this.respirar();
     this.fabrine.setInteractive({ useHandCursor: true }).on('pointerup', () => {
       if (this.arrasto?.moveu || this.andando || this.indo) return;
@@ -640,28 +676,16 @@ export class MundoScene extends Phaser.Scene {
       this.falar(FALAS[this.g.chapter() - 1]);
     });
 
-    // o mascote: com a bola na porta da clínica pronta; antes disso, abanando o rabo perto da casinha
+    // o mascote cuida da própria vida pelo terreno; começa perto da casinha ou da porta da clínica pronta
     const pronta = visto >= TAREFAS_REFORMA.length;
     const casinha = this.g.construcao.primeiro('casinha');
-    const mc = this.livre(pronta ? this.aoLadoDaPorta() : casinha ? this.g.construcao.frente(casinha) : casaDoPonto('mascote-casinha'));
-    const mp = casaNaTela(mc);
-    const m = tocar(this.add.sprite(mp.x, mp.y, 'mundo-mascote-bola').setScale(ESCALA_MASCOTE), pronta ? 'mascote-bola' : 'mascote-abanando');
-    this.mascote = m;
-    m.setDepth(this.profundidadeEm(mp));
-    if (pronta) this.balancarNaBola(m);
-    this.sombra(m, 60);
-    m.setInteractive({ useHandCursor: true }).on('pointerup', () => {
-      if (this.arrasto?.moveu) return;
-      heartsFx(this, m.x, m.y - m.displayHeight, 5);
-      this.tweens.add({ targets: m, y: m.y - 16, duration: 160, yoyo: true, ease: 'Quad.Out' });
-    });
-  }
-
-  /** Em cima da bola: ela amassa um pouquinho e ele se inclina para manter o equilíbrio. */
-  private balancarNaBola(m: Phaser.GameObjects.Sprite) {
-    m.setAngle(-2);
-    this.tweens.add({ targets: m, scaleY: ESCALA_MASCOTE * 0.97, scaleX: ESCALA_MASCOTE * 1.02, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.tweens.add({ targets: m, angle: 2.5, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.mascote = new MascoteDaCidade(
+      this,
+      pronta ? this.aoLadoDaPorta() : casinha ? this.g.construcao.frente(casinha) : casaDoPonto('mascote-casinha'),
+      () => casasLivres(this.g.construcao, [this.fabCasa, ...this.mato.map((m) => m.casa)]),
+      (p) => this.profundidadeEm(p),
+      () => !this.arrasto?.moveu,
+    );
   }
 
   /** Casa livre, que dá para alcançar a pé da calçada, mais perto de `c`. */
@@ -678,37 +702,6 @@ export class MundoScene extends Phaser.Scene {
 
   private profundidadeEm(p: Ponto) {
     return profundidadeDeQuemAnda(p, this.terreno.obstaculos);
-  }
-
-  /** Sombrinha no chão que acompanha o personagem. */
-  private sombra(s: Phaser.GameObjects.Sprite, largura = s.displayWidth * 0.7) {
-    const sh = this.add.ellipse(s.x, s.y - 2, largura, 14, 0x2b1e38, 0.25).setDepth(s.depth - 0.5);
-    const seguir = () => sh.setPosition(s.x, s.y - 2).setDepth(s.depth - 0.5).setVisible(s.visible && s.alpha > 0.5);
-    this.events.on('update', seguir);
-    this.events.once('shutdown', () => this.events.off('update', seguir));
-  }
-
-  /**
-   * A Fabrine é a personagem do jogador: um anel lilás pulsando no chão e uma setinha
-   * em cima da cabeça fazem ela aparecer no meio do cenário.
-   */
-  private destacar(s: Phaser.GameObjects.Sprite) {
-    const anel = this.add.graphics();
-    anel.fillStyle(0xb98cff, 0.35).fillEllipse(0, 0, 92, 34);
-    anel.lineStyle(4, 0xffffff, 0.95).strokeEllipse(0, 0, 92, 34);
-    anel.lineStyle(3, 0x8a4fe0, 1).strokeEllipse(0, 0, 80, 28);
-    this.tweens.add({ targets: anel, scaleX: 1.12, scaleY: 1.12, alpha: 0.7, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const seta = this.add.graphics();
-    seta.fillStyle(0x6a2fc0, 1).fillTriangle(-22, -6, 22, -6, 0, 24);
-    seta.fillStyle(0xffe14d, 1).fillTriangle(-15, -2, 15, -2, 0, 17);
-    let sobe = 0;
-    this.tweens.add({ targets: { v: 0 }, v: 1, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut', onUpdate: (tw) => (sobe = (tw.getValue() ?? 0) * 10) });
-    const seguir = () => {
-      anel.setPosition(s.x, s.y - 4).setDepth(s.depth - 0.6);
-      seta.setPosition(s.x, s.y - ALTURA_FABRINE * 0.72 - 24 - sobe).setDepth(s.depth + 0.4).setVisible(!this.balaoAberto);
-    };
-    this.events.on('update', seguir);
-    this.events.once('shutdown', () => this.events.off('update', seguir));
   }
 
   private respirar() {
@@ -768,9 +761,8 @@ export class MundoScene extends Phaser.Scene {
 
   private falar(texto: string) {
     const f = this.fabrine;
-    const c = this.balaoDeFala(f.x, f.y - ALTURA_FABRINE * 0.72 - 30, texto);
-    this.balaoAberto = true;
-    this.tweens.add({ targets: c, alpha: 0, delay: 3400, duration: 400, onComplete: () => { c.destroy(); this.balaoAberto = false; } });
+    const c = this.balaoDeFala(f.x, f.y - ALTURA_FABRINE - 26, texto);
+    this.tweens.add({ targets: c, alpha: 0, delay: 3400, duration: 400, onComplete: () => c.destroy() });
   }
 
   /** Quem passa na calçada responde ao toque; o balão acompanha a caminhada. */
@@ -895,9 +887,11 @@ export class MundoScene extends Phaser.Scene {
           for (const n of m.entram) this.porCamada(n, true);
           if (k >= TAREFAS_REFORMA.length) {
             this.terreno.clinicaNova = true;
-            this.mascoteNaPorta();
           }
           this.terreno.atualizar();
+          // na fachada nova, ele corre até a porta e sobe na bola; antes, só sai de cima do que chegou
+          if (k >= TAREFAS_REFORMA.length) this.mascote?.festejar(this.aoLadoDaPorta());
+          else this.mascote?.refazer();
           for (const id of k >= TAREFAS_REFORMA.length ? [alvo] : novos) {
             const img = this.terreno.imagens.get(id)!;
             const s = img.scale;
@@ -921,60 +915,23 @@ export class MundoScene extends Phaser.Scene {
     });
   }
 
-  /** Quando a fachada nova aparece, o mascote sai da casinha correndo até a porta e pega a bola. */
-  private mascoteNaPorta() {
-    const m = this.mascote;
-    if (!m) return;
-    const g = gradeDaTela(m.x, m.y);
-    const rota = this.g.construcao.caminho({ x: Math.floor(g.x), y: Math.floor(g.y) }, this.livre(this.aoLadoDaPorta())).map(casaNaTela);
-    tocar(m, 'mascote-andando');
-    const correr = (i: number) => {
-      if (i >= rota.length) {
-        tocar(m.setFlipX(false), 'mascote-bola');
-        heartsFx(this, m.x, m.y - m.displayHeight, 4);
-        this.balancarNaBola(m);
-        return;
-      }
-      const alvo = rota[i];
-      // os quadros andam para a esquerda; para a direita, espelha
-      m.setFlipX(alvo.x > m.x + 1);
-      const dist = Phaser.Math.Distance.Between(m.x, m.y, alvo.x, alvo.y);
-      this.tweens.add({
-        targets: m,
-        x: alvo.x,
-        y: alvo.y,
-        duration: (dist / (VELOCIDADE * 1.6)) * 1000,
-        onUpdate: () => m.setDepth(this.profundidadeEm(m)),
-        onComplete: () => correr(i + 1),
-      });
-    };
-    correr(0);
-  }
-
   // =============================================================== a cidade em movimento
 
   /** Carros na rua, pedestres nas calçadas e gente passeando com cachorro, sem parar. */
   private transito() {
     const tem = (n: string) => n in FOLHAS && this.textures.exists(`mundo-${n}`);
-    const faixa = (n: string) => (PONTOS[`${n}-ini`] && PONTOS[`${n}-fim`] ? { ini: ponto(`${n}-ini`), fim: ponto(`${n}-fim`) } : null);
-    const ruas = ['rua-a', 'rua-b'].map(faixa).filter((f) => f !== null);
-    const calcadas = ['calcada-1', 'calcada-2'].map(faixa).filter((f) => f !== null);
     const carros = figurantes(['carro-1', 'carro-2', 'carro-3', 'carro-4'], tem);
     const pedestres = figurantes(['pedestre-1', 'pedestre-2', 'pedestre-3', 'pedestre-4', 'pedestre-5', 'pedestre-6'], tem);
     const passeios = ['passeio-1', 'passeio-2', 'passeio-3'].filter((p) => figurantes([`${p}-pessoa`, `${p}-cao`], tem).length === 2);
 
-    type Rota = { ini: { x: number; y: number }; fim: { x: number; y: number } };
-    // começa no meio do caminho (para a cidade já abrir cheia de gente) e desloca um pouco para o lado
-    const trecho = (f: Rota, t0: number, lado = 0): Rota => ({
-      ini: { x: Phaser.Math.Linear(f.ini.x, f.fim.x, t0), y: Phaser.Math.Linear(f.ini.y, f.fim.y, t0) + lado },
-      fim: { x: f.fim.x, y: f.fim.y + lado },
-    });
+    // começa no meio do caminho: a cidade já abre cheia de gente
+    const trecho = (f: Rota, t0: number): Rota => ({ ini: { x: Phaser.Math.Linear(f.ini.x, f.fim.x, t0), y: f.ini.y }, fim: f.fim });
+    const lado = (f: Rota) => sentido(mundoNaTela(f.ini), mundoNaTela(f.fim));
 
     // cada faixa da rua tem a sua velocidade, então um carro nunca atravessa o da frente
-    ruas.forEach((f, k) => {
+    FAIXAS.forEach(({ rota }, k) => {
       if (!carros.length) return;
-      const vel = 150 + k * 25;
-      const carro = (t0: number) => this.passar(`${Phaser.Utils.Array.GetRandom(carros)}-${sentido(f.ini, f.fim)}`, trecho(f, t0), vel, false);
+      const carro = (t0: number) => this.passar(`${Phaser.Utils.Array.GetRandom(carros)}-${lado(rota)}`, trecho(rota, t0), 150 + k * 25, false);
       carro(Phaser.Math.FloatBetween(0.3, 0.6));
       const vem = () => {
         carro(0);
@@ -982,26 +939,27 @@ export class MundoScene extends Phaser.Scene {
       };
       this.time.delayedCall(Phaser.Math.Between(200, 2500), vem);
     });
-    calcadas.forEach((f) => {
+    // nas calçadas também: cada lado tem um sentido e um passo só, e ninguém atravessa ninguém
+    CALCADAS.flatMap((c) => [c.vai, c.vem]).forEach((rota, k) => {
+      const vel = 44 + (k % 3) * 4;
       const alguem = (t0: number) => {
-        const ida = Math.random() < 0.5;
-        const lado = sentido(ida ? f.ini : f.fim, ida ? f.fim : f.ini);
-        // quem desce anda um pouco mais perto da rua: os dois sentidos não se atropelam
-        const rota = trecho(ida ? f : { ini: f.fim, fim: f.ini }, t0, lado === 'desce' ? 5 : -3);
-        if (passeios.length && Math.random() < 0.35) this.passear(Phaser.Utils.Array.GetRandom(passeios), lado, rota);
-        else if (pedestres.length) this.passar(`${Phaser.Utils.Array.GetRandom(pedestres)}-${lado}`, rota, Phaser.Math.Between(42, 58), true);
+        if (passeios.length && Math.random() < 0.35) this.passear(Phaser.Utils.Array.GetRandom(passeios), lado(rota), trecho(rota, t0), vel);
+        else if (pedestres.length) this.passar(`${Phaser.Utils.Array.GetRandom(pedestres)}-${lado(rota)}`, trecho(rota, t0), vel, true);
       };
-      for (let k = 0; k < 4; k++) alguem(Phaser.Math.FloatBetween(0.15, 0.85));
+      for (const t of [0.28, 0.5, 0.72]) alguem(t + Phaser.Math.FloatBetween(-0.08, 0.08));
       const vem = () => {
         alguem(0);
-        this.time.delayedCall(Phaser.Math.Between(3500, 8000), vem);
+        this.time.delayedCall(Phaser.Math.Between(7000, 15000), vem);
       };
-      this.time.delayedCall(Phaser.Math.Between(300, 3000), vem);
+      this.time.delayedCall(Phaser.Math.Between(300, 6000), vem);
     });
   }
 
-  /** Um figurante atravessa a faixa e some no fim. */
-  private passar(chave: string, f: { ini: { x: number; y: number }; fim: { x: number; y: number } }, vel: number, anda: boolean, atras = 0) {
+  /** Um figurante percorre a rota (em unidades do mundo) e some no fim. `desce` põe ele uns px mais perto da câmera. */
+  private passar(chave: string, rota: Rota, vel: number, anda: boolean, atras = 0, desce = 0) {
+    const [ini, fim] = [mundoNaTela(rota.ini), mundoNaTela(rota.fim)];
+    const f = { ini: { x: ini.x, y: MAPA_Y + ini.y + desce }, fim: { x: fim.x, y: MAPA_Y + fim.y + desce } };
+    const frente = ajusteDaFaixa(rota.ini.y);
     const o = ORIGEM[chave] ?? { x: 0.5, y: 1 };
     const s = this.add.sprite(f.ini.x, f.ini.y, `mundo-${chave}`).setOrigin(o.x, o.y).setScale(1 / ESCALA);
     if (anda) {
@@ -1012,12 +970,12 @@ export class MundoScene extends Phaser.Scene {
     if (!anda) this.tweens.add({ targets: s, scaleY: (1 / ESCALA) * 1.015, duration: 180, yoyo: true, repeat: -1 });
     const dist = Phaser.Math.Distance.BetweenPoints(f.ini, f.fim);
     const pos = { t: -atras / dist };
-    const sombra = this.add.ellipse(0, 0, s.displayWidth * (anda ? 0.55 : 0.8), anda ? 12 : 22, 0x2b1e38, 0.22);
+    const chao = anda ? this.add.ellipse(0, 0, s.displayWidth * 0.55, 10, 0x2b1e38, 0.22) : this.sombraDoCarro();
     const mover = () => {
       const t = Phaser.Math.Clamp(pos.t, 0, 1);
       s.setPosition(Phaser.Math.Linear(f.ini.x, f.fim.x, t), Phaser.Math.Linear(f.ini.y, f.fim.y, t));
-      s.setDepth(this.profundidadeEm(s));
-      sombra.setPosition(s.x, s.y - 3).setDepth(s.depth - 0.5);
+      s.setDepth(this.profundidadeEm(s) + frente);
+      chao.setPosition(s.x, s.y - (anda ? 2 : 0)).setDepth(s.depth - 0.5);
     };
     mover();
     this.tweens.add({
@@ -1027,17 +985,27 @@ export class MundoScene extends Phaser.Scene {
       onUpdate: mover,
       onComplete: () => {
         s.destroy();
-        sombra.destroy();
+        chao.destroy();
       },
     });
     return s;
   }
 
+  /** Sombra do tamanho do carro, deitada na rua no sentido dela. */
+  private sombraDoCarro() {
+    const zero = mundoNaTela({ x: 0, y: 0 });
+    const g = this.add.graphics().fillStyle(0x2b1e38, 0.13);
+    for (const k of [1, 0.9]) {
+      const [c, l] = [(CARRO_NO_CHAO.comprimento / 2) * k, (CARRO_NO_CHAO.largura / 2) * k];
+      const cantos = [[-c, -l], [c, -l], [c, l], [-c, l]].map(([x, y]) => mundoNaTela({ x, y }));
+      g.fillPoints(cantos.map((p) => new Phaser.Math.Vector2(p.x - zero.x, p.y - zero.y)), true);
+    }
+    return g;
+  }
+
   /** Uma pessoa com o cachorro na guia: o cachorro vai um pouco à frente, do lado da câmera. */
-  private passear(nome: string, lado: 'desce' | 'sobe', f: { ini: { x: number; y: number }; fim: { x: number; y: number } }) {
-    const vel = 44;
-    const ladoCamera = { ini: { x: f.ini.x, y: f.ini.y + 5 }, fim: { x: f.fim.x, y: f.fim.y + 5 } };
-    const cao = this.passar(`${nome}-cao-${lado}`, ladoCamera, vel, true);
+  private passear(nome: string, lado: 'desce' | 'sobe', f: Rota, vel: number) {
+    const cao = this.passar(`${nome}-cao-${lado}`, f, vel, true, 0, 3);
     const pessoa = this.passar(`${nome}-pessoa-${lado}`, f, vel, true, 16);
     const mao = GUIA[`${nome}-pessoa-${lado}`] ?? { x: 0, y: -45 };
     const coleira = GUIA[`${nome}-cao-${lado}`] ?? { x: 0, y: -10 };

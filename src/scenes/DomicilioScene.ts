@@ -12,7 +12,7 @@ import { ESCALA_ARTE } from '../data/mundoCamadas';
 import { balaoDoMapa, botaoPremios } from '../ui/botoes';
 import { FONT, goTo, hudPill, iconButton, mostrarMoedas, outlinedText, preloadAssets, ribbon } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
-import { animarPersonagens, carregarPersonagens, ESCALA_FABRINE, tocar } from '../ui/personagens';
+import { animarPersonagens, carregarPersonagens, tocar } from '../ui/personagens';
 import { temNovidades } from '../core/novidades';
 import { som } from '../ui/som';
 import { FOLGA, H, W, prepararCamera } from '../ui/tela';
@@ -23,7 +23,7 @@ type Parada = keyof typeof PARADAS;
 const NOMES = Object.keys(PARADAS) as Parada[];
 const LADO_CARRO = 220; // lado da imagem do carro na tela (o chão embaixo dele é o centro)
 const VELOCIDADE_CARRO = 330; // px por segundo
-const ESCALA = ESCALA_FABRINE * 0.79; // menor que na cidade
+const ESCALA = 0.395; // tamanho da Fabrine perto das casas desta estrada
 
 const FALAS = [
   'Primeira parada: Dona Lurdes!', 'A coelha do Téo precisa de mim.', 'Cheiro de pão... é a padaria!',
@@ -187,9 +187,9 @@ export class DomicilioScene extends Phaser.Scene {
     this.tweens.add({ targets: this.fabrine, alpha: 1, duration: 200 });
     this.acenar();
     const nome = PERSONAGENS[casosDoCapitulo(1)[k].quem].nome;
-    const b = balaoDoMapa(this, Phaser.Math.Clamp(p.alto.x, 120, W - 120), Math.max(p.alto.y + 30, 350), { icone: 'hud-maleta', rotulo: 'Atendimentos', acao: 'atendimentos', alerta: !!this.g.casoPendente() });
+    const b = balaoDoMapa(this, Phaser.Math.Clamp(p.alto.x, 120, W - 120), Math.max(p.alto.y + 30, 350), { icone: 'hud-maleta', alerta: !!this.g.casoPendente() });
     this.balao = b.setDepth(100).setScale(0);
-    b.add(outlinedText(this, 0, 54, nome, 22, '#ffffff', TXT.contorno));
+    b.add(outlinedText(this, 0, 20, nome, 22, '#ffffff', TXT.contorno));
     this.tweens.add({ targets: b, scale: 1, duration: 340, ease: 'Back.Out' });
     this.tweens.add({ targets: b, y: b.y - 8, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     b.on('pointerup', () => this.atender());

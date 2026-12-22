@@ -59,13 +59,14 @@ As folhas da Fabrine e do mascote saem de `render_quadros.py`, com muito mais qu
 
 ```
 python render_quadros.py mascote/mascote-com-bola.glb previas/quadros/mascote-bola 1
-python render_quadros.py mascote/mascote-andando.glb previas/quadros/mascote-andando 16 --ciclo
 python render_quadros.py mascote/mascote-abanando.glb previas/quadros/mascote-abanando 28 --ciclo
 python render_quadros.py fabrine/fabrine-parada.glb previas/quadros/fabrine-parada 24 0 2.2
 python render_quadros.py fabrine/fabrine-andando.glb previas/quadros/fabrine-andando 24 --ciclo
 python render_quadros.py fabrine/fabrine-acenando.glb previas/quadros/fabrine-acenando 44 0.3 3.9
 python ../scripts/personagens_folhas.py
 ```
+
+As poses da rotina do mascote (andar nos quatro sentidos, deitar, dormir, chamar para brincar) e a bola rolando saem de `mascote_rotina.py`, uma por vez, no Blender: `blender -b --gpu-backend opengl -P mascote_rotina.py -- previas/quadros deitando` (também `andando-xm`, `andando-xp`, `andando-ym`, `andando-yp`, `deitado`, `dormindo`, `brincando` e `bola`).
 
 `previas/quadros/` não vai para o repositório (são uns 27 MB e dá para refazer).
 

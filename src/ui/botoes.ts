@@ -4,8 +4,8 @@ import type { PontoDeInteresse } from '../data/mundo';
 import { outlinedText } from './kit';
 import { COR } from './paleta';
 
-/** Balão de um minigame com a ponta em (x, y): ícone redondo, fita com o nome, cadeado e aviso. */
-export function balaoDoMapa(scene: Phaser.Scene, x: number, y: number, p: Pick<PontoDeInteresse, 'icone' | 'rotulo' | 'acao' | 'trancado' | 'alerta'>) {
+/** Balão de um minigame com a ponta em (x, y): só o ícone redondo, como um pino, com cadeado e aviso quando precisa. */
+export function balaoDoMapa(scene: Phaser.Scene, x: number, y: number, p: Pick<PontoDeInteresse, 'icone' | 'trancado' | 'alerta'>) {
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
   const r = 50;
@@ -35,20 +35,11 @@ export function balaoDoMapa(scene: Phaser.Scene, x: number, y: number, p: Pick<P
     c.add(al);
     scene.tweens.add({ targets: al, scale: 1.2, duration: 500, yoyo: true, repeat: -1 });
   }
-  // fita com o nome embaixo do balão
-  const obra = p.acao === 'reforma' || p.acao === 'comprar';
-  const cor = p.trancado ? 0xaaa0b9 : p.acao === 'combina' ? 0xff7aa8 : obra ? 0xffb020 : COR.ciano;
-  const borda = p.trancado ? 0x7d7390 : p.acao === 'combina' ? 0xc2456f : obra ? 0xb36b00 : COR.cianoEscuro;
-  const nome = outlinedText(scene, 0, 18, p.rotulo, 21, '#ffffff', '#' + borda.toString(16).padStart(6, '0'));
-  const fita = scene.add.graphics();
-  fita.fillStyle(0xffffff, 1).fillRoundedRect(-nome.width / 2 - 16, 0, nome.width + 32, 38, 14);
-  fita.fillStyle(cor, 1).fillRoundedRect(-nome.width / 2 - 13, 3, nome.width + 26, 32, 12);
-  c.add([fita, nome]);
   // a área de toque de um container conta a partir do canto (0,0 = -largura/2, -altura/2)
-  const larg = Math.max(2 * r + 20, nome.width + 40);
-  const alt = 2 * r + 80;
+  const larg = 2 * r + 20;
+  const alt = 2 * r + 50;
   c.setSize(larg, alt);
-  c.setInteractive(new Phaser.Geom.Rectangle(0, cy - r - 8 + alt / 2, larg, 2 * r + 70), Phaser.Geom.Rectangle.Contains);
+  c.setInteractive(new Phaser.Geom.Rectangle(0, cy - r - 8 + alt / 2, larg, alt), Phaser.Geom.Rectangle.Contains);
   return c;
 }
 

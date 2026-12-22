@@ -2,10 +2,18 @@
 
 /** Folhas da Fabrine e do mascote: tamanho do quadro em px de textura, quantos quadros e a altura do pé (fração, para o setOrigin). */
 export const FOLHAS_PERSONAGENS: Record<string, { w: number; h: number; quadros: number; pe: number }> = {
-  'fabrine-parada': { w: 268, h: 314, quadros: 24, pe: 0.9535 },
-  'fabrine-andando': { w: 268, h: 314, quadros: 24, pe: 0.9535 },
-  'fabrine-acenando': { w: 268, h: 314, quadros: 44, pe: 0.9535 },
-  'mascote-bola': { w: 246, h: 214, quadros: 1, pe: 0.9913 },
-  'mascote-abanando': { w: 246, h: 214, quadros: 28, pe: 0.9913 },
-  'mascote-andando': { w: 246, h: 214, quadros: 16, pe: 0.9913 },
+  'fabrine-parada': { w: 252, h: 298, quadros: 24, pe: 0.9779 },
+  'fabrine-andando': { w: 252, h: 298, quadros: 24, pe: 0.9779 },
+  'fabrine-acenando': { w: 252, h: 298, quadros: 44, pe: 0.9779 },
+  'mascote-bola': { w: 246, h: 251, quadros: 1, pe: 0.804 },
+  'mascote-abanando': { w: 246, h: 251, quadros: 28, pe: 0.804 },
+  'mascote-andando-xm': { w: 246, h: 251, quadros: 12, pe: 0.804 },
+  'mascote-andando-xp': { w: 246, h: 251, quadros: 12, pe: 0.804 },
+  'mascote-andando-ym': { w: 246, h: 251, quadros: 12, pe: 0.804 },
+  'mascote-andando-yp': { w: 246, h: 251, quadros: 12, pe: 0.804 },
+  'mascote-deitando': { w: 246, h: 251, quadros: 10, pe: 0.804 },
+  'mascote-deitado': { w: 246, h: 251, quadros: 16, pe: 0.804 },
+  'mascote-dormindo': { w: 246, h: 251, quadros: 16, pe: 0.804 },
+  'mascote-brincando': { w: 246, h: 251, quadros: 16, pe: 0.804 },
+  'bola-mascote': { w: 87, h: 87, quadros: 12, pe: 0.9141 },
 };

@@ -29,7 +29,6 @@ CONTRASTE = 1.06
 MAX_LADO = 4096  # maior textura que o iPhone aceita
 
 # Alturas das folhas em px de textura (o jogo divide por ESCALA_ARTE)
-CONTORNO_FABRINE = 6  # px de textura (3 px na tela)
 ALTURA_PEDESTRE = 150  # adulto de referência (pedestre-2); os outros guardam a proporção do Blender
 ESCALA_CARRO = 0.71    # carros um pouco menores que a escala dos pedestres: cabem na faixa da rua do mapa
 
@@ -72,21 +71,13 @@ def tapar_furos(im):
     return Image.fromarray(out.astype(np.uint8), 'RGBA')
 
 
-def contorno(im, px):
-    """Borda branca em volta da silhueta (a Fabrine se destaca do chão verde)."""
-    a = im.getchannel('A').point(lambda v: 255 if v > 40 else 0)
-    borda = a.filter(ImageFilter.MaxFilter(2 * px + 1)).filter(ImageFilter.GaussianBlur(0.8))
-    fundo = Image.new('RGBA', im.size, (255, 255, 255, 0))
-    fundo.putalpha(borda)
-    fundo.alpha_composite(im)
-    return fundo
-
-
 def camadas():
     dados = json.load(open(os.path.join(CAMADAS, 'camadas.json')))
     e = dados.get('escala', 1)
     out = {}
     for nome, info in sorted(dados['camadas'].items()):
+        if nome == 'entulho':
+            continue  # virou o mato alto de enfeites_cidade.py
         im = Image.open(os.path.join(CAMADAS, nome + '.png')).convert('RGBA')
         # sombra quase transparente vira transparente de vez (recorte menor)
         a = im.getchannel('A').point(lambda v: 0 if v < 6 else v)
@@ -192,7 +183,7 @@ def main():
         campos = ', '.join(f'{k}: {v}' for k, v in c.items())
         linhas.append(f"  '{n}': {{ {campos} }},")
     linhas += ['};', '',
-               '/** Pontos do mapa em px lógicos: caminho da Fabrine, pontas dos ícones e por onde entram e saem carros e pedestres. */',
+               '/** Pontos do mapa em px lógicos: caminho da Fabrine e pontas dos ícones (ruas e calçadas estão em src/core/cidade.ts). */',
                'export const PONTOS: Record<string, { x: number; y: number }> = {']
     for n, (x, y) in pontos.items():
         linhas.append(f"  '{n}': {{ x: {x}, y: {y} }},")

@@ -9,12 +9,12 @@ export interface FestaDef {
   de: [mes: number, dia: number];
   ate: [mes: number, dia: number]; // inclusive; antes de `de` = passa da virada do ano
   icone: string; // o enfeite que se junta
-  peca?: string; // enfeite grande na praça
+  peca?: 'arvore-natal' | 'praca-junina'; // enfeite grande na praça
   cordao: { tipo: 'luz' | 'bandeira'; cores: number[] }; // de poste a poste
 }
 
 export const FESTAS: FestaDef[] = [
-  { id: 'natal', nome: 'Natal dos bichos', texto: 'O bairro está enfeitando a árvore da praça. Cada paciente atendido pendura uma bolinha!', de: [12, 1], ate: [1, 6], icone: 'festa-natal', peca: 'praca-natal', cordao: { tipo: 'luz', cores: [0xff5a5a, 0xffe14d, 0x6fe07a, 0x6fc8ff] } },
+  { id: 'natal', nome: 'Natal dos bichos', texto: 'O bairro está enfeitando a árvore da praça. Cada paciente atendido pendura uma bolinha!', de: [12, 1], ate: [1, 6], icone: 'festa-natal', peca: 'arvore-natal', cordao: { tipo: 'luz', cores: [0xff5a5a, 0xffe14d, 0x6fe07a, 0x6fc8ff] } },
   { id: 'carnaval', nome: 'Bloco das patinhas', texto: 'O bloco do bairro vai sair! Cada paciente atendido ganha uma máscara para o desfile.', de: [2, 1], ate: [2, 20], icone: 'festa-carnaval', cordao: { tipo: 'bandeira', cores: [0xff6fc0, 0xffd23f, 0x9b6be0, 0x42c9e0] } },
   { id: 'pascoa', nome: 'Caça aos ovos', texto: 'Os coelhos do bairro esconderam ovos coloridos. Cada paciente atendido acha um!', de: [3, 20], ate: [4, 12], icone: 'festa-pascoa', cordao: { tipo: 'bandeira', cores: [0xa8f0ff, 0xffc0dd, 0xfff1a8, 0xc9f2b0] } },
   { id: 'junina', nome: 'Arraial dos bichos', texto: 'Tem fogueira na praça! Cada paciente atendido vira uma bandeirinha no arraial.', de: [6, 1], ate: [7, 5], icone: 'festa-junina', peca: 'praca-junina', cordao: { tipo: 'bandeira', cores: [0xff5a5a, 0xffd23f, 0x4fc3f0, 0x6fe07a] } },

@@ -34,7 +34,7 @@ def main():
     objs, chaos = [], []
     for arq in sorted(os.listdir(RENDERS)):
         nome = arq[:-5]
-        if not arq.endswith('.json') or nome.startswith('_'):
+        if not arq.endswith('.json') or nome.startswith(('_', 'mato-', 'natal')):  # esses são de enfeites_cidade.py
             continue
         im, x, y, info = preparar(nome)
         chao = nome.startswith('chao-')

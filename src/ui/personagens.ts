@@ -2,9 +2,9 @@
 import type * as Phaser from 'phaser';
 import { FOLHAS_PERSONAGENS } from '../data/folhasPersonagens';
 
-/** Tamanho na tela por px de textura, na cidade. */
-export const ESCALA_FABRINE = 0.5;
-export const ESCALA_MASCOTE = 0.41;
+/** Tamanho na tela por px de textura, na cidade: a Fabrine da altura de quem passa na calçada. */
+export const ESCALA_FABRINE = 0.37;
+export const ESCALA_MASCOTE = 0.34;
 
 /** Quadros por segundo de cada animação; vaivém = volta pelo mesmo caminho (a respiração). */
 const ANIMACOES: Record<string, { fps: number; repetir: number; vaivem?: boolean }> = {
@@ -12,7 +12,14 @@ const ANIMACOES: Record<string, { fps: number; repetir: number; vaivem?: boolean
   'fabrine-andando': { fps: 28, repetir: -1 },
   'fabrine-acenando': { fps: 28, repetir: 0 },
   'mascote-abanando': { fps: 26, repetir: -1 },
-  'mascote-andando': { fps: 24, repetir: -1 },
+  'mascote-andando-xm': { fps: 18, repetir: -1 },
+  'mascote-andando-xp': { fps: 18, repetir: -1 },
+  'mascote-andando-ym': { fps: 18, repetir: -1 },
+  'mascote-andando-yp': { fps: 18, repetir: -1 },
+  'mascote-deitando': { fps: 14, repetir: 0 },
+  'mascote-deitado': { fps: 7, repetir: -1 },
+  'mascote-dormindo': { fps: 5, repetir: -1 },
+  'mascote-brincando': { fps: 16, repetir: -1 },
 };
 
 /** Chame no preload. */
@@ -37,4 +44,12 @@ export function tocar(s: Phaser.GameObjects.Sprite, nome: string) {
   if (nome in ANIMACOES) s.play(nome, true);
   else s.stop().setTexture(`mundo-${nome}`);
   return s.setOrigin(0.5, FOLHAS_PERSONAGENS[nome].pe);
+}
+
+/** Sombrinha no chão que acompanha quem anda. */
+export function sombra(scene: Phaser.Scene, s: Phaser.GameObjects.Sprite, largura: number, altura = 14) {
+  const sh = scene.add.ellipse(s.x, s.y - 2, largura, altura, 0x2b1e38, 0.25).setDepth(s.depth - 0.5);
+  const seguir = () => sh.setPosition(s.x, s.y - 2).setDepth(s.depth - 0.5).setVisible(s.visible && s.alpha > 0.5);
+  scene.events.on('update', seguir);
+  scene.events.once('shutdown', () => scene.events.off('update', seguir));
 }

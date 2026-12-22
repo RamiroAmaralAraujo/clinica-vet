@@ -10,7 +10,7 @@ import { CombinaScene } from './scenes/CombinaScene';
 import { abrirDiversao, DiversaoScene } from './scenes/DiversaoScene';
 import { DomicilioScene } from './scenes/DomicilioScene';
 import { MundoScene } from './scenes/MundoScene';
-import { luzDaHora, telaInicial } from './core/mundo';
+import { telaInicial } from './core/mundo';
 import { CAPITULOS } from './data/historia';
 import { PremiosScene } from './scenes/PremiosScene';
 import { temaDaTela } from './core/musica';
@@ -59,12 +59,12 @@ const phaserGame = new Phaser.Game({
   },
 });
 
-// música de fundo: muda com a tela aberta e com a hora (Prêmios e Diversão abrem por cima e não trocam a música)
+// música de fundo: muda com a tela aberta (Prêmios e Diversão abrem por cima e não trocam a música)
 let telaDaMusica = 'mundo';
 ligarMusica(() => {
   const cena = phaserGame.scene.getScenes(true).find((c) => ['board', 'combina', 'domicilio', 'mundo'].includes(c.scene.key));
   if (cena) telaDaMusica = cena.scene.key;
-  return temaDaTela(telaDaMusica, luzDaHora(new Date().getHours())?.postes ?? false);
+  return temaDaTela(telaDaMusica);
 });
 
 // acesso para os testes automáticos de tela (não muda nada no jogo)

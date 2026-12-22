@@ -1,0 +1,28 @@
+{
+  "_leiame": "O mapa de ladrilhos da cidade. É a única fonte: arte/blender/cidade.py desenha o chão a partir dele e src/core/cidade.ts tira dele por onde passam carros e pedestres. Medidas em unidades do mundo (x para a direita, y para o fundo). Linha 0 = fundo.",
+  "legenda": {
+    ".": "quarteirão", "L": "terreno da clínica", "P": "praça", "C": "calçada",
+    "a": "faixa que anda para -x (desce na tela)", "b": "faixa que anda para +x (sobe na tela)",
+    "V": "vaga de estacionar", "R": "rua sem trânsito", "X": "cruzamento",
+    "F": "faixa de pedestres que atravessa uma rua lateral", "Z": "faixa de pedestres que atravessa a rua principal"
+  },
+  "colunas": [-60, -17.4, -16.2, -12.8, -11.6, -1.3, 1.3, 11.6, 12.8, 16.2, 17.4, 60],
+  "linhas": [60, 23.9, 22.7, 19.3, 18.1, -1.6, -3.2, -5.05, -6.95, -9, -10.6, -21.7, -22.9, -26.3, -27.5, -60],
+  "ladrilhos": [
+    ".CRC...CRC.",
+    "CCFCCCCCFCC",
+    "RFXFRRRFXFR",
+    "CCFCCCCCFCC",
+    ".CRCLLLCRC.",
+    "CCFCCCCCFCC",
+    "VRXRVZVRXRV",
+    "aaXaaZaaXaa",
+    "bbXbbZbbXbb",
+    "CCFCCCCCFCC",
+    ".CRCPPPCRC.",
+    "CCFCCCCCFCC",
+    "RFXFRRRFXFR",
+    "CCFCCCCCFCC",
+    ".CRC...CRC."
+  ]
+}

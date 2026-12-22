@@ -22,7 +22,7 @@ export const REGRAS_CAMADAS: RegraCamada[] = [
     .map((camada) => ({ camada })),
   { camada: 'chao-seco', ate: SECO_ATE_JARDIM },
   { camada: 'chao-verde', desde: SECO_ATE_JARDIM },
-  { camada: 'entulho', ate: 1 },
+  { camada: 'mato', ate: 1 }, // várias touceiras: src/data/mato.ts
   { camada: 'van', desde: 7 },
   ...[0, 1, 2, 3].map((i) => ({ camada: `poste-${i}` })),
 ];

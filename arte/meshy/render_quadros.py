@@ -80,9 +80,19 @@ bg = mundo.node_tree.nodes.get('Background')
 bg.inputs[0].default_value = (0.9, 0.88, 0.95, 1)
 bg.inputs[1].default_value = 0.6
 
-# Cycles na CPU: roda sem placa de vídeo, em uns 3 s por quadro, e fica igual ao EEVEE do render_iso.py
+# Cycles: na placa de vídeo, se houver (menos de 1 s por quadro); sem ela, na CPU em uns 3 s por quadro
 cena.render.engine = 'CYCLES'
 cena.cycles.device = 'CPU'
+try:
+    pr = bpy.context.preferences.addons['cycles'].preferences
+    pr.compute_device_type = 'CUDA'
+    pr.get_devices()
+    for dv in pr.devices:
+        dv.use = dv.type == 'CUDA'
+    if any(dv.use for dv in pr.devices):
+        cena.cycles.device = 'GPU'
+except Exception as e:
+    print('sem GPU:', e)
 cena.cycles.samples = 24
 cena.cycles.use_denoising = True
 cena.render.use_persistent_data = True

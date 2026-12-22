@@ -44,15 +44,14 @@ export const CAMADAS: Record<string, Camada> = {
   'cidade-praca-flor-2': { x: 1425, y: 989, w: 179, h: 117, base: 1055.1 },
   'cidade-praca-poste-1': { x: 728, y: 948, w: 291, h: 243, base: 1106.0 },
   'cidade-praca-poste-2': { x: 1421, y: 705, w: 291, h: 243, base: 863.1 },
-  'entulho': { x: 0, y: 419, w: 1535, h: 722, base: 680.3 },
   'poste-0': { x: 575, y: 805, w: 304, h: 254, base: 969.9 },
   'poste-1': { x: 701, y: 761, w: 301, h: 253, base: 925.9 },
   'poste-2': { x: 1084, y: 627, w: 303, h: 253, base: 792.0 },
   'poste-3': { x: 1209, y: 583, w: 304, h: 253, base: 748.0 },
-  'van': { x: 1024, y: 625, w: 532, h: 318, base: 798.7 },
+  'van': { x: 1083, y: 614, w: 510, h: 307, base: 781.7 },
 };
 
-/** Pontos do mapa em px lógicos: caminho da Fabrine, pontas dos ícones e por onde entram e saem carros e pedestres. */
+/** Pontos do mapa em px lógicos: caminho da Fabrine e pontas dos ícones (ruas e calçadas estão em src/core/cidade.ts). */
 export const PONTOS: Record<string, { x: number; y: number }> = {
   'calcada-esq': { x: 762.8, y: 940.9 },
   'calcada-meio': { x: 1028.9, y: 847.7 },
@@ -75,14 +74,6 @@ export const PONTOS: Record<string, { x: number; y: number }> = {
   'icone-terreno': { x: 802.1, y: 578.0 },
   'mascote-porta': { x: 1089.9, y: 808.6 },
   'mascote-casinha': { x: 500.8, y: 725.2 },
-  'rua-a-ini': { x: 2304.4, y: 485.8 },
-  'rua-a-fim': { x: -87.5, y: 1323.3 },
-  'rua-b-ini': { x: -47.8, y: 1351.7 },
-  'rua-b-fim': { x: 2344.2, y: 514.2 },
-  'calcada-1-ini': { x: -160.8, y: 1270.9 },
-  'calcada-1-fim': { x: 2231.1, y: 433.5 },
-  'calcada-2-ini': { x: -8.0, y: 1380.1 },
-  'calcada-2-fim': { x: 2383.9, y: 542.6 },
 };
 
 /** Folhas de animação (quadros lado a lado), em px de textura: na tela, divida por ESCALA_ARTE. */
@@ -105,8 +96,8 @@ export const FOLHAS: Record<string, { w: number; h: number; quadros: number }> =
   'passeio-2-cao-sobe': { w: 126, h: 104, quadros: 8 },
   'carro-1-desce': { w: 282, h: 214, quadros: 1 },
   'carro-1-sobe': { w: 282, h: 214, quadros: 1 },
-  'carro-2-desce': { w: 293, h: 271, quadros: 1 },
-  'carro-2-sobe': { w: 293, h: 271, quadros: 1 },
+  'carro-2-desce': { w: 293, h: 270, quadros: 1 },
+  'carro-2-sobe': { w: 293, h: 270, quadros: 1 },
   'carro-3-desce': { w: 269, h: 200, quadros: 1 },
   'carro-3-sobe': { w: 269, h: 200, quadros: 1 },
 };
@@ -123,28 +114,28 @@ export const ORIGEM: Record<string, { x: number; y: number }> = {
   'pedestre-4-sobe': { x: 0.5, y: 0.924 },
   'passeio-1-pessoa-desce': { x: 0.5, y: 0.929 },
   'passeio-1-pessoa-sobe': { x: 0.5, y: 0.929 },
-  'passeio-1-cao-desce': { x: 0.5, y: 0.53 },
-  'passeio-1-cao-sobe': { x: 0.5, y: 0.53 },
+  'passeio-1-cao-desce': { x: 0.5, y: 0.817 },
+  'passeio-1-cao-sobe': { x: 0.5, y: 0.817 },
   'passeio-2-pessoa-desce': { x: 0.5, y: 0.915 },
   'passeio-2-pessoa-sobe': { x: 0.5, y: 0.915 },
-  'passeio-2-cao-desce': { x: 0.5, y: 0.534 },
-  'passeio-2-cao-sobe': { x: 0.5, y: 0.534 },
-  'carro-1-desce': { x: 0.5, y: 0.455 },
-  'carro-1-sobe': { x: 0.5, y: 0.455 },
-  'carro-2-desce': { x: 0.5, y: 0.449 },
-  'carro-2-sobe': { x: 0.5, y: 0.449 },
-  'carro-3-desce': { x: 0.5, y: 0.438 },
-  'carro-3-sobe': { x: 0.5, y: 0.438 },
+  'passeio-2-cao-desce': { x: 0.5, y: 0.82 },
+  'passeio-2-cao-sobe': { x: 0.5, y: 0.82 },
+  'carro-1-desce': { x: 0.5, y: 0.751 },
+  'carro-1-sobe': { x: 0.5, y: 0.751 },
+  'carro-2-desce': { x: 0.5, y: 0.81 },
+  'carro-2-sobe': { x: 0.5, y: 0.81 },
+  'carro-3-desce': { x: 0.5, y: 0.76 },
+  'carro-3-sobe': { x: 0.5, y: 0.76 },
 };
 
 /** Onde prender a guia dos passeios: mão da pessoa e coleira do cão, em px de textura a partir do ponto de ORIGEM (y negativo = para cima). */
 export const GUIA: Record<string, { x: number; y: number }> = {
   'passeio-1-pessoa-desce': { x: 4.8, y: -49.4 },
   'passeio-1-pessoa-sobe': { x: 12.3, y: -48.0 },
-  'passeio-1-cao-desce': { x: -30.3, y: 4.2 },
-  'passeio-1-cao-sobe': { x: 30.3, y: -13.6 },
+  'passeio-1-cao-desce': { x: -30.3, y: -23.2 },
+  'passeio-1-cao-sobe': { x: 30.3, y: -41.1 },
   'passeio-2-pessoa-desce': { x: 7.5, y: -41.6 },
   'passeio-2-pessoa-sobe': { x: 14.6, y: -40.1 },
-  'passeio-2-cao-desce': { x: -33.2, y: 4.6 },
-  'passeio-2-cao-sobe': { x: 33.2, y: -14.9 },
+  'passeio-2-cao-desce': { x: -33.2, y: -25.5 },
+  'passeio-2-cao-sobe': { x: 33.2, y: -45.0 },
 };

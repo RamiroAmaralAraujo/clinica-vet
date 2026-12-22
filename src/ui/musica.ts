@@ -1,12 +1,68 @@
-// Toca a música de fundo (src/core/musica.ts) bem baixinho, por baixo dos sons do jogo.
-import { TEMAS, comporCompasso, type NotaMusica, type Tema } from '../core/musica';
+// Toca a música de fundo por baixo dos sons do jogo: a principal é um arquivo em volta contínua
+// (public/assets/som/musica.mp3); a do Combina Pet é composta na hora (src/core/musica.ts).
+import { BPM, comporCompasso, type NotaMusica, type Tema } from '../core/musica';
+import { endereco } from './arquivos';
 import { ajustes, audio } from './som';
 
-const VOLUME = 0.16;
+const VOLUME_PRINCIPAL = 0.4;
+const VOLUME_MINIGAME = 0.16;
 const ADIANTE = 0.7; // segundos agendados na frente
 
+// ---------------------------------------------------------------- música principal
+
+let faixa: HTMLAudioElement | null = null;
+let volumeFaixa: GainNode | null = null;
+let carregando = false;
+let pausa = 0; // relógio que para a faixa depois que ela some
+
+/** Baixa o arquivo inteiro de uma vez: assim ele fica guardado e toca também sem internet. */
+async function carregarFaixa() {
+  if (faixa || carregando) return;
+  carregando = true;
+  try {
+    const r = await fetch(endereco('assets/som/musica.mp3'));
+    if (!r.ok) throw new Error(String(r.status));
+    const el = new Audio(URL.createObjectURL(await r.blob()));
+    el.loop = true;
+    faixa = el;
+  } catch {
+    // sem rede na primeira vez: tenta de novo daqui a pouco
+    setTimeout(() => (carregando = false), 15000);
+  }
+}
+
+function tocarFaixa(ctx: AudioContext) {
+  if (!faixa) return void carregarFaixa();
+  clearTimeout(pausa);
+  pausa = 0;
+  if (!volumeFaixa) {
+    // o iPhone ignora o volume do próprio elemento: quem controla é o ganho
+    volumeFaixa = ctx.createGain();
+    volumeFaixa.gain.value = 0;
+    ctx.createMediaElementSource(faixa).connect(volumeFaixa).connect(ctx.destination);
+  }
+  if (faixa.paused) {
+    // fora de um toque na tela o iPhone pode recusar: o próximo toque tenta de novo
+    faixa.play().catch(() => {});
+    volumeFaixa.gain.cancelScheduledValues(ctx.currentTime);
+  }
+  volumeFaixa.gain.setTargetAtTime(VOLUME_PRINCIPAL, ctx.currentTime, 0.6);
+}
+
+/** Some aos poucos e pausa: na volta, continua de onde parou. */
+function calarFaixa(ctx: AudioContext) {
+  if (!faixa || !volumeFaixa || faixa.paused || pausa) return;
+  volumeFaixa.gain.cancelScheduledValues(ctx.currentTime);
+  volumeFaixa.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+  pausa = window.setTimeout(() => {
+    faixa?.pause();
+    pausa = 0;
+  }, 1000);
+}
+
+// ---------------------------------------------------------------- música do minigame
+
 let volume: GainNode | null = null;
-let tema: Tema | null = null;
 let compasso = 0;
 let proximo = 0; // quando começa o próximo compasso
 
@@ -26,47 +82,55 @@ function tocarNota(ctx: AudioContext, n: NotaMusica, inicio: number, tempo: numb
   osc.stop(t + dur + 0.3);
 }
 
-/** Chamado várias vezes por segundo: troca de tema com a tela e agenda o próximo compasso. */
-function passo(qual: () => Tema) {
-  const ctx = audio();
-  if (!ctx || ctx.state !== 'running') return;
+function tocarMinigame(ctx: AudioContext) {
   const agora = ctx.currentTime;
-  if (!ajustes.musica || document.hidden) {
-    // desligou: o que já estava agendado some rápido
-    if (volume) {
-      const velho = volume;
-      velho.gain.setTargetAtTime(0, agora, 0.12);
-      setTimeout(() => velho.disconnect(), 900);
-    }
-    volume = null;
-    tema = null;
-    return;
-  }
-  const novo = qual();
-  if (novo !== tema) {
-    if (volume) {
-      const velho = volume;
-      velho.gain.setTargetAtTime(0, agora, 0.35);
-      setTimeout(() => velho.disconnect(), 2500);
-    }
+  if (!volume) {
     volume = ctx.createGain();
     volume.gain.setValueAtTime(0, agora);
-    volume.gain.setTargetAtTime(VOLUME, agora + 0.2, 0.8);
+    volume.gain.setTargetAtTime(VOLUME_MINIGAME, agora + 0.2, 0.8);
     volume.connect(ctx.destination);
-    tema = novo;
     compasso = 0;
     proximo = agora + 0.4;
   }
   // o app dormiu e o relógio do som andou: recomeça dali em vez de despejar tudo de uma vez
   if (proximo < agora) proximo = agora + 0.05;
-  const tempo = 60 / TEMAS[novo].bpm;
+  const tempo = 60 / BPM;
   while (proximo < agora + ADIANTE) {
-    for (const n of comporCompasso(novo, compasso)) tocarNota(ctx, n, proximo, tempo);
+    for (const n of comporCompasso(compasso)) tocarNota(ctx, n, proximo, tempo);
     compasso++;
     proximo += 4 * tempo;
   }
 }
 
+/** O que já estava agendado some rápido. */
+function calarMinigame(ctx: AudioContext) {
+  if (!volume) return;
+  const velho = volume;
+  volume = null;
+  velho.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+  setTimeout(() => velho.disconnect(), 1500);
+}
+
+// ----------------------------------------------------------------
+
+/** Chamado várias vezes por segundo e em cada toque: toca a música da tela e cala a outra. */
+function passo(qual: () => Tema) {
+  const ctx = audio();
+  if (!ctx) return;
+  const tema = ajustes.musica && !document.hidden ? qual() : null;
+  if (tema !== 'principal') calarFaixa(ctx);
+  if (tema !== 'minigame') calarMinigame(ctx);
+  if (tema === 'principal') tocarFaixa(ctx);
+  else if (tema === 'minigame' && ctx.state === 'running') tocarMinigame(ctx);
+}
+
 export function ligarMusica(qual: () => Tema) {
+  if (ajustes.musica) void carregarFaixa(); // já deixa pronta para o primeiro toque
   setInterval(() => passo(qual), 200);
+  // depois do acordarSom (src/ui/som.ts), que ouve os mesmos toques
+  for (const e of ['pointerdown', 'touchend']) window.addEventListener(e, () => passo(qual), { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) faixa?.pause(); // app fora da tela: silêncio na hora
+    else passo(qual);
+  });
 }

@@ -8,6 +8,7 @@ Uso (Blender 5.3):
 
 Cada personagem sai nos dois sentidos da rua: "sobe" (anda para +x, sobe na tela) e "desce" (anda para -x).
 Pessoas e cães: 8 quadros do ciclo de caminhada; carros: uma imagem por sentido.
+SO_PONTOS=1 refaz só o .json, sem renderizar.
 Saída: arte/meshy/previas/cidade/<nome>-<sentido>[-NN].png e <nome>.json (pontos da mão e da coleira em px do quadro).
 """
 import json
@@ -153,6 +154,11 @@ def main():
     ref = (mx.z - mn.z) if tipo != 'carro' else max(mx.x - mn.x, mx.y - mn.y)
     s = tamanho / ref
     raiz.scale = (s, s, s)
+    # carros e cães vêm centrados na origem: o chão deles é a sola, não o meio do corpo
+    bpy.context.view_layer.update()
+    chao = min(0.0, caixa(malhas)[0].z)
+    raiz.location.z = -chao
+    so_pontos = bool(os.environ.get('SO_PONTOS'))
     cam = preparar()
     os.makedirs(SAIDA, exist_ok=True)
     quadros = [ini + round(i * (fim - ini) / QUADROS) for i in range(QUADROS)] if tipo != 'carro' else [ini]
@@ -177,10 +183,11 @@ def main():
             # o pé fica no mesmo lugar do quadro: o chão (z=0) sob o quadril cai a 85% da altura da imagem
             cam.location = alvo + dirc * 30
             bpy.context.view_layer.update()
-            cam.data.shift_y = 0.35 if tipo != 'carro' else 0.0
+            cam.data.shift_y = 0.35 if tipo != 'carro' else 0.12
             bpy.context.view_layer.update()
             sc.render.filepath = os.path.join(SAIDA, f'{nome}-{sentido}' + (f'-{i + 1:02d}' if tipo != 'carro' else '') + '.png')
-            bpy.ops.render.render(write_still=True)
+            if not so_pontos:
+                bpy.ops.render.render(write_still=True)
             pts = {}
             for k, b in list(maos.items()) + [('coleira', coleira)]:
                 if b is None:

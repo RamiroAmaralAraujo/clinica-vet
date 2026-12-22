@@ -16,7 +16,6 @@ Depois: python3 arte/scripts/mundo_jogo.py (gera public/assets/mundo e src/data/
 import json
 import math
 import os
-import random
 import sys
 
 import bpy
@@ -27,12 +26,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib  # noqa: E402
 import mundo_meshy as mm  # noqa: E402
 import cidade  # noqa: E402
-from lib import esfera, mat  # noqa: E402
 
 R = math.radians
 PASTA = os.path.join(lib.PASTA_PNG, 'mundo', 'camadas')
 LARG, ALT = 1840, 1540  # tamanho do mapa no jogo (px lógicos)
-ESCALA = 2              # os PNG saem com 2 px por px lógico (nítido em tela retina)
+ESCALA = int(os.environ.get('CAMADAS_ESCALA', '2'))  # os PNG saem com 2 px por px lógico (nítido em tela retina)
 PPU = 36.5              # px lógicos por unidade do mundo (o mesmo tamanho de antes)
 CENTRO = (0.0, 3.0)     # ponto do chão no meio do mapa
 # região que a câmera do jogo pode mostrar (px lógicos); a cidade continua além dela por todos os lados
@@ -50,15 +48,6 @@ def apanhador():
     """Chão inteiro que só recebe sombra (cidade + lote)."""
     cidade.chao()
     cidade.chao_lote(True)
-
-
-def entulho():
-    rnd = random.Random(11)
-    for k in range(16):
-        esfera(f'Mato{k}', (rnd.uniform(-9.5, 9.5), rnd.uniform(9.5, 16.5), 0.2), rnd.uniform(0.3, 0.5), (1.3, 1, 0.7), mat('Mato', '#93a066', rug=0.7))
-    for k in range(6):
-        lado = -1 if k % 2 else 1
-        esfera(f'MatoFrente{k}', (lado * rnd.uniform(5.5, 10.5), rnd.uniform(-1.2, 6), 0.2), rnd.uniform(0.3, 0.45), (1.3, 1, 0.7), mat('Mato', '#93a066', rug=0.7))
 
 
 def objeto(nome, x, y, tam, eixo='largura', giro=0.0, seco=False, extra=None, pasta=mm.MAPA, espelhar=False):
@@ -90,8 +79,7 @@ def fonte():
 def camadas():
     """(nome, construtor, ponto no chão para a profundidade, é chão?)"""
     c = [('cidade-chao', chao_cidade, None, True),
-         ('entulho', entulho, (0, 9.0), False),
-         ('van', objeto('van-clinica', 7.4, cidade.VAGA_Y, 4.8), (7.4, cidade.VAGA_Y), False)]
+         ('van', objeto('van-clinica', 9.025, cidade.VAGA_Y, 4.6), (9.025, cidade.VAGA_Y), False)]
     for i, x in enumerate((-10.6, -6.4, 6.4, 10.6)):
         c.append((f'poste-{i}', objeto('poste-luz', x, -2.95, 4.2, eixo='altura'), (x, -2.95), False))
     # a cidade em volta
@@ -118,12 +106,6 @@ PONTOS = {
     'icone-banco': (-7.6, -0.9, 2.4), 'icone-lote': (-5.4, 12.8, 1.0),
     'icone-casinha': (-9.4, 13.6, 3.4), 'icone-jardim': (10.3, 5.4, 5.6), 'icone-terreno': (1.8, 11.2, 1.6),
     'mascote-porta': (2.6, -1.4), 'mascote-casinha': (-8.0, 11.6),
-    # trânsito: entram e saem fora da área da câmera. Faixa "a" anda para -x (desce na tela), "b" para +x (sobe)
-    'rua-a-ini': (40, cidade.FAIXA_A_Y), 'rua-a-fim': (-40, cidade.FAIXA_A_Y),
-    'rua-b-ini': (-40, cidade.FAIXA_B_Y), 'rua-b-fim': (40, cidade.FAIXA_B_Y),
-    # calçadas (ini à esquerda, fim à direita; os pedestres andam nos dois sentidos)
-    'calcada-1-ini': (-40, -2.5), 'calcada-1-fim': (40, -2.5),
-    'calcada-2-ini': (-40, cidade.CALCADA2_Y), 'calcada-2-fim': (40, cidade.CALCADA2_Y),
 }
 
 

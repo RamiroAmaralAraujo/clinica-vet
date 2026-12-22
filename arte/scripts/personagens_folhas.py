@@ -8,21 +8,27 @@ Todos os quadros de um personagem usam o mesmo recorte, com o chão na mesma alt
 Uso: python arte/scripts/personagens_folhas.py
 """
 import glob
+import math
 import os
 
 from PIL import Image
 
-from mundo_jogo import CONTORNO_FABRINE, PREVIAS, RAIZ, SAIDA, colorir, contorno
+from mundo_jogo import PREVIAS, RAIZ, SAIDA, colorir
 
 QUADROS = os.path.join(PREVIAS, 'quadros')
 TS = os.path.join(RAIZ, 'src', 'data', 'folhasPersonagens.ts')
 COLUNAS = 8
 PX_POR_METRO = 640 / 1.6  # do render
 
-# px de textura por metro; a animação de referência diz onde fica a sola do pé
+CHAO = 320 + 0.5 * math.cos(math.radians(30)) * PX_POR_METRO  # altura, no render, do ponto do chão embaixo do meio do corpo
+
+# px de textura por metro; 'pe' = animação que diz onde fica a sola do pé (None = o ponto do chão embaixo do corpo)
 PERSONAGENS = {
-    'fabrine': {'escala': 285, 'borda': CONTORNO_FABRINE, 'pe': 'fabrine-parada', 'anims': ['fabrine-parada', 'fabrine-andando', 'fabrine-acenando']},
-    'mascote': {'escala': 209, 'borda': 0, 'pe': 'mascote-abanando', 'anims': ['mascote-bola', 'mascote-abanando', 'mascote-andando']},
+    'fabrine': {'escala': 285, 'pe': 'fabrine-parada', 'anims': ['fabrine-parada', 'fabrine-andando', 'fabrine-acenando']},
+    'mascote': {'escala': 209, 'pe': None, 'anims': [
+        'mascote-bola', 'mascote-abanando', *[f'mascote-andando-{s}' for s in ('xm', 'xp', 'ym', 'yp')],
+        'mascote-deitando', 'mascote-deitado', 'mascote-dormindo', 'mascote-brincando']},
+    'bola': {'escala': 209, 'pe': None, 'anims': ['bola-mascote']},
 }
 
 
@@ -40,21 +46,16 @@ def main():
         meio = 320  # o eixo do personagem cai no meio do render
         meia = max(max(meio - b[0], b[2] - meio) for b in todas) + 1
         y0, y1 = min(b[1] for b in todas) - 1, max(b[3] for b in todas) + 1
-        pe = max(b[3] for b in caixas[p['pe']])
+        pe = max(b[3] for b in caixas[p['pe']]) if p['pe'] else CHAO
         k = p['escala'] / PX_POR_METRO
-        borda = p['borda'] + 2 if p['borda'] else 0
-        iw, ih = round(2 * meia * k), round((y1 - y0) * k)
-        w, h = iw + 2 * borda, ih + 2 * borda
+        w, h = round(2 * meia * k), round((y1 - y0) * k)
         for a, l in ims.items():
             folha = Image.new('RGBA', (w * min(COLUNAS, len(l)), h * -(-len(l) // COLUNAS)))
             for i, im in enumerate(l):
-                q = Image.new('RGBA', (w, h))
-                q.alpha_composite(colorir(im.crop((meio - meia, y0, meio + meia, y1)).resize((iw, ih), Image.LANCZOS)), (borda, borda))
-                if borda:
-                    q = contorno(q, p['borda'])
+                q = colorir(im.crop((meio - meia, y0, meio + meia, y1)).resize((w, h), Image.LANCZOS))
                 folha.alpha_composite(q, (i % COLUNAS * w, i // COLUNAS * h))
             folha.save(os.path.join(SAIDA, f'{a}.webp'), 'WEBP', quality=88, alpha_quality=90, method=5)
-            linhas.append(f"  '{a}': {{ w: {w}, h: {h}, quadros: {len(l)}, pe: {round(((pe - y0) * k + borda) / h, 4)} }},")
+            linhas.append(f"  '{a}': {{ w: {w}, h: {h}, quadros: {len(l)}, pe: {round((pe - y0) * k / h, 4)} }},")
             print(a, len(l), 'quadros', folha.size)
     linhas += ['};', '']
     open(TS, 'w', encoding='utf-8', newline='\n').write('\n'.join(linhas))

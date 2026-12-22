@@ -7,6 +7,8 @@ import { casosDoCapitulo } from '../src/data/casos';
 import { ESQUINAS, PARADAS } from '../src/data/domicilio';
 import { CHAO } from '../src/data/construcaoArte';
 import { OBRA_DA_TAREFA } from '../src/data/construcao';
+import { ENFEITES } from '../src/data/enfeitesArte';
+import { MATO } from '../src/data/mato';
 import { AREA_CAMERA, CAMADAS, PONTOS, TAMANHO_MAPA } from '../src/data/mundoCamadas';
 import { FOCO_DA_TAREFA, REGRAS_CAMADAS } from '../src/data/mundo';
 import { TAREFAS_REFORMA } from '../src/data/reforma';
@@ -15,16 +17,16 @@ const fixo = () => 0;
 const N = TAREFAS_REFORMA.length;
 
 describe('Mini mundo', () => {
-  it('começa seco e com entulho e termina verde, com a van na rua', () => {
+  it('começa seco e com mato alto e termina verde, com a van na rua', () => {
     const inicio = camadasVisiveis(0);
     expect(inicio).toContain('chao-seco');
-    expect(inicio).toContain('entulho');
+    expect(inicio).toContain('mato');
     expect(inicio).not.toContain('van');
     const fim = camadasVisiveis(N);
     expect(fim).toContain('van');
     expect(fim).toContain('chao-verde');
     expect(fim).not.toContain('chao-seco');
-    expect(fim).not.toContain('entulho');
+    expect(fim).not.toContain('mato');
     expect(mudancaDaTarefa(N).entram).toContain('van');
   });
 
@@ -33,7 +35,8 @@ describe('Mini mundo', () => {
   });
 
   it('toda camada das regras foi renderizada', () => {
-    for (const r of REGRAS_CAMADAS) expect(CAMADAS[r.camada] ?? CHAO[r.camada], r.camada).toBeDefined();
+    for (const r of REGRAS_CAMADAS) if (r.camada !== 'mato') expect(CAMADAS[r.camada] ?? CHAO[r.camada], r.camada).toBeDefined();
+    for (const m of MATO) expect(ENFEITES[`mato-${m.tipo}`]).toBeDefined();
   });
 
   it('todo ícone, em qualquer momento da história, tem ponta e destino no mapa', () => {

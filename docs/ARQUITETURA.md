@@ -20,7 +20,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 | Central de prêmios (abre por cima do mapa ou do tabuleiro) | `src/scenes/PremiosScene.ts` | `src/core/Premios.ts` | `src/data/premios.ts` |
 | Central de diversão: jogos com ingresso, desafios, lojinha, passeio | `src/scenes/DiversaoScene.ts` | `src/core/Diversao.ts` | `src/data/diversao.ts` |
 | Festas do bairro (Natal, carnaval, junina...): entram sozinhas pela data | `src/scenes/MundoScene.ts` e painel em `DiversaoScene.ts` | `src/core/Festas.ts` | `src/data/festas.ts` |
-| Música de fundo, composta na hora | `src/ui/musica.ts` | `src/core/musica.ts` | — |
+| Música: a principal é `public/assets/som/musica.mp3` em volta contínua; a do Combina Pet é composta na hora | `src/ui/musica.ts` | `src/core/musica.ts` | — |
 | Carteirinha da doutora | painel em `DiversaoScene.ts` (abre pelo retrato na cidade) | `src/core/carreira.ts` | `src/data/carreira.ts` |
 | Cartas do bairro | painel em `DiversaoScene.ts` (abre pelo envelope na cidade) | `src/core/Cartas.ts` | `src/data/cartas.ts` |
 | Peças da história na cidade (Rede, tenda, reboque, medalhas, apagão) | `src/scenes/MundoScene.ts` (`momentoDaHistoria`) | `cidadeDaHistoria` em `src/core/mundo.ts` | `src/data/historiaCidade.ts`, gerado por `arte/scripts/historia_cidade.py` |
@@ -86,13 +86,15 @@ Personagens: Dra. Fabrine (normal, surpresa e pensativa), Dona Lurdes, Seu Antô
 
 ## Mini mundo
 
-- **Camadas.** `arte/blender/mundo_camadas.py` renderiza cada peça da cidade sozinha (ruas, prédios, praça, van, postes, entulho) com a mesma câmera, e anota os pontos do mapa. `arte/scripts/mundo_jogo.py` recorta tudo para `public/assets/mundo/*.webp`, monta as folhas de animação da Fabrine e do mascote (modelos do Meshy) e gera `src/data/mundoCamadas.ts`. O que fica no terreno da clínica é do modo construção (abaixo).
-- **Reforma no mapa.** Ao voltar do tabuleiro depois de uma reforma, a câmera vai até o lugar, sobe poeira, o objeto da tarefa entra no terreno e chove confete (`revelacaoPendente` / `marcarRevelado` no `Game`). `REGRAS_CAMADAS` (`src/data/mundo.ts`) cuida só do chão, do entulho e da van.
+- **Camadas.** `arte/blender/mundo_camadas.py` renderiza cada peça da cidade sozinha (ruas, prédios, praça, van, postes) com a mesma câmera, e anota os pontos do mapa. `arte/scripts/mundo_jogo.py` recorta tudo para `public/assets/mundo/*.webp`, monta as folhas de pedestres, cães e carros e gera `src/data/mundoCamadas.ts`. O que fica no terreno da clínica é do modo construção (abaixo).
+- **Reforma no mapa.** Ao voltar do tabuleiro depois de uma reforma, a câmera vai até o lugar, sobe poeira, o objeto da tarefa entra no terreno e chove confete (`revelacaoPendente` / `marcarRevelado` no `Game`). `REGRAS_CAMADAS` (`src/data/mundo.ts`) cuida só do chão, do mato alto (`src/data/mato.ts`) e da van.
 - **Ícones.** `pontosDeInteresse` escolhe os ícones de cada capítulo. Um ícone com `objeto` acompanha esse objeto pelo terreno (Combina Pet no parquinho, Atendimentos na clínica); sem ele, usa o ponto fixo `ancora`.
 - **Cidade em volta.** O mapa (`TAMANHO_MAPA`) é maior que a área da câmera (`AREA_CAMERA`), então a borda nunca aparece; a tela rola nos dois sentidos presa nessa área (`limitarCamera`). As camadas `cidade-*` (chão, quarteirões, casas, lojas, praça) estão sempre visíveis.
-- **Trânsito.** Carros nas duas mãos da rua (`rua-a`, `rua-b`), pedestres e gente passeando com cachorro nas duas calçadas (`calcada-1`, `calcada-2`). Cada figurante tem uma folha para cada sentido (`-desce`, `-sobe`), o ponto do chão em `ORIGEM` e, nos passeios, a mão e a coleira em `GUIA` para desenhar a guia.
+- **Ruas e calçadas.** `src/data/cidadeMapa.json` é o mapa de ladrilhos da cidade e a única fonte: `arte/blender/cidade.py` desenha o chão a partir dele e `src/core/cidade.ts` tira dele as faixas dos carros, os dois sentidos de cada calçada e as vagas. Mudou o mapa? Renderize `cidade-chao` de novo. `tests/cidade.test.ts` confere que carro só passa na faixa dele e pedestre só na calçada e na faixa de pedestres.
+- **Trânsito.** Cada figurante tem uma folha para cada sentido (`-desce`, `-sobe`), o ponto do chão em `ORIGEM` e, nos passeios, a mão e a coleira em `GUIA` para desenhar a guia. `ajusteDaFaixa` acerta quem fica na frente.
+- **Mascote.** Tem rotina própria no terreno: passeia, deita, dorme e brinca com a bola, só por casas livres da grade. As regras ficam em `src/core/mascote.ts` e o desenho em `src/ui/mascoteDaCidade.ts`.
 - **Nitidez.** O canvas tem a quantidade real de pixels do aparelho (`NITIDEZ` em `src/ui/tela.ts`, até 2,5x) e cada câmera é ampliada nessa proporção; as posições continuam em 720 x 1280. A arte do mundo vem em 2x (`ESCALA_ARTE`). Toques: use `toque(pointer)` para ter a posição lógica.
-- **Animações.** Árvores e arbustos balançam, folhas caem, nuvens passam, a água da piscina brilha, borboletas aparecem com tudo pronto, a Fabrine (com contorno branco, anel no chão e setinha em cima) respira, anda e acena, e o mascote abana o rabo, corre até a porta quando a fachada fica pronta e brinca com a bola.
+- **Animações.** Árvores e arbustos balançam, folhas caem, nuvens passam, a água da piscina brilha, borboletas aparecem com tudo pronto, o mato alto balança com o vento, a Fabrine respira, anda e acena, e o mascote corre até a porta quando a fachada fica pronta. As folhas dos dois saem de `arte/scripts/personagens_folhas.py`; o mato e a árvore de Natal, de `arte/scripts/enfeites_cidade.py`.
 
 ## Modo construção
 

@@ -6,6 +6,7 @@ O item é montado em volta do ponto CENTRO (que cai bem no meio do mapa), então
 Uso (dentro de arte/blender; roda com o Blender ou com `pip install bpy`):
     python construcao_sprites.py                    # tudo
     python construcao_sprites.py -- banco cerca     # só estes itens (ou chao-seco / chao-verde)
+    python construcao_sprites.py -- enfeites        # o mato alto e a árvore de Natal da praça (depois: arte/scripts/enfeites_cidade.py)
     CAMADAS_AMOSTRAS=8 python construcao_sprites.py # prévia rápida
 
 Saída: arte/renders/mundo/construcao/<item>-<giro>.png + .json. Depois: python3 arte/scripts/construcao_jogo.py
@@ -13,6 +14,7 @@ Saída: arte/renders/mundo/construcao/<item>-<giro>.png + .json. Depois: python3
 import json
 import math
 import os
+import random
 import sys
 
 import bpy
@@ -24,7 +26,7 @@ import mundo  # noqa: E402
 import mundo_meshy as mm  # noqa: E402
 import mundo_camadas as mc  # noqa: E402
 import cidade  # noqa: E402
-from lib import caixa, cilindro, cone, esfera, mat, toro  # noqa: E402
+from lib import caixa, cilindro, cone, esfera, mat, toro, tubo_curva  # noqa: E402
 
 R = math.radians
 PASTA = os.path.join(lib.PASTA_PNG, 'mundo', 'construcao')
@@ -194,6 +196,131 @@ def estatua():
             o.data.materials.append(ouro)
 
 
+def grama_alta(semente, laminas, raio, alto):
+    """Touceira de mato alto: lâminas finas que saem do pé, abrem e se curvam, com umas espigas."""
+    def f():
+        rnd = random.Random(semente)
+        cores = [mat(f'Mato{k}', c, rug=0.7, brilho=0.05) for k, c in enumerate(('#5f8f35', '#7aa83f', '#93b84a', '#b3bd5c', '#c9bd6e'))]
+        def lamina(k, x, y, ang, h, larg, abre, cor):
+            passos, vs, fs = 6, [], []
+            lado = (-math.sin(ang), math.cos(ang))
+            for i in range(passos + 1):
+                t = i / passos
+                d = abre * t ** 1.9
+                z = h * (t - 0.16 * t ** 3 * abre / max(h, 0.01))
+                w = larg * (1 - t ** 1.6) * (0.75 + 0.5 * math.sin(math.pi * min(1, t * 1.3))) / 2
+                cx, cy = x + math.cos(ang) * d, y + math.sin(ang) * d
+                dobra = 0.25 * w  # a nervura do meio dá luz e sombra em cada folha
+                vs += [(cx - lado[0] * w, cy - lado[1] * w, z), (cx + math.cos(ang) * -dobra, cy + math.sin(ang) * -dobra, z), (cx + lado[0] * w, cy + lado[1] * w, z)]
+            for i in range(passos):
+                a = i * 3
+                fs += [(a, a + 1, a + 4, a + 3), (a + 1, a + 2, a + 5, a + 4)]
+            me = bpy.data.meshes.new(f'Lamina{k}')
+            me.from_pydata(vs, [], fs)
+            o = bpy.data.objects.new(f'Lamina{k}', me)
+            bpy.context.collection.objects.link(o)
+            me.materials.append(cor)
+        for k in range(laminas):
+            r = raio * math.sqrt(rnd.random())
+            a = rnd.uniform(0, 2 * math.pi)
+            fora = r / raio
+            h = alto * rnd.uniform(0.62, 1.0) * (1 - 0.32 * fora)
+            cor = cores[min(4, int(rnd.triangular(0, 5, 1.6)))]
+            lamina(k, r * math.cos(a), r * math.sin(a), a + rnd.uniform(-0.7, 0.7), h, rnd.uniform(0.09, 0.14), (0.12 + 0.42 * fora) * rnd.uniform(0.6, 1.25) * alto, cor)
+        espiga = mat('Espiga', '#d9b56a', rug=0.8)
+        for k in range(max(2, laminas // 16)):
+            a, r = rnd.uniform(0, 2 * math.pi), raio * 0.5 * rnd.random()
+            x, y, h = r * math.cos(a), r * math.sin(a), alto * rnd.uniform(1.02, 1.2)
+            tx, ty = x + 0.14 * math.cos(a), y + 0.14 * math.sin(a)
+            tubo_curva(f'Haste{k}', [(x, y, 0), (x * 1.05, y * 1.05, h * 0.5), (tx, ty, h)], 0.014, cores[3])
+            esfera(f'Espiga{k}', (tx, ty, h + 0.06), 0.032, (1, 1, 3.0), espiga)
+    return f
+
+
+# ---------------------------------------------------------------- árvore de Natal da praça
+
+ENFEITES_NATAL = 12  # quantas bolinhas o bairro pendura (o jogo mostra uma a uma)
+CORES_NATAL = ('#e8443c', '#ffc83c', '#8859B1', '#42C9E0')
+# andares da copa: altura do meio, raio e quantos tufos na volta
+ANDARES = ((1.3, 1.16, 15), (2.05, 0.95, 13), (2.75, 0.73, 11), (3.38, 0.52, 8), (3.9, 0.32, 6))
+
+
+def _raio_da_copa(z):
+    return max(0.1, 1.55 - (z - 1.2) * 0.44)
+
+
+def pontos_natal():
+    """Onde ficam as bolinhas: em espiral, só do lado que a câmera vê."""
+    out = []
+    for k in range(ENFEITES_NATAL):
+        z = 1.3 + 2.3 * (k / (ENFEITES_NATAL - 1))
+        a = R(-125 + 68 * math.sin(k * 2.4))
+        r = _raio_da_copa(z)
+        out.append((r * math.cos(a), r * math.sin(a), z))
+    return out
+
+
+def arvore_natal():
+    """Pinheiro fofo, de tufos redondos como as outras árvores da cidade, num vaso roxo, com luzinhas, laço de presentes e estrela."""
+    rnd = random.Random(25)
+    verdes = [mat(f'Pinho{k}', c, rug=0.55, brilho=0.15) for k, c in enumerate(('#2f9a45', '#37a94c', '#43b956'))]
+    cone('Vaso', (0, 0, 0.27), 0.42, 0.56, 0.5, mat('VasoNatal', '#8859B1', rug=0.35, brilho=0.5), bevel=0.05)
+    toro('BordaVaso', (0, 0, 0.52), 0.55, 0.06, mat('VasoBorda', '#ffc83c', rug=0.3, brilho=0.6))
+    cilindro('Tronco', (0, 0, 0.85), 0.17, 1.1, mat('TroncoNatal', '#8a5a34', rug=0.8), bevel=0.03)
+    for i, (z, r, n) in enumerate(ANDARES):
+        cone(f'Miolo{i}', (0, 0, z + 0.18), r * 0.95, r * 0.3, 0.85, verdes[0], bevel=0.12)
+        for k in range(n):
+            a = 2 * math.pi * (k + 0.5 * (i % 2)) / n + rnd.uniform(-0.06, 0.06)
+            t = r * rnd.uniform(0.25, 0.3) + 0.06
+            # a ponta do galho cai um pouco: o andar fica com a beirada ondulada
+            esfera(f'Tufo{i}-{k}', (r * math.cos(a), r * math.sin(a), z - 0.1 + rnd.uniform(-0.03, 0.03)), t, (1.0, 1.0, 0.85), verdes[(k + i) % 3])
+            a += math.pi / n
+            esfera(f'TufoAlto{i}-{k}', (r * 0.72 * math.cos(a), r * 0.72 * math.sin(a), z + 0.2), t * 0.72, (1, 1, 0.9), verdes[(k + i + 1) % 3])
+    esfera('Ponta', (0, 0, 4.28), 0.2, (1, 1, 1.5), verdes[2])
+    # cordão de luzes em espiral
+    fio, voltas = [], 4.2
+    for k in range(120):
+        t = k / 119
+        z = 1.15 + 2.75 * t
+        a = 2 * math.pi * voltas * t
+        r = _raio_da_copa(z) + 0.03
+        fio.append((r * math.cos(a), r * math.sin(a), z - 0.05 * math.sin(a * 4)))
+    tubo_curva('Fio', fio, 0.022, mat('FioNatal', '#f3e2a8', rug=0.4))
+    for k in range(4, 118, 4):
+        cor = ('#ffe9a0', '#ff8f8f', '#a8ecff', '#ffd76a')[k // 4 % 4]
+        esfera(f'Luz{k}', fio[k], 0.075, material=mat(f'Luz{cor}', cor, rug=0.3, emissao=1.6))
+    # estrela gordinha
+    me = bpy.data.meshes.new('Estrela')
+    vs = [(0, -0.13, 0), (0, 0.13, 0)]
+    for k in range(10):
+        a, r = R(90 + 36 * k), 0.42 if k % 2 == 0 else 0.2
+        vs.append((r * math.cos(a), 0, r * math.sin(a)))
+    fs = [f for k in range(10) for f in ((0, 2 + k, 2 + (k + 1) % 10), (1, 2 + (k + 1) % 10, 2 + k))]
+    me.from_pydata(vs, [], fs)
+    e = bpy.data.objects.new('Estrela', me)
+    bpy.context.collection.objects.link(e)
+    e.location, e.rotation_euler = (0, 0, 4.8), (0, 0, R(-35))
+    me.materials.append(mat('EstrelaNatal', '#ffcf2e', rug=0.3, brilho=0.6, emissao=0.35))
+    m = e.modifiers.new('Chanfro', 'BEVEL')
+    m.width, m.segments = 0.035, 3
+    # presentes em volta do vaso
+    for k, (x, y, t, h, cor, fita) in enumerate(((-0.95, -0.55, 0.56, 0.46, '#e8443c', '#ffe9c4'), (0.1, -1.05, 0.46, 0.36, '#42C9E0', '#ffffff'), (-0.42, -1.05, 0.34, 0.3, '#ffc83c', '#8859B1'), (0.95, -0.7, 0.5, 0.55, '#ff7aa8', '#ffffff'))):
+        g = R(18 * (k - 1))
+        caixa(f'Presente{k}', (x, y, h / 2 + 0.04), (t, t, h), mat(f'Presente{k}', cor, rug=0.4, brilho=0.3), rot=(0, 0, g), bevel=0.04)
+        f = mat(f'Fita{k}', fita, rug=0.4)
+        caixa(f'FitaA{k}', (x, y, h / 2 + 0.045), (t + 0.02, 0.1, h + 0.02), f, rot=(0, 0, g), bevel=0.01)
+        caixa(f'FitaB{k}', (x, y, h / 2 + 0.045), (0.1, t + 0.02, h + 0.02), f, rot=(0, 0, g), bevel=0.01)
+        for s in (-1, 1):
+            toro(f'Laco{k}{s}', (x + s * 0.08 * math.cos(g), y + s * 0.08 * math.sin(g), h + 0.11), 0.075, 0.028, f, rot=(R(90), R(s * 25), g))
+
+
+def bola_natal(cor):
+    def f():
+        esfera('Bolinha', (0, 0, 0.17), 0.17, material=mat('BolaNatal', cor, rug=0.15, brilho=0.9))
+        cilindro('Tampinha', (0, 0, 0.35), 0.05, 0.06, mat('TampaNatal', '#ffd76a', rug=0.3, metal=0.4), bevel=0.01)
+    return f
+
+
 # (nome, construtor, giros)
 ITENS = [
     ('clinica-velha', glb('clinica-abandonada', 9.6), (0, 3)),
@@ -220,7 +347,16 @@ ITENS = [
     ('fonte', glb('fonte', 3.7, pasta=cidade.CIDADE), (0,)),
     ('estatua', estatua, (0, 3)),
 ]
-PISOS = {'laje', 'tijolo', 'deque'}
+# Enfeites da cidade que o jogador não compra: arte/scripts/enfeites_cidade.py leva para o jogo
+ENFEITES = [
+    ('mato-1', grama_alta(3, 70, 0.42, 1.05), (0,)),
+    ('mato-2', grama_alta(8, 95, 0.58, 0.95), (0,)),
+    ('mato-3', grama_alta(14, 44, 0.3, 0.8), (0,)),
+    ('mato-4', grama_alta(21, 60, 0.4, 1.25), (0,)),
+    ('natal', arvore_natal, (0,)),
+    *[(f'natal-bola-{k + 1}', bola_natal(c), (0,)) for k, c in enumerate(CORES_NATAL)],
+]
+PISOS = {'laje', 'tijolo', 'deque', *[f'natal-bola-{k + 1}' for k in range(len(CORES_NATAL))]}  # sem sombra no chão
 
 
 def apanhador():
@@ -288,11 +424,12 @@ if __name__ == '__main__':
     cam = mc.preparar(cam_dados, [])
     o, ux, uy, uz = (mc.tela(cam, p) for p in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)))
     json.dump({'origem': o, 'ux': [ux[0] - o[0], ux[1] - o[1]], 'uy': [uy[0] - o[0], uy[1] - o[1]], 'uz': uz[1] - o[1],
-               'centro': mc.tela(cam, (*mc.CENTRO, 0))}, open(os.path.join(PASTA, '_projecao.json'), 'w'))
+               'centro': mc.tela(cam, (*mc.CENTRO, 0)),
+               'natal': [[t[0] - o[0], t[1] - o[1]] for t in (mc.tela(cam, p) for p in pontos_natal())]}, open(os.path.join(PASTA, '_projecao.json'), 'w'))
     for verde in (False, True):
         if not args or f"chao-{'verde' if verde else 'seco'}" in args:
             render_chao(verde, cam_dados)
-    for nome, f, giros in ITENS:
-        if not args or nome in args:
+    for nome, f, giros in ITENS + ENFEITES:
+        if not args or nome in args or ('enfeites' in args and any(nome == e[0] for e in ENFEITES)):
             for g in giros:
                 render(nome, f, g, cam_dados)

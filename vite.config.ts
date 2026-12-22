@@ -35,7 +35,7 @@ function imagensLeves(): Plugin {
             }
           }
           // as peças grandes da cidade vêm em 2x, mas o iPhone usa no máximo 1,75x: menores, gastam bem menos memória
-          if (/^assets\/mundo\/(cidade-|chao-|entulho)/.test(nome)) {
+          if (/^assets\/mundo\/(cidade-|chao-)/.test(nome)) {
             const img = sharp(dados);
             const { width } = await img.metadata();
             dados = await img.resize({ width: Math.round(width! * 0.86) }).webp({ quality: 88, alphaQuality: 95, effort: 5 }).toBuffer();
