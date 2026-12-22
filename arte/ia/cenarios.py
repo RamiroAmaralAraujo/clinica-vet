@@ -56,7 +56,7 @@ CENARIOS = {
     'fundo-bairro-chuva': 'cozy cobblestone residential street of a small brazilian town in soft rain at dusk, colorful little houses with red clay tile roofs, '
                           '(warm lit windows:1.2), (puddles on the street reflecting the lights:1.3), wet cobblestones, green trees, purple and blue evening sky, '
                           'the lower third calm, empty street',
-    # --- história longa (capítulos 1 a 5) ---
+    # --- história longa (capítulos 1 a 10) ---
     'fundo-estrada': 'winding country road at golden sunset, (one small vintage silver car parked on the roadside seen from behind:1.3), green hills, wooden fence, '
                      'purple and orange sky, warm light, the lower third calm road, empty scene',
     'fundo-padaria': 'cozy small bakery interior, wooden shelves full of golden bread loaves and pastries, glass counter, brick oven with warm glow, checkered floor, '
@@ -67,6 +67,10 @@ CENARIOS = {
                   'shiny floor, tidy and impersonal, the lower third calm shiny floor',
     'fundo-camara': 'small town city hall assembly room, wooden benches and a long wooden table with microphones, tall arched windows with sunlight, green plants, '
                     'warm wood panels, solemn but welcoming, the lower third calm empty wooden floor',
+    'fundo-rio': 'small brazilian riverside village at golden morning, colorful wooden houses on stilts, wide calm river, (one small wooden boat tied to a little pier:1.3), '
+                 'lush green trees, soft mist, warm sky, the lower third calm simple wooden pier, empty scene',
+    'fundo-radio': 'cozy tiny neighbourhood radio studio inside a house, (vintage microphone on a wooden desk:1.3), sound mixer with warm lights, foam panels, shelves of vinyl records, '
+                   'pink and purple accents, potted plant, window with evening light, the lower third calm empty wooden floor',
 }
 
 
