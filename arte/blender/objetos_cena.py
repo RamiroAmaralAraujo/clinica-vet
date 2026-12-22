@@ -67,10 +67,11 @@ def petshop():
     _mover(lib.juntar('OssoBrinquedo', o), (-0.42, -0.5, 0.27), (0.25, 0, 0.35))
 
 
-# fundo: (objetos, ponto de fuga em px na sala, altura da câmera, distância até a origem, luz do teto/janela/frente)
+# fundo: (objetos, ponto de fuga em px na sala, altura da câmera, distância até a origem, luz do teto/janela/frente,
+#         base da faixa renderizada: 0 quando a sombra se espalha por todo o chão)
 CENAS = {
-    'fundo-consultorio': (mesa, (384, 715), 1.6, 3.85, (22, 32, 24)),
-    'fundo-petshop': (petshop, (385, 835), 1.2, 5.4, (26, 40, 34)),
+    'fundo-consultorio': (mesa, (384, 715), 1.6, 3.85, (22, 32, 24), 0.0),
+    'fundo-petshop': (petshop, (385, 835), 1.2, 5.4, (26, 40, 34), 0.1),
 }
 
 
@@ -83,7 +84,7 @@ def luz(nome, loc, energia, cor, tam):
 
 
 NOME = sys.argv[sys.argv.index('--') + 1]
-montar, PONTO_FUGA, OLHO, FUNDO, (TETO, JANELA, FRENTE) = CENAS[NOME]
+montar, PONTO_FUGA, OLHO, FUNDO, (TETO, JANELA, FRENTE), BASE = CENAS[NOME]
 lib.limpar()
 lib._cache.clear()
 montar()
@@ -94,7 +95,7 @@ sc = bpy.context.scene
 # só a faixa da imagem onde ficam os objetos (bem mais rápido)
 sc.render.use_border = True
 sc.render.border_min_x, sc.render.border_max_x = 0.0, 1.0
-sc.render.border_min_y, sc.render.border_max_y = 0.1, 0.42
+sc.render.border_min_y, sc.render.border_max_y = BASE, 0.42
 sc.render.resolution_x, sc.render.resolution_y = LARG, ALT
 # luz do teto, sol da janela (atrás) e claridade de frente
 luz('Teto', (0.2, -0.3, 3.0), TETO, (1.0, 0.94, 0.86), 1.2)
