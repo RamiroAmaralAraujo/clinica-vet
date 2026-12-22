@@ -2344,7 +2344,7 @@ export class CombinaScene extends Phaser.Scene {
     const final = this.g.state.coins;
     const inicio = final - total;
     const n = Math.min(10, Math.max(3, Math.round(total / 5)));
-    this.moedasTxt.setText(String(inicio)).setDepth(260);
+    this.moedasTxt.setText(inicio.toLocaleString('pt-BR')).setDepth(260);
     const alvo = { x: 510, y: 52 };
     const icone = this.add.image(alvo.x, alvo.y, 'hud-moeda').setDisplaySize(62, 62).setDepth(259);
     const base = icone.scale;
@@ -2366,7 +2366,7 @@ export class CombinaScene extends Phaser.Scene {
         },
         onComplete: () => {
           m.destroy();
-          this.moedasTxt.setText(String(Math.round(inicio + (total * (k + 1)) / n)));
+          this.moedasTxt.setText(Math.round(inicio + (total * (k + 1)) / n).toLocaleString('pt-BR'));
           this.tweens.killTweensOf(icone);
           this.tweens.add({ targets: icone, scale: { from: base * 1.25, to: base }, duration: 120, ease: 'Quad.Out' });
           this.faiscas.particleTint = 0xffe14d;
