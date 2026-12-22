@@ -9,6 +9,7 @@ import type { Game } from '../core/Game';
 import type { Plantao } from '../core/plantao';
 import { etapaAberta, etapaAtual, etapaCheia, passoFeito, passoPego, pegarEtapaDoGuia, pegarPasso } from '../core/guia';
 import { ENXOVAL, familiaCerta } from '../core/adocao';
+import { medalhasAchadas, medalhasDoBairro } from '../core/medalhas';
 import { guardarProntuario, prontuarios, type Prontuario } from '../core/prontuarios';
 import { writeSave } from '../core/save';
 import type { OrderItem } from '../core/types';
@@ -25,6 +26,7 @@ import { GUIA_DA_CLINICA, type PassoDoGuia } from '../data/guia';
 import { CENAS, PERSONAGENS, type CenaDef } from '../data/historia';
 import { PATIENTS } from '../data/patients';
 import type { Premio } from '../data/premios';
+import { MEDALHAS, TOTAL_DE_MEDALHAS } from '../data/medalhas';
 import { NOTAS, PATINHAS_DO_PRONTUARIO } from '../data/prontuarios';
 import { boasVindas } from '../ui/boasVindas';
 import { tocarCena } from '../ui/dialogo';
@@ -60,7 +62,7 @@ const QUADROS: { id: PainelDiversao; nome: string; icone: string }[] = [
 
 const COR_DICA: Record<Dica, number> = { certo: 0x7ed957, lugar: 0xffd23f, nao: 0xc9bdd6 };
 
-/** Abre a central por cima de `de`, que fica pausada e recebe o evento "resume" ao voltar. Com `achado`, só mostra esse prêmio e volta. */
+/** Abre a central por cima de `de`, que fica pausada e recebe o evento "resume" ao voltar. Com `achado`, só mostra esse prêmio e volta (ou segue para o painel, se vierem os dois). */
 export function abrirDiversao(de: Phaser.Scene, painel?: PainelDiversao, achado?: Premio) {
   if (de.scene.isActive('diversao')) return;
   de.scene.launch('diversao', { de: de.scene.key, painel, achado });
@@ -107,7 +109,8 @@ export class DiversaoScene extends Phaser.Scene {
       return outlinedText(this, x + w / 2 + 14, 52, '', 27, TXT.texto, '#ffffff');
     };
     this.carteira = { moedas: conta(40, 140, 'hud-moeda'), energia: conta(214, 126, 'hud-energia'), ingressos: conta(374, 116, 'ingresso') };
-    if (this.achado) mostrarGanho(this, this.achado, 'Você me achou!', () => this.sair());
+    if (this.achado && this.painel) mostrarGanho(this, this.achado, 'Coleção completa!', () => this.abrir(this.painel!));
+    else if (this.achado) mostrarGanho(this, this.achado, 'Você me achou!', () => this.sair());
     else if (this.painel) this.abrir(this.painel);
     else {
       closeButton(this, W - 52, 56, () => this.sair());
@@ -233,7 +236,7 @@ export class DiversaoScene extends Phaser.Scene {
         return n === 1 ? '1 paciente' : `${n} pacientes`;
       }
       case 'foto': return 'Sorria!';
-      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': return ''; // têm o próprio botão na cidade
+      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': case 'medalhas': return ''; // têm o próprio botão na cidade
     }
   }
 
@@ -263,6 +266,7 @@ export class DiversaoScene extends Phaser.Scene {
       prontuarios: () => this.telaProntuarios(),
       guia: () => this.telaGuia(),
       adocao: () => this.telaAdocao(),
+      medalhas: () => this.telaMedalhas(),
     };
     telas[id]();
   }
@@ -1073,7 +1077,7 @@ export class DiversaoScene extends Phaser.Scene {
       const pode = !o.comprada && this.g.state.coins >= o.preco;
       card.add([caixa(this, 0, y, 610, 114, o.comprada ? 0xe3dcea : 0xf3e7fe, 0xcdb8e6, 26), encaixada(this, -244, y, partesDoPremio(o.premio)[0][0], 80).setAlpha(o.comprada ? 0.45 : 1)]);
       card.add(this.add.text(-186, y - 16, o.nome, { fontFamily: FONT, fontSize: '25px', color: TXT.texto, fontStyle: 'bold' }).setOrigin(0, 0.5));
-      card.add(this.add.text(-186, y + 18, partesDoPremio(o.premio).map(([, t]) => t).join('  '), { fontFamily: FONT, fontSize: '20px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0, 0.5));
+      card.add(this.add.text(-186, y + 18, o.texto, { fontFamily: FONT, fontSize: '20px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0, 0.5));
       if (o.comprada) return card.add(visto(this, 210, y, 26));
       const b = botao(this, 206, y, 172, 74, `    ${o.preco}`, pode, () => {
         const premio = d.comprarOferta(o.id);
@@ -1479,6 +1483,31 @@ export class DiversaoScene extends Phaser.Scene {
         p.layer.destroy();
         this.telaAdocao();
       }, 28));
+    }
+  }
+
+  // --------------------------------------------------------------- medalhas azuis
+
+  private telaMedalhas() {
+    const p = this.quadro('Medalhas azuis', 1000);
+    const { card } = p;
+    const n = medalhasDoBairro(this.g);
+    const achadas = medalhasAchadas(this.g);
+    card.add([encaixada(this, -236, -362, 'medalha-azul', 110), outlinedText(this, 60, -388, `${n} de ${TOTAL_DE_MEDALHAS}`, 38, '#ffffff', TXT.contorno), barra(this, 60, -340, 420, 34, n / TOTAL_DE_MEDALHAS, 0x3f7fd8)]);
+    card.add(plainText(this, 0, -268, achadas.length === MEDALHAS.length ? 'Você achou todas as que estavam na rua!' : `Você achou ${achadas.length} na rua. Atenda pacientes e procure outras pela cidade.`, 21, TXT.roxoEscuro, 590));
+    const porPagina = 4;
+    const paginas = Math.max(1, Math.ceil(achadas.length / porPagina));
+    this.pagina = Phaser.Math.Clamp(this.pagina, 0, paginas - 1);
+    achadas.slice(this.pagina * porPagina, (this.pagina + 1) * porPagina).forEach((m, k) => {
+      const y = -152 + k * 144;
+      card.add([caixa(this, 0, y, 610, 132, 0xe7f0ff, 0x3f7fd8, 24), encaixada(this, -246, y - 14, 'medalha-azul', 74), outlinedText(this, -246, y + 40, `Nº ${m.numero}`, 21, '#ffffff', '#1d437f')]);
+      card.add(this.add.text(-184, y, m.texto, { fontFamily: FONT, fontSize: '21px', color: TXT.texto, wordWrap: { width: 474 } }).setOrigin(0, 0.5));
+    });
+    if (paginas > 1) {
+      this.paginador(card, 430, paginas, (d) => {
+        this.pagina += d;
+        this.refazer(p, () => this.telaMedalhas());
+      });
     }
   }
 

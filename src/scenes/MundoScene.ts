@@ -6,6 +6,7 @@ import type { Game } from '../core/Game';
 import { gradeDaTela, profundidadeDeQuemAnda, telaDaGrade, type Ponto } from '../core/construcao';
 import { afastarIcones, camadasVisiveis, choveAgora, cidadeDaHistoria, figurantes, luzDaHora, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
 import { etapaAtual, guiaPronto } from '../core/guia';
+import { acharMedalha, medalhaEscondida, medalhasAbertas, medalhasAchadas, medalhasDoBairro } from '../core/medalhas';
 import { writeSave } from '../core/save';
 import { COLUNAS } from '../data/construcao';
 import { ARTE_OBJETOS, CHAO } from '../data/construcaoArte';
@@ -100,6 +101,7 @@ export class MundoScene extends Phaser.Scene {
   private indo = false; // a caminho de um minigame, do toque no ícone até a tela trocar
   private balaoAberto = false;
   private guia?: Phaser.GameObjects.Container;
+  private contaMedalhas?: Phaser.GameObjects.Text;
   private conversa?: Phaser.GameObjects.Container;
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
   private revelando = false;
@@ -175,6 +177,7 @@ export class MundoScene extends Phaser.Scene {
     if (this.modoFoto) return this.criarFoto();
     this.criarHud();
     this.bichinhoPerdido();
+    this.medalhaNaRua();
     // sem setBounds: com a câmera ampliada pela nitidez, a rolagem é limitada à mão (limitarCamera)
     // começa mostrando a Fabrine e os ícones do capítulo juntos, se couberem na tela
     const alvos = [casaNaTela(this.fabCasa), ...pontosDeInteresse(this.g.estadoMundo()).map((p) => this.ancora(p))];
@@ -253,6 +256,7 @@ export class MundoScene extends Phaser.Scene {
     this.carteira.ajudantes?.setVisible(this.g.ajudantes.algumPode());
     this.carteira.cartas?.setVisible(this.g.cartas.fechadas() > 0);
     this.carteira.guia?.setVisible(guiaPronto(this.g));
+    if (this.contaMedalhas?.active) this.contaMedalhas.setText(`${medalhasDoBairro(this.g)} / 999`);
     // o último presente foi pego: a bússola sai do canto
     if (this.guia?.active && etapaAtual(this.g) < 0) this.guia.setVisible(false);
     this.carteira.diversao?.setVisible(this.g.diversao.pendentes().length > 0);
@@ -414,6 +418,45 @@ export class MundoScene extends Phaser.Scene {
     if (this.registry.get('avisoPerdido') === k) return;
     this.registry.set('avisoPerdido', k);
     this.time.delayedCall(6500, () => !this.revelando && !this.indo && this.aviso('Um bichinho se perdeu na cidade! Passeie pelo mapa e procure.'));
+  }
+
+  /** Capítulos 9 e 10: uma medalha azul brilha em algum canto da cidade. */
+  private medalhaNaRua() {
+    if (!medalhaEscondida(this.g)) return;
+    const pulo = medalhasAchadas(this.g).length;
+    // passeia pelos cantos sem cair no lugar do bichinho perdido de hoje
+    const ocupado = this.g.diversao.perdidoDeHoje(ESCONDERIJOS.length);
+    let k = (pulo * 4 + 2) % ESCONDERIJOS.length;
+    if (k === ocupado) k = (k + 1) % ESCONDERIJOS.length;
+    const e = ESCONDERIJOS[k];
+    const y = MAPA_Y + e.y - 26;
+    const img = this.add.image(e.x, y, 'medalha-azul').setDisplaySize(46, 46).setDepth(profundidade(e.y));
+    const brilho = this.add.star(e.x + 14, y - 16, 4, 3, 13, 0xffffff).setDepth(img.depth + 0.1).setScale(0);
+    this.tweens.add({ targets: brilho, scale: 1, angle: 90, duration: 420, yoyo: true, repeat: -1, repeatDelay: 1300 });
+    this.tweens.add({ targets: img, y: y - 6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const zona = this.add.rectangle(e.x, y, 92, 92, 0, 0).setDepth(ICONES - 1).setInteractive({ useHandCursor: true });
+    zona.on('pointerup', () => {
+      if (this.arrasto?.moveu || this.indo || this.revelando) return;
+      const r = acharMedalha(this.g);
+      if (!r) return;
+      this.arrasto = null;
+      this.revelando = true;
+      zona.destroy();
+      brilho.destroy();
+      writeSave(this.g.state);
+      som('premio');
+      confettiFx(this, img.x, img.y, 14, ICONES);
+      floatText(this, img.x, img.y - 40, `+${r.premio.patinhas} patinhas`, '#ffe14d', ICONES + 1);
+      this.tweens.killTweensOf(img);
+      this.tweens.add({ targets: img.setDepth(ICONES), scale: img.scale * 2.2, y: y - 60, duration: 500, ease: 'Back.Out' });
+      this.time.delayedCall(1100, () => {
+        img.destroy();
+        this.revelando = false;
+        this.atualizarHud();
+        this.medalhaNaRua();
+        abrirDiversao(this, 'medalhas', r.todas ?? undefined);
+      });
+    });
   }
 
   /** Modo foto: só a cidade, sem ícones nem botões do jogo, e um botão de tirar a foto. */
@@ -1076,6 +1119,20 @@ export class MundoScene extends Phaser.Scene {
     const faixa = this.add.container(W / 2, 132);
     faixa.add([ribbon(this, Phaser.Math.Clamp(rotulo.length * 16 + 80, 360, 600), 50, COR.ciano, COR.cianoEscuro), outlinedText(this, 0, -2, rotulo, Math.min(25, 900 / rotulo.length), '#ffffff', TXT.cianoEscuro)]);
     fixo(faixa);
+    if (medalhasAbertas(this.g)) {
+      // a busca do bairro, embaixo do nome do capítulo
+      const c = this.add.container(W / 2, 190);
+      this.contaMedalhas = outlinedText(this, 16, 0, '', 22, '#ffffff', '#1d437f');
+      c.add([this.add.graphics().fillStyle(0x23519a, 0.92).fillRoundedRect(-92, -20, 184, 40, 20), this.add.image(-74, -2, 'medalha-azul').setDisplaySize(46, 46), this.contaMedalhas]);
+      c.setSize(200, 56).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
+        som('toque');
+        this.arrasto = null;
+        abrirDiversao(this, 'medalhas');
+      });
+      fixo(c);
+      this.atualizarHud();
+    }
     faixa.setScale(0);
     this.tweens.add({ targets: faixa, scale: 1, duration: 380, delay: 200, ease: 'Back.Out' });
     const dica = outlinedText(this, W / 2, H - 70, 'Arraste para passear e toque nos ícones', 24, '#ffffff', TXT.contorno);
