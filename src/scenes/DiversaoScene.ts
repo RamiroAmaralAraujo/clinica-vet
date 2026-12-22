@@ -8,6 +8,7 @@ import type { Dica, PainelDiversao } from '../core/Diversao';
 import type { Game } from '../core/Game';
 import type { Plantao } from '../core/plantao';
 import { etapaAberta, etapaAtual, etapaCheia, passoFeito, passoPego, pegarEtapaDoGuia, pegarPasso } from '../core/guia';
+import { ENXOVAL, familiaCerta } from '../core/adocao';
 import { guardarProntuario, prontuarios, type Prontuario } from '../core/prontuarios';
 import { writeSave } from '../core/save';
 import type { OrderItem } from '../core/types';
@@ -16,6 +17,7 @@ import { FASES } from '../data/combina';
 import {
   BINGO, CHARME, INGREDIENTES, LADEIRA, MEMORIA, MUTIRAO, PASSEIOS, PESCA, PLANTAO, PREMIO_FASE_DO_DIA, PREMIO_PESCA_COMPLETA, TEMAS, VAN,
 } from '../data/diversao';
+import { ADOCOES, PREMIO_ADOCAO, type AdocaoDef } from '../data/adocao';
 import { AJUDANTES, PRECO_AJUDANTE } from '../data/ajudantes';
 import { CARTAS, type CartaDef } from '../data/cartas';
 import { FESTA } from '../data/festas';
@@ -45,6 +47,7 @@ const QUADROS: { id: PainelDiversao; nome: string; icone: string }[] = [
   { id: 'ladeira', nome: 'Ladeira', icone: 'hud-bandeira' },
   { id: 'bingo', nome: 'Bingo', icone: 'bingo' },
   { id: 'van', nome: 'Van de doações', icone: 'fig-van' },
+  { id: 'adocao', nome: 'Adoção', icone: 'adocao' },
   { id: 'mutirao', nome: 'Mutirão', icone: 'lurdes-rosto' },
   { id: 'lojinha', nome: 'Lojinha do Téo', icone: 'teo-rosto' },
   { id: 'passeio', nome: 'Passeio', icone: 'fig-mascote-bola' },
@@ -154,21 +157,21 @@ export class DiversaoScene extends Phaser.Scene {
     this.grade.add(faixa);
     const pend = this.g.diversao.pendentes();
     const lw = 208;
-    const lh = 156;
+    const lh = 130;
     QUADROS.forEach((q, k) => {
       const trava = this.trava(q.id);
-      const c = this.add.container(W / 2 + ((k % 3) - 1) * (lw + 12), 348 + Math.floor(k / 3) * (lh + 12));
+      const c = this.add.container(W / 2 + ((k % 3) - 1) * (lw + 12), 334 + Math.floor(k / 3) * (lh + 11));
       const tem = !trava && pend.includes(q.id);
       const g = this.add.graphics();
       g.fillStyle(0x000000, 0.3).fillRoundedRect(-lw / 2, -lh / 2 + 7, lw, lh, 26);
       g.fillStyle(tem ? 0xc98a12 : trava ? 0x7d7390 : COR.roxoBorda, 1).fillRoundedRect(-lw / 2, -lh / 2 + 4, lw, lh, 26);
       g.fillStyle(tem ? 0xffd23f : trava ? 0xaaa0b9 : COR.roxo, 1).fillRoundedRect(-lw / 2, -lh / 2, lw, lh, 26);
       g.fillStyle(trava ? 0xe1dbe9 : 0xfff8ec, 1).fillRoundedRect(-lw / 2 + 7, -lh / 2 + 7, lw - 14, lh - 14, 20);
-      const ic = encaixada(this, 0, -30, q.icone, 74);
+      const ic = encaixada(this, 0, -25, q.icone, 60);
       if (trava) ic.setTint(0x8a8398);
-      const nome = plainText(this, 0, 26, q.nome, 21, TXT.roxoEscuro);
+      const nome = plainText(this, 0, 20, q.nome, 21, TXT.roxoEscuro);
       nome.setScale(Math.min(1, (lw - 24) / nome.width));
-      const resumo = plainText(this, 0, 53, trava ?? this.resumo(q.id), 17, TXT.suave);
+      const resumo = plainText(this, 0, 44, trava ?? this.resumo(q.id), 17, TXT.suave);
       resumo.setScale(Math.min(1, (lw - 24) / resumo.width));
       c.add([g, ic, nome, resumo]);
       if (tem) {
@@ -194,6 +197,7 @@ export class DiversaoScene extends Phaser.Scene {
     const d = this.g.diversao;
     if (id === 'bingo' && !d.bingoLiberado()) return `Abre no nível ${BINGO.desdeNivel}`;
     if (id === 'van' && !d.vanLiberada()) return `Abre no capítulo ${VAN.desdeCapitulo}`;
+    if (id === 'adocao' && !this.g.adocao.aberta()) return `Abre no capítulo ${ADOCOES[0].desdeCapitulo}`;
     if (id === 'pesca' && !d.podePescar()) return 'Abre com a piscina';
     if ((id === 'ladeira' || id === 'fasedodia' || id === 'charme') && !this.g.state.clinicaComprada) return 'Abre no capítulo 3';
     return null;
@@ -223,6 +227,7 @@ export class DiversaoScene extends Phaser.Scene {
       case 'charme': return `${d.charme().nivel} ${d.charme().nivel === 1 ? 'estrela' : 'estrelas'}`;
       case 'temas': return d.tema().nome;
       case 'historias': return `${this.cenasVistas().length} cenas`;
+      case 'adocao': return this.g.adocao.atual() ? `${this.g.adocao.atual()!.nome} espera você` : `${this.g.adocao.adotados().length} com família`;
       case 'prontuarios': {
         const n = prontuarios(this.g).length;
         return n === 1 ? '1 paciente' : `${n} pacientes`;
@@ -257,6 +262,7 @@ export class DiversaoScene extends Phaser.Scene {
       ajudantes: () => this.telaAjudantes(),
       prontuarios: () => this.telaProntuarios(),
       guia: () => this.telaGuia(),
+      adocao: () => this.telaAdocao(),
     };
     telas[id]();
   }
@@ -1299,6 +1305,181 @@ export class DiversaoScene extends Phaser.Scene {
       if (!meu) b.add(this.add.image(-56, -2, 'hud-moeda').setDisplaySize(40, 40));
       return card.add(b);
     });
+  }
+
+  // --------------------------------------------------------------- cantinho da adoção
+
+  private telaAdocao() {
+    const ad = this.g.adocao;
+    const a = ad.atual();
+    if (!a) return this.telaAdotados();
+    const p = this.quadro('Adoção', 1070, 660);
+    const { card } = p;
+    this.fichaDeAdocao(card, a, -376, a.historia);
+    if (ad.pronto()) this.escolhaDaFamilia(p, a);
+    else this.cuidadosDaAdocao(p, a);
+    if (ad.adotados().length) {
+      card.add(button(this, 0, 456, 330, 66, `Ver os adotados (${ad.adotados().length})`, COR.roxo, COR.roxoBorda, () => {
+        p.layer.destroy();
+        this.telaAdotados();
+      }, 24));
+    }
+  }
+
+  private spriteDoBicho(a: AdocaoDef) {
+    return PATIENTS.find((d) => d.id === a.patientId)?.sprite ?? 'adocao';
+  }
+
+  /** Foto, nome e uma frase sobre o bichinho. */
+  private fichaDeAdocao(card: Phaser.GameObjects.Container, a: AdocaoDef, y: number, texto: string) {
+    const foto = this.add.graphics();
+    foto.fillStyle(0xe2476c, 1).fillCircle(-212, y, 88).fillStyle(0xffe3ec, 1).fillCircle(-212, y, 80);
+    card.add([caixa(this, 0, y, 620, 192, 0xfff6e0, 0xe0b878, 28), foto, encaixada(this, -212, y, this.spriteDoBicho(a), 138)]);
+    card.add(this.add.text(-104, y - 62, a.nome, { fontFamily: FONT, fontSize: '32px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0, 0.5));
+    card.add(this.add.text(-104, y - 34, texto, { fontFamily: FONT, fontSize: '22px', color: TXT.texto, wordWrap: { width: 396 } }).setOrigin(0, 0));
+  }
+
+  private cuidadosDaAdocao(p: Popup, a: AdocaoDef) {
+    const { card } = p;
+    const ad = this.g.adocao;
+    card.add(plainText(this, 0, -240, 'Antes de ganhar uma família, falta cuidar:', 25, TXT.roxoEscuro, 580));
+    const feito = (i: number) => {
+      if (!ad.cuidar(i)) return;
+      writeSave(this.g.state);
+      som('entregar');
+      vibrar(20);
+      this.atualizar();
+      floatText(this, W / 2, 560, ad.pronto() ? 'Tudo pronto!' : 'Que cuidado bom!', '#ffd23f', 300);
+      this.refazer(p, () => this.telaAdocao());
+    };
+    const lado = 168;
+    a.itens.forEach((it, i) => card.add(this.casaDeEntrega(-206 + i * 206, -108, lado, it, ad.cuidou(i), () => feito(i))));
+    // enxoval: caminha, ração e coleira
+    const x = 206;
+    const pago = ad.cuidou(ENXOVAL);
+    const pode = ad.podeCuidar(ENXOVAL);
+    const c = this.add.container(x, -108);
+    c.add([caixa(this, 0, 0, lado, lado, pago ? 0xffe08a : pode ? 0xc9f2b0 : 0xfffdf8, pago ? 0xc98a12 : pode ? 0x5fa52c : 0xcdb8e6, 20), encaixada(this, 0, -14, 'hud-moeda', lado * 0.56).setAlpha(pago ? 0.4 : 1)]);
+    c.add(pago ? visto(this, 0, 0, lado * 0.2) : outlinedText(this, 0, lado / 2 - 24, a.enxoval.toLocaleString('pt-BR'), 26, '#ffffff', TXT.contorno));
+    if (!pago) {
+      c.setSize(lado, lado).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+        if (pode) return feito(ENXOVAL);
+        som('erro');
+        floatText(this, W / 2, 470, 'Ainda faltam moedas', '#ffe14d', 260);
+      });
+      if (pode) this.tweens.add({ targets: c, scale: 1.05, duration: 460, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
+    card.add(c);
+    const nome = { petshop: 'Um agrado', remedios: 'Remédio', curativos: 'Curativo', fisio: 'Exercício' };
+    [nome[a.itens[0].chain], nome[a.itens[1].chain], 'Enxoval'].forEach((t, i) => card.add(plainText(this, -206 + i * 206, 2, t, 21, TXT.suave, 190)));
+    card.add(plainText(this, 0, 74, 'Os itens saem do tabuleiro. Depois, três famílias vêm conhecer o bichinho e você escolhe a certa.', 22, TXT.texto, 570));
+    card.add([caixa(this, 0, 240, 560, 176, 0xfff1b8, 0xffb020, 26), plainText(this, 0, 176, 'Quando a família chegar', 22, TXT.suave), fileiraDePremio(this, 0, 236, PREMIO_ADOCAO, 70, 150)]);
+    card.add(plainText(this, 0, 366, 'Acertar a família na primeira rende ingressos também.', 20, TXT.suave, 560));
+  }
+
+  private escolhaDaFamilia(p: Popup, a: AdocaoDef) {
+    const { card } = p;
+    const ad = this.g.adocao;
+    card.add(caixa(this, 0, -196, 620, 136, 0xe7fbff, COR.ciano, 26));
+    a.pistas.forEach((t, i) => {
+      const y = -236 + i * 40;
+      card.add([encaixada(this, -272, y, 'combina-coracao', 28), this.add.text(-248, y, t, { fontFamily: FONT, fontSize: '24px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0, 0.5)]);
+    });
+    card.add(plainText(this, 0, -102, `Qual família combina com ${a.nome}?`, 25, TXT.roxoEscuro, 580));
+    a.familias.forEach((f, i) => {
+      const y = 4 + i * 150;
+      const nao = ad.recusou(i);
+      const linha = this.add.container(0, y);
+      linha.add([caixa(this, 0, 0, 620, 138, nao ? 0xe1dbe9 : 0xf3e7fe, nao ? 0xaaa0b9 : 0xcdb8e6, 24), this.casinha(-246, 6, nao ? 0xaaa0b9 : [0xff8fb5, 0x42c9e0, 0xffb020][i])]);
+      linha.add(this.add.text(-180, -58, f.nome, { fontFamily: FONT, fontSize: '25px', color: TXT.roxoEscuro, fontStyle: 'bold' }).setOrigin(0, 0));
+      linha.add(this.add.text(-180, -24, nao ? f.porqueNao! : f.texto, { fontFamily: FONT, fontSize: '21px', color: nao ? '#8a1f3f' : TXT.texto, wordWrap: { width: 470 } }).setOrigin(0, 0));
+      if (!nao) {
+        linha.setSize(620, 138).setInteractive({ useHandCursor: true });
+        linha.on('pointerdown', () => linha.setScale(0.98));
+        linha.on('pointerout', () => linha.setScale(1));
+        linha.on('pointerup', () => this.entregarParaFamilia(p, a, i));
+      }
+      card.add(linha);
+    });
+  }
+
+  private casinha(x: number, y: number, cor: number) {
+    const g = this.add.graphics();
+    g.fillStyle(0xfffaf0, 1).fillRoundedRect(x - 34, y - 8, 68, 48, 8);
+    g.fillStyle(cor, 1).fillTriangle(x - 48, y - 4, x + 48, y - 4, x, y - 46);
+    g.fillStyle(0x7a4a12, 1).fillRoundedRect(x - 10, y + 12, 20, 28, 6);
+    g.fillStyle(0x9fdcf0, 1).fillRoundedRect(x - 28, y + 6, 14, 14, 3).fillRoundedRect(x + 14, y + 6, 14, 14, 3);
+    return g;
+  }
+
+  private entregarParaFamilia(p: Popup, a: AdocaoDef, i: number) {
+    const r = this.g.adocao.escolher(i);
+    if (!r) return;
+    writeSave(this.g.state);
+    if (!r.certo) {
+      som('erro');
+      vibrar(30);
+      this.refazer(p, () => this.telaAdocao());
+      return;
+    }
+    som('festa');
+    confettiFx(this, W / 2, 420, 40, 332);
+    this.atualizar();
+    mostrarGanho(this, r.premio, `${a.nome} tem uma família!`, () => {
+      const fim = () => {
+        p.layer.destroy();
+        this.telaAdotado(a);
+      };
+      if (r.todos) mostrarGanho(this, r.todos, 'Todos com família!', fim);
+      else fim();
+    });
+  }
+
+  /** O que aconteceu depois da adoção. */
+  private telaAdotado(a: AdocaoDef) {
+    const p = this.quadro(a.nome, 720);
+    const { card } = p;
+    this.fichaDeAdocao(card, a, -190, a.historia);
+    card.add([caixa(this, 0, 60, 620, 236, 0xe9f9df, 0x8fce6b, 28), this.casinha(-236, 58, 0xff8fb5)]);
+    card.add(this.add.text(-164, -34, a.familias[familiaCerta(a)].nome, { fontFamily: FONT, fontSize: '27px', color: '#3f7d1e', fontStyle: 'bold' }).setOrigin(0, 0.5));
+    card.add(this.add.text(-164, -8, a.final, { fontFamily: FONT, fontSize: '24px', color: TXT.texto, wordWrap: { width: 450 } }).setOrigin(0, 0));
+    card.add(botao(this, 0, 258, 300, 84, 'Continuar', true, () => {
+      p.layer.destroy();
+      if (this.g.adocao.atual()) this.telaAdocao();
+      else this.telaAdotados();
+    }, 32));
+  }
+
+  private telaAdotados() {
+    const ad = this.g.adocao;
+    const p = this.quadro('Com família', 1000);
+    const { card } = p;
+    const prox = ad.proximo();
+    const aviso = !prox ? 'Todos os bichinhos encontraram uma casa. Obrigada, doutora!' : ad.atual() ? `${prox.nome} ainda espera por você.` : `O próximo bichinho chega no capítulo ${prox.desdeCapitulo}.`;
+    card.add(plainText(this, 0, -396, aviso, 23, TXT.roxoEscuro, 600));
+    ADOCOES.forEach((a, k) => {
+      const tem = this.g.state.adocao.feitas.includes(a.id);
+      const c = this.add.container(-206 + (k % 3) * 206, -268 + Math.floor(k / 3) * 186);
+      const retrato = encaixada(this, 0, -22, this.spriteDoBicho(a), 104);
+      if (!tem) retrato.setTint(0x5a4a78).setTintMode(Phaser.TintModes.FILL).setAlpha(0.3);
+      const nome = plainText(this, 0, 58, tem ? a.nome : '?', 23, TXT.roxoEscuro);
+      nome.setScale(Math.min(1, 170 / nome.width));
+      c.add([caixa(this, 0, 0, 194, 174, tem ? 0xffe3ec : 0xe1dbe9, tem ? 0xe2476c : 0xaaa0b9, 26), retrato, nome]);
+      if (tem) {
+        c.setSize(194, 174).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+          som('toque');
+          p.layer.destroy();
+          this.telaAdotado(a);
+        });
+      }
+      card.add(c);
+    });
+    if (ad.atual()) {
+      card.add(botao(this, 0, 446, 300, 72, 'Voltar', true, () => {
+        p.layer.destroy();
+        this.telaAdocao();
+      }, 28));
+    }
   }
 
   // --------------------------------------------------------------- guia da clínica
