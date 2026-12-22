@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { bocas, Trilha } from '../src/core/trilha';
+import { dureza } from '../src/data/desafio';
 import { faseDaTrilha } from '../src/data/trilha';
 
-const fase = (n: number) => new Trilha(faseDaTrilha(n), n);
+const fase = (n: number) => new Trilha(faseDaTrilha(dureza(n)), n);
 
 describe('Trilha de voltagem', () => {
   it('toda fase começa aberta, cabe na bandeja e as dicas levam até o fim', () => {
@@ -61,11 +62,48 @@ describe('Trilha de voltagem', () => {
 
   it('poucos movimentos valem três estrelas; as dicas tiram', () => {
     const t = fase(6);
-    t.movimentos = t.ideal + 3;
+    t.movimentos = t.limite.ate(3);
     expect(t.estrelas()).toBe(3);
-    t.movimentos = t.ideal * 2 + 5;
-    expect(t.estrelas()).toBe(2);
     t.movimentos++;
+    expect(t.estrelas()).toBe(2);
+    t.movimentos = t.limite.total;
     expect(t.estrelas()).toBe(1);
+  });
+
+  it('passar do teto dá choque, e o caminho certo nunca passa', () => {
+    let choques = 0;
+    for (let n = 3; n <= 40; n++) {
+      const t = fase(n);
+      expect(t.teto).toBeLessThan(Infinity);
+      while (t.dica() >= 0);
+      expect(t.corrente(), `fase ${n}`).toMatchObject({ choque: false, chegou: true });
+      // troca uma peça do começo por uma mais forte
+      const forte = t.pecas.findIndex((p) => p.casa < 0 && p.volts > 0);
+      const usada = t.pecas.find((p) => !p.presa && p.casa >= 0 && forte >= 0 && p.curva === t.pecas[forte].curva && p.volts < t.pecas[forte].volts);
+      if (!usada) continue;
+      t.por(forte, usada.casa);
+      if (!t.corrente().choque) continue;
+      choques++;
+      expect(t.resolvida).toBe(false);
+    }
+    expect(choques).toBeGreaterThan(5);
+  });
+
+  it('sem bateria perde, a não ser que baste girar uma peça', () => {
+    const t = fase(8);
+    t.movimentos = t.limite.total;
+    expect(t.perdeu).toBe(true);
+    while (t.dica() >= 0);
+    expect(t.perdeu).toBe(false);
+    const curva = t.pecas.findIndex((p) => p.curva && !p.presa && p.casa >= 0);
+    t.girar(curva);
+    expect(t.resolvida).toBe(false);
+    expect(t.bastaGirar()).toBe(true);
+    expect(t.perdeu).toBe(false);
+    t.recolher();
+    expect(t.pecas.every((p) => p.presa || p.casa < 0)).toBe(true);
+    expect(t.perdeu).toBe(true);
+    t.limite.ajudar(t.movimentos);
+    expect(t.perdeu).toBe(false);
   });
 });

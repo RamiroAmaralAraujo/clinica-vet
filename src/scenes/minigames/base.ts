@@ -357,11 +357,24 @@ export abstract class CenaMinigame extends Phaser.Scene {
   }
 
   /** Acabaram os movimentos: a segunda chance dá mais alguns. */
-  protected semMovimentos(l: Limite, texto: string, aoVoltar: () => void) {
+  protected semMovimentos(l: Limite, usados: number, texto: string, aoVoltar: () => void) {
     this.terminar({ estrelas: 0, texto, socorro: { da: `+${l.ajuda} movimentos`, usar: () => {
-      l.ajudar();
+      l.ajudar(usados);
       aoVoltar();
     } } });
+  }
+
+  /** Barra de fôlego no canto da cena: some conforme ele cansa. */
+  protected barraDeFolego(x: number, y: number, w: number): (parte: number) => void {
+    const c = this.add.container(x, y).setDepth(42);
+    const g = this.add.graphics();
+    c.add([hudPill(this, -30, 0, w + 48), g, encaixada(this, -26, 0, 'combina-coracao', 42)]);
+    return (parte) => {
+      const pouco = parte <= 0.3;
+      g.clear().fillStyle(0xd9c9ef, 1).fillRoundedRect(4, -8, w, 16, 8);
+      if (parte > 0) g.fillStyle(pouco ? 0xff5a6e : parte < 0.6 ? 0xffb52e : 0x25d366, 1).fillRoundedRect(4, -8, Math.max(16, w * Math.min(1, parte)), 16, 8);
+      this.aperto(pouco ? 0 : 1);
+    };
   }
 
   /** Relógio que corre para trás. A função devolvida o atualiza. */

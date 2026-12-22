@@ -30,6 +30,8 @@ export class EsteiraScene extends CenaMinigame {
   private estado!: Phaser.GameObjects.Text;
   private relogio!: Phaser.GameObjects.Text;
   private nota!: Phaser.GameObjects.Graphics;
+  private folego!: (parte: number) => void;
+  private corrente!: Phaser.GameObjects.Graphics;
   private segura = false;
   private nivel = NIVEIS[1];
   private rola = 0;
@@ -74,7 +76,10 @@ export class EsteiraScene extends CenaMinigame {
     const vidro = this.add.graphics().setDepth(9);
     vidro.fillStyle(0xffffff, 0.28).fillPoints([[x + 60, y + 14], [x + 130, y + 14], [x + 50, y + h - 70], [x + 14, y + h - 70], [x + 14, y + 180]].map(([a, b]) => new Phaser.Math.Vector2(a, b)), true);
     vidro.fillStyle(0xffffff, 0.18).fillPoints([[x + 170, y + 14], [x + 196, y + 14], [x + 116, y + h - 70], [x + 90, y + h - 70]].map(([a, b]) => new Phaser.Math.Vector2(a, b)), true);
-    this.estado = outlinedText(this, W / 2, y + 42, '', 32, '#ffffff', TXT.contorno).setDepth(12);
+    this.estado = outlinedText(this, W / 2, y + 96, '', 32, '#ffffff', TXT.contorno).setDepth(12);
+
+    this.corrente = this.add.graphics().setDepth(10);
+    this.folego = this.barraDeFolego(94, y + 42, 120);
 
     // gráfico do programa
     panel(this, GRAF.x - 8, GRAF.y - 8, GRAF.w + 16, GRAF.h + 16, 0x2b1a4a, 0x55357a, 28).setDepth(10);
@@ -145,7 +150,11 @@ export class EsteiraScene extends CenaMinigame {
       } else if (a === 'esqueceu') {
         som('erro');
         floatText(this, W / 2, TANQUE.y + 130, 'A água atrapalhou!', '#ff9aa6', 38);
-      } else if (a === 'fim') return this.acabar();
+      } else if (a === 'correnteza') {
+        som('vento');
+        vibrar(12);
+      } else if (a === 'cansou') return this.cansar();
+      else if (a === 'fim') return this.acabar();
     }
     this.desenhar(s);
   }
@@ -182,11 +191,14 @@ export class EsteiraScene extends CenaMinigame {
       a.fillCircle(x + 60 + ((k * 97) % (w - 120)), CHAO - sobe, 4 + (k % 3) * 2);
     }
 
+    this.setas();
+    this.folego(e.folego);
     this.grafico();
     const fora = e.fora;
     const t = e.torneira;
-    this.estado.setText(t ? (t.pede === 'mais' ? 'A água baixou: encha!' : 'Água demais: escoe!') : !this.jogando ? '' : fora > 0 ? 'Rápido demais!' : fora < 0 ? 'Devagar demais!' : 'No ritmo certo!');
-    this.estado.setColor(t || fora ? '#ffd98a' : '#a8ffbe');
+    const q0 = e.correnteza;
+    this.estado.setText(t ? (t.pede === 'mais' ? 'A água baixou: encha!' : 'Água demais: escoe!') : !this.jogando ? '' : q0 ? (q0.empurra ? (q0.rumo > 0 ? 'A água empurra: segure menos!' : 'A água segura: acelere!') : 'Vem correnteza!') : fora > 0 ? 'Rápido demais!' : fora < 0 ? 'Devagar demais!' : 'No ritmo certo!');
+    this.estado.setColor(t || fora || q0 ? '#ffd98a' : '#a8ffbe');
     if (this.registros) for (const q of ['mais', 'menos'] as const) this.registros[q].setScale(t?.pede === q ? 1.05 + Math.sin(this.onda * 4) * 0.05 : 1).setAlpha(!t || t.pede === q ? 1 : 0.7);
     if (this.jogando && (this.pingo += s) > 0.5) {
       this.pingo = 0;
@@ -195,6 +207,32 @@ export class EsteiraScene extends CenaMinigame {
     this.relogio.setText(`${Math.ceil(Math.max(0, e.cfg.segundos - e.tempo))} s`);
     // enche conforme a sessão anda no ritmo certo
     barraDeMetas(this.nota.clear(), 200, 142, 430, (e.naFaixa - e.multa) / e.cfg.segundos + e.pegos * ESTEIRA.patinho, ESTEIRA.metas);
+  }
+
+  /** Setas brancas na água: piscam no aviso e correm quando a correnteza empurra. */
+  private setas() {
+    const g = this.corrente.clear();
+    const c = this.e.correnteza;
+    if (!c) return;
+    const { x, w } = TANQUE;
+    const alfa = c.empurra ? 0.95 : 0.35 + Math.abs(Math.sin(this.onda * 2.4)) * 0.5;
+    const vai = c.empurra ? (this.onda * 60) % 110 : 0;
+    // empurrar para mais rápido é água vindo de trás
+    for (let k = 0; k < 6; k++) {
+      const px = x + 60 + ((k * 110 + (c.rumo > 0 ? vai : 110 - vai)) % (w - 120));
+      const py = CHAO - 40 - (k % 2) * 56;
+      const d = c.rumo * 22;
+      g.lineStyle(16, 0x1f6f96, alfa).lineBetween(px - d, py - 20, px, py).lineBetween(px, py, px - d, py + 20);
+      g.lineStyle(8, 0xffffff, alfa).lineBetween(px - d, py - 20, px, py).lineBetween(px, py, px - d, py + 20);
+    }
+  }
+
+  private cansar() {
+    this.segura = false;
+    this.cao.anims.timeScale = 0;
+    this.folego(0);
+    const falta = Math.ceil(this.e.cfg.segundos - this.e.tempo);
+    this.terminar({ estrelas: 0, texto: `Ele cansou faltando ${falta} ${falta === 1 ? 'segundo' : 'segundos'}. Fora da faixa verde o fôlego acaba; dentro dela, ele volta!`, socorro: { da: '+ fôlego', usar: () => this.e.respirar() } });
   }
 
   private grafico() {

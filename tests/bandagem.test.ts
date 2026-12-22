@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Bandagem } from '../src/core/bandagem';
-import { BANDAGEM, faseDaBandagem } from '../src/data/bandagem';
+import { dureza } from '../src/data/desafio';
+import { faseDaBandagem } from '../src/data/bandagem';
 
-const fase = (n: number) => new Bandagem(faseDaBandagem(n), n);
+const fase = (n: number) => new Bandagem(faseDaBandagem(dureza(n)), n);
 
 describe('Bandagem colorida', () => {
   it('toda fase tem solução que cobre a pata inteira sem cruzar', () => {
@@ -69,9 +70,15 @@ describe('Bandagem colorida', () => {
 
   it('gestos a mais tiram estrela', () => {
     const b = fase(1);
-    b.gestos = b.pontas.length + BANDAGEM.folga.tres + 1;
+    b.gestos = b.limite.ate(3) + 1;
     expect(b.estrelas()).toBe(2);
-    b.gestos = b.pontas.length + BANDAGEM.folga.duas + 1;
+    b.gestos = b.limite.total;
     expect(b.estrelas()).toBe(1);
+    expect(b.perdeu).toBe(true);
+    b.limite.ajudar();
+    b.dica();
+    b.limpar();
+    expect(b.cobertas).toBe(0);
+    expect(b.perdeu).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 // Pontos de acupuntura: ligar todos os pontos num traço só, sem repetir caminho. Regras em src/core/acupuntura.ts.
 import * as Phaser from 'phaser';
 import { Acupuntura } from '../../core/acupuntura';
-import { faseDaAcupuntura, GASTOS, MALHA } from '../../data/acupuntura';
+import { faseDaAcupuntura, MALHA } from '../../data/acupuntura';
 import { PATIENTS } from '../../data/patients';
 import { confettiFx, heartsFx } from '../../ui/fx';
 import { button, outlinedText, panel } from '../../ui/kit';
@@ -107,6 +107,11 @@ export class AcupunturaScene extends CenaMinigame {
     this.pontos.forEach(({ g: b, agulha }, i) => {
       const visto = a.traco.includes(i);
       b.clear();
+      if (i === a.final) {
+        // aqui o traço tem de terminar
+        b.lineStyle(9, 0x4a2a6a, 1).strokeCircle(0, 0, 45).lineStyle(5, 0xff5a8a, 1).strokeCircle(0, 0, 45);
+        b.fillStyle(0x4a2a6a, 1).fillRoundedRect(28, -92, 8, 62, 4).fillTriangle(32, -96, 32, -56, 78, -76).fillStyle(0xff5a8a, 1).fillTriangle(37, -88, 37, -64, 66, -76);
+      }
       if (i === aqui) b.fillStyle(0xfff27a, 0.55).fillCircle(0, 0, 50);
       b.fillStyle(0x4a2a6a, 1).fillCircle(0, 0, 33).fillStyle(visto ? 0xffd23f : 0xffffff, 1).fillCircle(0, 0, 26).fillStyle(visto ? 0xff9a3c : 0xb98be6, 1).fillCircle(0, 0, 12);
       if (visto !== agulha.visible) {
@@ -114,9 +119,11 @@ export class AcupunturaScene extends CenaMinigame {
         if (visto) this.tweens.add({ targets: agulha, y: { from: -46, to: 0 }, alpha: { from: 0, to: 1 }, duration: 160, ease: 'Quad.In' });
       }
     });
+    const errou = a.completo && !a.pronto;
     const falta = a.caminhos.reduce((n, _, i) => n + a.faltam(i), 0);
-    this.recado.setText(!a.traco.length ? 'Escolha onde começar' : a.pronto ? 'Que alívio!' : a.preso ? 'Sem saída: volte um passo' : 'Continue sem repetir caminho');
-    this.conta.setText(falta ? `${falta === 1 ? 'Falta 1 caminho' : `Faltam ${falta} caminhos`}` : 'Todos os caminhos ligados');
+    this.recado.setText(!a.traco.length ? (a.final >= 0 ? 'Termine no ponto da bandeira' : 'Escolha onde começar') : errou ? 'Era para terminar na bandeira!' : a.pronto ? 'Que alívio!' : a.preso ? 'Sem saída: volte um passo' : 'Continue sem repetir caminho');
+    this.conta.setText(`Agulhas: ${a.restam}   ${falta ? (falta === 1 ? 'falta 1 caminho' : `faltam ${falta} caminhos`) : 'tudo ligado'}`).setColor(a.restam <= 3 ? '#ffb3bf' : '#ffffff');
+    this.aperto(a.restam / a.cfg.agulhas);
   }
 
   // ------------------------------------------------------------- jogo
@@ -134,7 +141,8 @@ export class AcupunturaScene extends CenaMinigame {
       this.tweens.add({ targets: this.pontos[i].c, scale: { from: 1.35, to: 1 }, duration: 200, ease: 'Back.Out' });
       this.desenhar();
       if (this.a.pronto) return this.vencer();
-      if (this.a.preso) {
+      if (this.semAgulhas()) return;
+      if (this.a.preso || this.a.completo) {
         som('erro');
         this.tweens.add({ targets: this.recado, scale: { from: 1.2, to: 1 }, duration: 240 });
       }
@@ -145,25 +153,40 @@ export class AcupunturaScene extends CenaMinigame {
     this.elastico.lineStyle(12, 0xffd23f, 0.75).lineBetween(q.x, q.y, p.x, p.y).fillStyle(0xffd23f, 0.9).fillCircle(p.x, p.y, 13);
   }
 
+  /** Sem agulhas para voltar e sem saída por aqui. */
+  private semAgulhas(): boolean {
+    if (!this.a.perdeu) return false;
+    const n = this.a.caminhos.reduce((s, _, i) => s + this.a.faltam(i), 0);
+    this.terminar({ estrelas: 0, texto: `As agulhas acabaram${n ? ` com ${n} ${n === 1 ? 'caminho' : 'caminhos'} por fazer` : ' e o traço terminou no ponto errado'}. Ponto com número ímpar de linhas é sempre o começo ou o fim!`, socorro: { da: '+5 agulhas', usar: () => {
+      this.a.agulhas = Math.max(this.a.agulhas, this.a.gastos) + 5;
+      this.desenhar();
+    } } });
+    return true;
+  }
+
   private voltar() {
-    if (!this.jogando || this.fim || !this.a.traco.length) return;
+    if (!this.jogando || this.fim || !this.a.traco.length || !this.a.restam) return;
     this.a.voltarUm();
     this.nota = Math.max(0, this.nota - 1);
     som('desfazer');
     this.desenhar();
+    this.semAgulhas();
   }
 
   private limpar() {
-    if (!this.jogando || this.fim || !this.a.traco.length) return;
+    if (!this.jogando || this.fim || !this.a.traco.length || !this.a.restam) return;
     this.a.recomecar();
     this.nota = 0;
     som('desfazer');
     this.desenhar();
+    this.semAgulhas();
   }
 
   private dica() {
     if (!this.jogando || this.fim) return;
     const i = this.a.dica();
+    this.desenhar();
+    if (this.semAgulhas()) return;
     if (i < 0) {
       som('erro');
       this.anuncio('Daqui não fecha: volte!', 640, TXT.dourado, 900);
@@ -190,7 +213,7 @@ export class AcupunturaScene extends CenaMinigame {
     this.time.delayedCall(1800, () => {
       const e = this.a.estrelas();
       const n = this.a.pontos.length;
-      this.terminar({ estrelas: e, texto: e === 3 ? `Os ${n} pontos ligados num traço só. O paciente até cochilou!` : `Os ${n} pontos estão ligados. Voltando menos de ${(e === 2 ? GASTOS.tres : GASTOS.duas) + 1} passos, vem mais uma estrela.` });
+      this.terminar({ estrelas: e, texto: e === 3 ? `Os ${n} pontos ligados num traço só. O paciente até cochilou!` : `Os ${n} pontos estão ligados. Gastando até ${this.a.ate(e === 2 ? 3 : 2)} agulhas, vem mais uma estrela.` });
     });
   }
 }

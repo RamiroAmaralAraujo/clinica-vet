@@ -1,7 +1,7 @@
 // Onda certa: ultrassom em que a onda do aparelho precisa encaixar na do paciente. Regras em src/core/onda.ts.
 import * as Phaser from 'phaser';
 import { OndaCerta, type Onda } from '../../core/onda';
-import { faseDaOnda, ONDA, type Controle } from '../../data/onda';
+import { faseDaOnda, type Controle } from '../../data/onda';
 import { PATIENTS } from '../../data/patients';
 import { confettiFx, heartsFx } from '../../ui/fx';
 import { outlinedText, panel } from '../../ui/kit';
@@ -28,6 +28,7 @@ export class OndaScene extends CenaMinigame {
   private botoes: { c: Controle; y: number; botao: Phaser.GameObjects.Container; barra: Phaser.GameObjects.Graphics }[] = [];
   private recado!: Phaser.GameObjects.Text;
   private areas!: Phaser.GameObjects.Graphics;
+  private relogio!: (resta: number, total: number) => void;
   private dedo: Controle | null = null;
   private degrau = 0;
   private corre = 0;
@@ -50,6 +51,7 @@ export class OndaScene extends CenaMinigame {
     this.o = new OndaCerta(faseDaOnda(this.grau), this.fase);
     panel(this, 60, 96, W - 120, 84, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
     this.areas = this.add.graphics().setDepth(41);
+    this.relogio = this.criarRelogio(118, 226);
 
     this.pet = this.add.image(W / 2, PE, `mg-paciente-${this.quem}`).setOrigin(0.5, 1).setDepth(3);
     this.pet.setScale(Math.min(430 / this.pet.height, 460 / this.pet.width));
@@ -118,10 +120,21 @@ export class OndaScene extends CenaMinigame {
     if (this.fim) return;
     this.corre += s;
     if (this.o.passar(s)) this.areaPronta();
+    if (this.o.perdeu) return this.acabouTempo();
     const d = Math.floor(this.o.encaixe() * 6);
     if (d > this.degrau) som('tique');
     this.degrau = d;
     this.desenhar();
+  }
+
+  private acabouTempo() {
+    this.dedo = null;
+    this.desenhar();
+    const n = this.o.cfg.areas - this.o.area;
+    this.terminar({ estrelas: 0, texto: `O tempo do aparelho acabou com ${n} ${n === 1 ? 'área' : 'áreas'} por tratar. Acerte primeiro a largura e deixe a altura para o fim!`, socorro: { da: '+15 segundos', usar: () => {
+      this.o.limite += 15;
+      this.desenhar();
+    } } });
   }
 
   private lugarDaArea(i: number) {
@@ -159,6 +172,7 @@ export class OndaScene extends CenaMinigame {
 
   private desenhar() {
     const { o } = this;
+    this.relogio(Math.max(0, o.limite - o.tempo), o.limite);
     const g = this.ondas.clear();
     const alvo = this.linha(o.alvo);
     const k = o.encaixe();
@@ -172,7 +186,7 @@ export class OndaScene extends CenaMinigame {
     // anel que fecha enquanto a onda está encaixada
     if (certa) {
       const [cx, cy] = [TELA.x + TELA.w - 40, TELA.y + 40];
-      g.lineStyle(10, 0x2f6a80, 1).strokeCircle(cx, cy, 20).lineStyle(10, 0x5dff8f, 1).beginPath().arc(cx, cy, 20, -Math.PI / 2, -Math.PI / 2 + (o.presa / ONDA.segura) * Math.PI * 2).strokePath();
+      g.lineStyle(10, 0x2f6a80, 1).strokeCircle(cx, cy, 20).lineStyle(10, 0x5dff8f, 1).beginPath().arc(cx, cy, 20, -Math.PI / 2, -Math.PI / 2 + (o.presa / o.cfg.segura) * Math.PI * 2).strokePath();
     }
     this.recado.setText(o.acabou ? 'Tratamento completo!' : certa ? 'Segure assim...' : k > 0.75 ? 'Quase lá!' : k > 0.45 ? 'Está chegando' : 'Mexa nos controles');
 

@@ -22,6 +22,7 @@ export class LaserScene extends CenaMinigame {
   private brilho!: Phaser.GameObjects.Graphics;
   private espelhos: Phaser.GameObjects.Container[] = [];
   private dores: { g: Phaser.GameObjects.Graphics; luz: Phaser.GameObjects.Image; acesa: boolean }[] = [];
+  private sensiveis: { g: Phaser.GameObjects.Graphics; ferida: boolean }[] = [];
   private conta!: Phaser.GameObjects.Text;
   private alivio!: Phaser.GameObjects.Text;
   private pet!: Phaser.GameObjects.Image;
@@ -41,7 +42,7 @@ export class LaserScene extends CenaMinigame {
   }
 
   protected montar() {
-    Object.assign(this, { espelhos: [], dores: [], tempo: 0, fim: false });
+    Object.assign(this, { espelhos: [], dores: [], sensiveis: [], tempo: 0, fim: false });
     const cfg = faseDoLaser(this.grau);
     this.l = new Laser(cfg, this.fase);
     this.L = Math.min(108, Math.floor(610 / cfg.colunas), Math.floor(770 / cfg.linhas));
@@ -72,6 +73,11 @@ export class LaserScene extends CenaMinigame {
       const luz = this.add.image(x, y, 'brilho').setDisplaySize(L * 1.5, L * 1.5).setTint(0xff4d5e).setDepth(7);
       this.dores.push({ g: this.add.graphics({ x, y }).setDepth(12), luz, acesa: false });
     });
+    this.l.sensiveis.forEach((c) => {
+      const { x, y } = this.meio(c);
+      this.sensiveis.push({ g: this.add.graphics({ x, y }).setDepth(8), ferida: false });
+      this.sensivel(this.sensiveis.length - 1);
+    });
     this.aparelho();
     this.l.espelhos.forEach((e, i) => {
       const { x, y } = this.meio(e.casa);
@@ -79,10 +85,7 @@ export class LaserScene extends CenaMinigame {
       c.setSize(L, L).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.tocar(i));
       this.espelhos.push(c);
     });
-    button(this, W / 2 - 128, 1172, 236, 78, 'Dica', COR.ciano, COR.cianoEscuro, () => this.dica(), 28).setDepth(30);
-    button(this, W / 2 + 128, 1172, 236, 78, 'Recomeçar', COR.roxo, COR.roxoBorda, () => {
-      if (this.jogando && !this.fim) this.scene.restart({ fase: this.fase, direto: true });
-    }, 28).setDepth(30);
+    button(this, W / 2, 1172, 280, 78, 'Dica', COR.ciano, COR.cianoEscuro, () => this.dica(), 28).setDepth(30);
     this.iluminar();
   }
 
@@ -102,6 +105,16 @@ export class LaserScene extends CenaMinigame {
     g.lineStyle(4, 0xffffff, 0.9).lineBetween(-m * 0.8, m * 0.8 - 3, m * 0.8, -m * 0.8 - 3);
     if (cristal) for (const [x, y] of [[-0.42, -0.42], [0.42, 0.42]]) g.fillStyle(0xff9a3c, 1).fillPoints([[0, -9], [7, 0], [0, 9], [-7, 0]].map(([a, b]) => new Phaser.Math.Vector2(x * r + a, y * r + b)), true);
     return g;
+  }
+
+  /** Pele sensível: um escudo, que fica vermelho quando a luz encosta. */
+  private sensivel(i: number) {
+    const { g, ferida } = this.sensiveis[i];
+    const m = this.L / 2 - 6;
+    g.clear().fillStyle(ferida ? 0xff2e4d : 0x7fd8f5, ferida ? 0.75 : 0.42).fillRoundedRect(-m, -m, m * 2, m * 2, 14).lineStyle(5, ferida ? 0xffd0d6 : 0xc9f1ff, 1).strokeRoundedRect(-m, -m, m * 2, m * 2, 14);
+    const escudo = (k: number) => [[0, -24], [20, -16], [18, 6], [0, 24], [-18, 6], [-20, -16]].map(([x, y]) => new Phaser.Math.Vector2(x * k, y * k));
+    g.fillStyle(0x4a2a6a, 1).fillPoints(escudo(1.25), true).fillStyle(0xffffff, 1).fillPoints(escudo(1), true);
+    g.fillStyle(ferida ? 0xff2e4d : 0x2f9bff, 1).fillRect(-4, -12, 8, 17).fillCircle(0, 12, 4.5);
   }
 
   /** A caneta do laser, do lado de fora do quadro. */
@@ -126,7 +139,7 @@ export class LaserScene extends CenaMinigame {
   }
 
   private iluminar() {
-    const { trechos, acesas } = this.l.luz();
+    const { trechos, acesas, feridas } = this.l.luz();
     const f = this.feixe.clear();
     const b = this.brilho.clear();
     const { colunas, linhas } = this.l.cfg;
@@ -153,19 +166,27 @@ export class LaserScene extends CenaMinigame {
         d.g.fillStyle(0xffffff, 1).fillPoints([[4, -17], [-10, 3], [-1, 3], [-4, 17], [10, -4], [1, -4]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
       }
     });
+    this.sensiveis.forEach((s, i) => {
+      const ferida = feridas.includes(this.l.sensiveis[i]);
+      if (ferida === s.ferida) return;
+      s.ferida = ferida;
+      this.sensivel(i);
+      if (ferida) this.tweens.add({ targets: s.g, scale: { from: 1.35, to: 1 }, duration: 240, ease: 'Back.Out' });
+    });
     const n = this.l.dores.length;
-    this.alivio.setText(acesas.length === n ? 'A dor passou!' : `Pontos aliviados: ${acesas.length} de ${n}`);
-    this.conta.setText(`${this.l.toques} ${this.l.toques === 1 ? 'toque' : 'toques'}   dá para resolver em ${this.l.ideal}`);
-    return novas;
+    this.alivio.setText(feridas.length ? 'Cuidado: luz na pele sensível!' : acesas.length === n ? 'A dor passou!' : `Pontos aliviados: ${acesas.length} de ${n}`);
+    this.contarLimite(this.conta, this.l.limite, this.l.toques, `   dá para resolver em ${this.l.ideal}`);
+    return { novas, feriu: feridas.length > 0 };
   }
 
   private girar(i: number) {
     const alvo = this.l.espelhos[i].virado ? 90 : 0;
     this.tweens.add({ targets: this.espelhos[i], angle: alvo, duration: 130, ease: 'Back.Out' });
-    const novas = this.iluminar();
-    som(novas ? 'juntar' : 'toque', 2 + novas * 2);
+    const { novas, feriu } = this.iluminar();
+    som(feriu ? 'erro' : novas ? 'juntar' : 'toque', 2 + novas * 2);
     vibrar(10);
     if (this.l.resolvido) this.vencer();
+    else if (this.l.perdeu) this.semMovimentos(this.l.limite, this.l.toques, `Acabaram os movimentos com ${this.l.luz().acesas.length} de ${this.l.dores.length} pontos aliviados. Siga a luz com os olhos antes de virar o espelho!`, () => this.iluminar());
   }
 
   private tocar(i: number) {
@@ -199,7 +220,7 @@ export class LaserScene extends CenaMinigame {
     this.time.delayedCall(1700, () => {
       const t = this.l.toques;
       const e = this.l.estrelas();
-      this.terminar({ estrelas: e, texto: `${this.l.dores.length} pontos aliviados em ${t} ${t === 1 ? 'toque' : 'toques'}.${e < 3 ? ` Com até ${this.l.ideal + 2}, são três estrelas!` : ' Luz na medida!'}` });
+      this.terminar({ estrelas: e, texto: `${this.l.dores.length} pontos aliviados em ${t} ${t === 1 ? 'toque' : 'toques'}.${e < 3 ? ` Com até ${this.l.limite.ate(3)}, são três estrelas!` : ' Luz na medida!'}` });
     });
   }
 }

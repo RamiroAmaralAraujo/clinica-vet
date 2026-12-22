@@ -212,7 +212,7 @@ export class RaioXScene extends CenaMinigame {
     if (this.r.pronto && !this.escolhendo) this.perguntar();
     else if (this.r.perdeu) {
       const falta = this.r.casas.filter((_, i) => !this.r.presa(i)).length;
-      this.semMovimentos(this.r.limite, `Acabaram os movimentos com ${falta} peças fora do lugar. Leve cada peça direto para a casa dela!`, () => this.contar());
+      this.semMovimentos(this.r.limite, this.r.movimentos, `Acabaram os movimentos com ${falta} peças fora do lugar. Leve cada peça direto para a casa dela!`, () => this.contar());
     }
   }
 

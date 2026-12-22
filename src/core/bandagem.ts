@@ -1,5 +1,6 @@
 // Regras da Bandagem colorida (sem Phaser): ligar as pontas de cada cor sem cruzar e cobrir a pata inteira.
 import { BANDAGEM, type CfgBandagem } from '../data/bandagem';
+import { Limite } from './limite';
 import { seeded } from './rng';
 
 export class Bandagem {
@@ -12,6 +13,7 @@ export class Bandagem {
   /** O que já foi enrolado de cada faixa, da ponta em que começou. */
   caminhos: number[][] = [];
   gestos = 0;
+  readonly limite: Limite;
   private readonly solucao: number[][] = [];
   private readonly dentro = new Set<number>();
   private ativa = -1;
@@ -28,6 +30,17 @@ export class Bandagem {
     let feito = false;
     while (!feito) feito = this.montar(cfg.faixas, rng);
     this.caminhos = this.pontas.map(() => []);
+    this.limite = new Limite(this.pontas.length, cfg.folga, 2);
+  }
+
+  /** Tira todas as faixas. Os gestos já feitos continuam contando. */
+  limpar() {
+    this.ativa = -1;
+    this.caminhos = this.pontas.map(() => []);
+  }
+
+  get perdeu(): boolean {
+    return !this.limite.resta(this.gestos) && !this.pronta;
   }
 
   vizinhas(c: number): number[] {
@@ -169,7 +182,6 @@ export class Bandagem {
   }
 
   estrelas(): number {
-    const extra = this.gestos - this.pontas.length;
-    return extra <= BANDAGEM.folga.tres ? 3 : extra <= BANDAGEM.folga.duas ? 2 : 1;
+    return this.limite.estrelas(this.gestos);
   }
 }

@@ -7,6 +7,10 @@ export interface CfgCavaletes {
   intervalo: [number, number];
   /** Chance de uma barra vir logo atrás da outra. */
   dupla: number;
+  /** Quantas vezes a pista fica mais rápida na segunda metade. */
+  acelera: number;
+  /** Tropeços até ele se cansar. */
+  folego: number;
 }
 
 export function faseDosCavaletes(n: number): CfgCavaletes {
@@ -16,6 +20,8 @@ export function faseDosCavaletes(n: number): CfgCavaletes {
     velocidade: 250 + k * 9,
     intervalo: [Math.max(0.95, 1.7 - k * 0.04), Math.max(1.3, 2.3 - k * 0.05)],
     dupla: n < 4 ? 0 : Math.min(0.4, 0.1 + k * 0.015),
+    acelera: n < 4 ? 1 : Math.min(1.3, 1.14 + k * 0.01),
+    folego: n < 10 ? 5 : 4,
   };
 }
 
@@ -27,6 +33,8 @@ export const CAVALETES = {
   bom: 0.17,
   /** Duas batidas nunca ficam mais perto que isto, para dar tempo ao dedo. */
   respiro: 0.27,
+  /** Acertos seguidos que devolvem um pouco de fôlego. */
+  recupera: 10,
   /** Tempo até a primeira barra. */
   entrada: 2.4,
   valor: { perfeito: 1, bom: 0.7 },

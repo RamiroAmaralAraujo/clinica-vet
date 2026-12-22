@@ -27,6 +27,8 @@ export class CavaletesScene extends CenaMinigame {
   private nota!: Phaser.GameObjects.Graphics;
   private sequencia!: Phaser.GameObjects.Text;
   private aceso: Record<Pata, number> = { frente: 0, tras: 0 };
+  private folego!: (parte: number) => void;
+  private acelerou = false;
   private fim = false;
 
   constructor() {
@@ -42,7 +44,7 @@ export class CavaletesScene extends CenaMinigame {
   }
 
   protected montar() {
-    Object.assign(this, { barras: [], aceso: { frente: 0, tras: 0 }, fim: false });
+    Object.assign(this, { barras: [], aceso: { frente: 0, tras: 0 }, acelerou: false, fim: false });
     this.c = new Cavaletes(faseDosCavaletes(this.grau), this.fase);
     this.input.addPointer(1); // dois dedos ao mesmo tempo
 
@@ -50,6 +52,7 @@ export class CavaletesScene extends CenaMinigame {
     this.nota = this.add.graphics().setDepth(41);
     this.sequencia = outlinedText(this, 142, 142, '', 32, '#ffffff', TXT.roxoEscuro).setDepth(41);
 
+    this.folego = this.barraDeFolego(94, 236, 150);
     this.pista = this.add.graphics().setDepth(2);
     this.alvos = this.add.graphics().setDepth(3);
     this.add.ellipse(CAO, CHAO + 4, 330, 40, 0x1b1038, 0.25).setDepth(4);
@@ -131,17 +134,33 @@ export class CavaletesScene extends CenaMinigame {
     floatText(this, ALVO[pata], CHAO - (pata === 'frente' ? 380 : 270), otimo ? 'Perfeito!' : 'Bom!', otimo ? TXT.dourado : '#ffffff', otimo ? 40 : 34);
     if (this.c.seguidos % 10 === 0) {
       som('moeda');
-      this.anuncio(`${this.c.seguidos} passos seguidos!`, 330, TXT.dourado, 700);
+      this.anuncio(`${this.c.seguidos} seguidos: mais fôlego!`, 330, TXT.dourado, 700).setScale(0.85);
     }
   }
 
   protected passo(s: number) {
     if (this.fim) return;
     for (const b of this.c.passar(s)) this.tropecar(b);
+    if (this.c.rapida && !this.acelerou) {
+      this.acelerou = true;
+      som('vento');
+      this.cao.anims.timeScale *= this.c.cfg.acelera;
+      this.anuncio('Mais rápido!', 330, '#ffb27a', 700);
+    }
+    if (this.c.cansou) return this.cansar();
     for (const p of ['frente', 'tras'] as const) this.aceso[p] = Math.max(0, this.aceso[p] - s * 3.5);
     this.desenhar();
     const ultima = this.c.batidas[this.c.batidas.length - 1];
     if (this.c.acabou && this.c.tempo > ultima.em + 1.1) this.vencer();
+  }
+
+  private cansar() {
+    this.desenhar();
+    const falta = this.c.batidas.filter((b) => !b.foi).length;
+    this.terminar({ estrelas: 0, texto: `Tropeços demais: ele cansou${falta ? ` faltando ${falta} ${falta === 1 ? 'passo' : 'passos'}` : ' na chegada'}. Dez passos certos seguidos devolvem o fôlego!`, socorro: { da: '+2 de fôlego', usar: () => {
+      this.c.respirar();
+      this.desenhar();
+    } } });
   }
 
   private tropecar(b: Batida) {
@@ -157,11 +176,11 @@ export class CavaletesScene extends CenaMinigame {
 
   private desenhar() {
     const { c } = this;
-    const anda = (em: number) => ALVO.frente + (em - c.tempo) * c.cfg.velocidade;
+    const anda = (em: number) => ALVO.frente + c.onde(em) - c.onde(c.tempo);
     const g = this.pista.clear();
     g.fillStyle(0x4a2a6a, 1).fillRect(-60, CHAO - 66, W + 120, 146).fillStyle(0x9b6bd0, 1).fillRect(-60, CHAO - 58, W + 120, 130);
     const passo = 120;
-    const o = (c.tempo * c.cfg.velocidade) % (passo * 2);
+    const o = c.onde(c.tempo) % (passo * 2);
     for (let k = -1; k < 9; k++) {
       const x = k * passo - o + passo;
       if (k % 2) continue;
@@ -185,6 +204,7 @@ export class CavaletesScene extends CenaMinigame {
     this.chegada.setX(anda(c.batidas[c.batidas.length - 1].em + 1.2));
     barraDeMetas(this.nota.clear(), 240, 142, 390, c.nota(), CAVALETES.metas);
     this.sequencia.setText(`x${c.seguidos}`);
+    this.folego(c.folego / c.cfg.folego);
   }
 
   private vencer() {

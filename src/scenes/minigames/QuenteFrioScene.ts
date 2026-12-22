@@ -66,9 +66,7 @@ export class QuenteFrioScene extends CenaMinigame {
     const y = 1172;
     button(this, 140, y, 200, 78, 'Voltar', COR.roxo, COR.roxoBorda, () => this.voltar(), 28).setDepth(30);
     button(this, W / 2, y, 200, 78, 'Dica', COR.ciano, COR.cianoEscuro, () => this.dica(), 28).setDepth(30);
-    button(this, W - 140, y, 200, 78, 'De novo', COR.roxo, COR.roxoBorda, () => {
-      if (this.jogando && !this.fim) this.scene.restart({ fase: this.fase, direto: true });
-    }, 28).setDepth(30);
+    button(this, W - 140, y, 200, 78, 'Do início', COR.roxo, COR.roxoBorda, () => this.doInicio(), 28).setDepth(30);
     this.atualizar();
   }
 
@@ -149,7 +147,7 @@ export class QuenteFrioScene extends CenaMinigame {
     const n = this.q.cfg.geis;
     const feitos = this.q.potes.filter((_, i) => this.q.pronto(i)).length;
     this.recado.setText(feitos === n ? 'Géis prontos!' : this.q.preso ? 'Travou: volte uma virada' : `Potes prontos: ${feitos} de ${n}`);
-    this.conta.setText(`${this.q.viradas} ${this.q.viradas === 1 ? 'virada' : 'viradas'}   três estrelas com até ${this.q.metas().tres}`);
+    this.contarLimite(this.conta, this.q.limite, this.q.viradas);
   }
 
   private tampar(i: number) {
@@ -239,6 +237,7 @@ export class QuenteFrioScene extends CenaMinigame {
                 this.virando = false;
                 this.atualizar();
                 if (this.q.resolvido) this.vencer();
+                else if (this.q.perdeu) this.perder();
                 else if (this.q.preso) som('erro');
               },
             });
@@ -259,6 +258,19 @@ export class QuenteFrioScene extends CenaMinigame {
     if (!this.q.desfazer()) return;
     som('desfazer');
     this.atualizar();
+  }
+
+  private doInicio() {
+    if (!this.jogando || this.virando || this.fim) return;
+    this.soltar();
+    if (!this.q.doInicio()) return;
+    som('desfazer');
+    this.atualizar();
+  }
+
+  private perder() {
+    const feitos = this.q.potes.filter((_, i) => this.q.pronto(i)).length;
+    this.semMovimentos(this.q.limite, this.q.viradas, `Os géis esquentaram com ${feitos} de ${this.q.cfg.geis} potes prontos. Guarde um pote vazio para as horas de aperto!`, () => this.atualizar());
   }
 
   private dica() {
@@ -283,8 +295,7 @@ export class QuenteFrioScene extends CenaMinigame {
     this.tweens.add({ targets: this.pet, y: 366, duration: 170, yoyo: true, repeat: 2, ease: 'Quad.Out' });
     this.time.delayedCall(1300, () => {
       const e = this.q.estrelas();
-      const m = this.q.metas();
-      this.terminar({ estrelas: e, texto: `${this.q.cfg.geis} géis separados em ${this.q.viradas} viradas.${e < 3 ? ` Com até ${e === 2 ? m.tres : m.duas}, vem mais uma estrela.` : ' Nenhuma gota fora!'}` });
+      this.terminar({ estrelas: e, texto: `${this.q.cfg.geis} géis separados em ${this.q.viradas} viradas.${e < 3 ? ` Com até ${this.q.limite.ate(e === 2 ? 3 : 2)}, vem mais uma estrela.` : ' Nenhuma gota fora!'}` });
     });
   }
 }

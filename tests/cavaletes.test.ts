@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Cavaletes } from '../src/core/cavaletes';
+import { dureza } from '../src/data/desafio';
 import { CAVALETES, faseDosCavaletes } from '../src/data/cavaletes';
 
-const fase = (n: number) => new Cavaletes(faseDosCavaletes(n), n);
+const fase = (n: number) => new Cavaletes(faseDosCavaletes(dureza(n)), n);
 
 /** Joga a fase inteira com um atraso fixo no dedo. */
 function jogar(n: number, atraso: number) {
@@ -46,6 +47,30 @@ describe('Pista de cavaletes', () => {
       }
     }
     expect(c.estrelas()).toBe(0);
+  });
+
+  it('a pista acelera no meio, e os tropeços cansam', () => {
+    const c = fase(9);
+    expect(c.cfg.acelera).toBeGreaterThan(1);
+    const passo = (t: number) => c.onde(t + 0.1) - c.onde(t);
+    expect(passo(c.muda + 1)).toBeCloseTo(passo(1) * c.cfg.acelera);
+    // a vara está mesmo debaixo de cada pata na hora da batida
+    for (const b of c.batidas) expect(c.onde(b.em) - c.onde(c.barras[b.barra])).toBeCloseTo(b.pata === 'frente' ? 0 : CAVALETES.corpo);
+    while (!c.cansou) c.passar(1 / 60);
+    expect(c.conta('tropeco')).toBeGreaterThanOrEqual(c.cfg.folego);
+    expect(c.estrelas()).toBe(0);
+    c.respirar();
+    expect(c.cansou).toBe(false);
+  });
+
+  it('dez acertos seguidos devolvem fôlego', () => {
+    const c = fase(4);
+    c.folego = 1;
+    for (const b of c.batidas.slice(0, CAVALETES.recupera)) {
+      while (c.tempo < b.em) c.passar(1 / 60);
+      c.tocar(b.pata);
+    }
+    expect(c.folego).toBe(2);
   });
 
   it('tropeço zera a sequência, e a mesma fase é sempre igual', () => {

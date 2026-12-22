@@ -179,7 +179,7 @@ export class Cadeirinha {
       seguram: this.chapas.map((_, c) => this.parafusos.filter((p) => p.chapa === c).length),
       postos: Array.from({ length: CADEIRINHA.abertas }, (_, i) => ({ caixa: i < this.caixas.length ? i : -1, tem: 0 })),
       proxima: Math.min(CADEIRINHA.abertas, this.caixas.length),
-      vagas: Array(CADEIRINHA.vagas).fill(-1),
+      vagas: Array(this.cfg.vagas).fill(-1),
     };
   }
 
@@ -256,12 +256,18 @@ export class Cadeirinha {
     return this.parafusos.map((_, i) => i).filter((i) => e.presos[i] && this.descoberto(i, e) && (!cheio || this.postoDe(e, this.parafusos[i].cor) >= 0));
   }
 
+  /** Segunda chance: mais um furo. */
+  maisUmFuro() {
+    this.estado.vagas.push(-1);
+  }
+
   get travou(): boolean {
     return !this.pronta && !this.jogadas(this.estado).length;
   }
 
   /** Um parafuso que ainda leva ao fim, ou -1 se não achou. Testa muitas partidas curtas daqui para a frente. */
   dica(): number {
+    if (this.dicas >= CADEIRINHA.dicas) return -1;
     const rng = seeded(this.prontas * 97 + this.estado.presos.filter(Boolean).length);
     let melhor = { i: -1, pico: 99 };
     for (let t = 0; t < 160 && melhor.pico > this.guardados; t++) {

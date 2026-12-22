@@ -1,5 +1,6 @@
 // Regras do Quente e frio (sem Phaser): virar gel de um pote no outro até cada pote ter uma cor só.
 import { GEL, type CfgGel } from '../data/gel';
+import { Limite } from './limite';
 import { seeded } from './rng';
 
 /** Camadas de baixo para cima. */
@@ -70,6 +71,7 @@ export class QuenteFrio {
   readonly ocultas: number[] = [];
   viradas = 0;
   ideal = 0;
+  limite!: Limite;
   private readonly historia: Potes[] = [];
 
   constructor(readonly cfg: CfgGel, semente: number) {
@@ -87,6 +89,7 @@ export class QuenteFrio {
       const s = resolver(this.potes);
       if (!s) continue;
       this.ideal = s.length;
+      this.limite = new Limite(this.ideal, cfg.folga, 3);
       break;
     }
     this.potes.forEach((p) => this.ocultas.push(cfg.misterio ? Math.max(0, p.length - 1) : 0));
@@ -126,6 +129,17 @@ export class QuenteFrio {
     return true;
   }
 
+  /** Volta tudo como no começo. As viradas já feitas continuam contando. */
+  doInicio(): boolean {
+    if (!this.historia.length) return false;
+    this.historia.length = 1;
+    return this.desfazer();
+  }
+
+  get perdeu(): boolean {
+    return !this.limite.resta(this.viradas) && !this.resolvido;
+  }
+
   pronto(i: number): boolean {
     return cheio(this.potes[i]);
   }
@@ -147,12 +161,7 @@ export class QuenteFrio {
     return s[0];
   }
 
-  metas(): { tres: number; duas: number } {
-    return { tres: this.ideal + 4, duas: Math.round(this.ideal * 1.6) + 8 };
-  }
-
   estrelas(): number {
-    const m = this.metas();
-    return this.viradas <= m.tres ? 3 : this.viradas <= m.duas ? 2 : 1;
+    return this.limite.estrelas(this.viradas);
   }
 }

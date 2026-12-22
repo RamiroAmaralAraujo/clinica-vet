@@ -18,13 +18,18 @@ export class Limite {
     return Math.max(4, Math.ceil(this.inicial * 0.25));
   }
 
-  ajudar() {
-    this.total += this.ajuda;
+  /** `usados`: uma dica pode ter passado do limite, e a ajuda conta a partir daí. */
+  ajudar(usados = 0) {
+    this.total = Math.max(this.total, usados) + this.ajuda;
+  }
+
+  /** Até quantos movimentos dá para fazer com este número de estrelas. */
+  ate(estrelas: 2 | 3): number {
+    return this.ideal + Math.ceil((this.inicial - this.ideal) * (estrelas === 3 ? 0.35 : 0.7));
   }
 
   /** Três perto do menor caminho, duas até perto do limite, uma por conseguir. */
   estrelas(usados: number): number {
-    const sobra = this.inicial - this.ideal;
-    return usados <= this.ideal + Math.ceil(sobra * 0.35) ? 3 : usados <= this.ideal + Math.ceil(sobra * 0.7) ? 2 : 1;
+    return usados <= this.ate(3) ? 3 : usados <= this.ate(2) ? 2 : 1;
   }
 }

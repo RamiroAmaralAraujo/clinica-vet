@@ -60,10 +60,7 @@ export class DesfazNoScene extends CenaMinigame {
     this.fios = this.add.graphics().setDepth(6);
     this.n.pontos.forEach((p, i) => this.pontos.push(this.add.container(X0 + p.x, Y0 + p.y, [this.bolinha(p.preso)]).setDepth(8 + i * 0.01)));
 
-    button(this, W / 2 - 128, 1172, 236, 78, 'Dica', COR.ciano, COR.cianoEscuro, () => this.dica(), 28).setDepth(30);
-    button(this, W / 2 + 128, 1172, 236, 78, 'Recomeçar', COR.roxo, COR.roxoBorda, () => {
-      if (this.jogando && !this.fim) this.scene.restart({ fase: this.fase, direto: true });
-    }, 28).setDepth(30);
+    button(this, W / 2, 1172, 280, 78, 'Dica', COR.ciano, COR.cianoEscuro, () => this.dica(), 28).setDepth(30);
     this.desenhar();
     this.aoArrastar((p, q2) => this.arrastar(p, q2));
   }
@@ -91,10 +88,11 @@ export class DesfazNoScene extends CenaMinigame {
     if (!this.fim) this.desenhar();
   }
 
-  /** Fio tenso treme em vermelho; fio solto fica liso e verde. */
+  /** Fio cruzado treme em vermelho, esticado demais fica fino e laranja, e solto fica liso e verde. */
   private desenhar() {
     const g = this.fios.clear();
     const { pontos, fios } = this.n;
+    const longos = this.n.esticados();
     fios.forEach(([a, b], i) => {
       const [p, q] = [pontos[a], pontos[b]];
       const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
@@ -102,16 +100,17 @@ export class DesfazNoScene extends CenaMinigame {
       const k = Math.max(2, Math.round(d / 13));
       const linha = Array.from({ length: k + 1 }, (_, j) => {
         const t = j / k;
-        const o = this.tensos[i] ? Math.sin(t * d * 0.16 + this.tempo * 9 + i) * 5 * Math.sin(Math.PI * t) : 0;
+        const o = this.tensos[i] && !longos[i] ? Math.sin(t * d * 0.16 + this.tempo * 9 + i) * 5 * Math.sin(Math.PI * t) : 0;
         return new Phaser.Math.Vector2(X0 + p.x + (q.x - p.x) * t + nx * o, Y0 + p.y + (q.y - p.y) * t + ny * o);
       });
-      g.lineStyle(20, 0x4a2a6a, 1).strokePoints(linha, false);
-      g.lineStyle(12, this.tensos[i] ? 0xff4d5e : 0x35c95c, 1).strokePoints(linha, false);
+      g.lineStyle(longos[i] ? 14 : 20, 0x4a2a6a, 1).strokePoints(linha, false);
+      g.lineStyle(longos[i] ? 7 : 12, longos[i] ? 0xff9a3c : this.tensos[i] ? 0xff4d5e : 0x35c95c, 1).strokePoints(linha, false);
       g.lineStyle(3, 0xffffff, 0.6).strokePoints(linha, false);
     });
     const presos = this.tensos.filter(Boolean).length;
-    this.recado.setText(presos ? `Fios tensos: ${presos} de ${fios.length}` : 'Músculo soltinho!');
-    this.conta.setText(`${this.n.movimentos} ${this.n.movimentos === 1 ? 'movimento' : 'movimentos'}`);
+    const so = longos.filter(Boolean).length;
+    this.recado.setText(presos && so === presos ? 'Fio laranja: esticado demais!' : presos ? `Fios tensos: ${presos} de ${fios.length}` : 'Músculo soltinho!');
+    this.contarLimite(this.conta, this.n.limite, this.n.movimentos);
   }
 
   private arrastar(p: { x: number; y: number }, m: 'desce' | 'move' | 'sobe') {
@@ -153,6 +152,7 @@ export class DesfazNoScene extends CenaMinigame {
     this.mao = -1;
     this.conferir();
     if (this.n.desfeito) this.vencer();
+    else this.acabou();
   }
 
   private conferir() {
@@ -177,6 +177,14 @@ export class DesfazNoScene extends CenaMinigame {
     floatText(this, X0 + p.x, Y0 + p.y - 50, 'Aqui!', '#ffffff', 38);
     this.conferir();
     if (this.n.desfeito) this.vencer();
+    else this.acabou();
+  }
+
+  private acabou() {
+    if (!this.n.perdeu) return;
+    const n = this.tensos.filter(Boolean).length;
+    this.desenhar();
+    this.semMovimentos(this.n.limite, this.n.movimentos, `Acabaram os movimentos com ${n} ${n === 1 ? 'fio tenso' : 'fios tensos'}. Leve primeiro para a borda os pontos com menos fios!`, () => this.desenhar());
   }
 
   private vencer() {
@@ -193,8 +201,7 @@ export class DesfazNoScene extends CenaMinigame {
     });
     this.time.delayedCall(1800, () => {
       const e = this.n.estrelas();
-      const n = this.n.pontos.length;
-      this.terminar({ estrelas: e, texto: `Nó desfeito em ${this.n.movimentos} ${this.n.movimentos === 1 ? 'movimento' : 'movimentos'}.${e < 3 ? ` Com até ${e === 2 ? n + 2 : n * 2 + 4}, vem mais uma estrela.` : ' Que mãos de massagista!'}` });
+      this.terminar({ estrelas: e, texto: `Nó desfeito em ${this.n.movimentos} ${this.n.movimentos === 1 ? 'movimento' : 'movimentos'}.${e < 3 ? ` Com até ${this.n.limite.ate(e === 2 ? 3 : 2)}, vem mais uma estrela.` : ' Que mãos de massagista!'}` });
     });
   }
 }

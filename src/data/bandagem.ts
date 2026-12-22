@@ -1,9 +1,13 @@
 // Conteúdo da Bandagem colorida: o tamanho da pata e quantas faixas há em cada fase.
+import { folga } from './desafio';
+
 export interface CfgBandagem {
   /** A pata é uma perna em cima de um pé mais comprido. */
   perna: { largura: number; altura: number };
   pe: { largura: number; altura: number };
   faixas: number;
+  /** Quantas vezes o número de faixas o rolo aguenta de gestos. */
+  folga: number;
 }
 
 const PATAS: Pick<CfgBandagem, 'perna' | 'pe'>[] = [
@@ -15,6 +19,10 @@ const PATAS: Pick<CfgBandagem, 'perna' | 'pe'>[] = [
 ];
 
 export function faseDaBandagem(n: number): CfgBandagem {
+  return { ...pata(n), folga: folga(n, 2.6, 1.8) };
+}
+
+function pata(n: number): Omit<CfgBandagem, 'folga'> {
   if (n <= 2) return { ...PATAS[0], faixas: 3 };
   if (n <= 5) return { ...PATAS[1], faixas: 4 };
   if (n <= 9) return { ...PATAS[2], faixas: 5 };
@@ -25,6 +33,4 @@ export function faseDaBandagem(n: number): CfgBandagem {
 export const BANDAGEM = {
   /** Quantos gestos a dica custa. */
   dica: 3,
-  /** Gestos além de um por faixa para três e para duas estrelas. */
-  folga: { tres: 2, duas: 8 },
 };

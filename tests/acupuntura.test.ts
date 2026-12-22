@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Acupuntura } from '../src/core/acupuntura';
+import { dureza } from '../src/data/desafio';
 import { faseDaAcupuntura } from '../src/data/acupuntura';
 
-const fase = (n: number) => new Acupuntura(faseDaAcupuntura(n), n);
+const fase = (n: number) => new Acupuntura(faseDaAcupuntura(dureza(n)), n);
 
 describe('Pontos de acupuntura', () => {
   it('toda fase fecha num traço só seguindo as dicas, e usa todos os pontos', () => {
     for (let n = 1; n <= 50; n++) {
       const a = fase(n);
-      const cfg = faseDaAcupuntura(n);
+      const cfg = faseDaAcupuntura(dureza(n));
       expect(a.pontos).toHaveLength(cfg.pontos);
       expect(a.caminhos.filter((c) => c.vezes === 2)).toHaveLength(cfg.duplos);
       expect(a.caminhos.filter((c) => c.seta)).toHaveLength(cfg.setas);
@@ -60,9 +61,38 @@ describe('Pontos de acupuntura', () => {
   it('voltar pouco vale três estrelas', () => {
     const a = fase(2);
     expect(a.estrelas()).toBe(3);
-    a.gastos = 5;
+    a.gastos = a.ate(3) + 1;
     expect(a.estrelas()).toBe(2);
-    a.gastos = 13;
+    a.gastos = a.ate(2) + 1;
     expect(a.estrelas()).toBe(1);
+  });
+
+  it('com ponto final marcado, só vale terminar nele', () => {
+    let errados = 0;
+    for (let n = 4; n <= 40; n++) {
+      const a = fase(n);
+      expect(a.final).toBeGreaterThanOrEqual(0);
+      while (!a.pronto) a.tocar(a.dica());
+      expect(a.traco[a.traco.length - 1]).toBe(a.final);
+      // o mesmo traço ao contrário, quando dá, termina no lugar errado
+      const volta = [...a.traco].reverse();
+      const b = fase(n);
+      if (!volta.every((p) => b.tocar(p)) || volta[volta.length - 1] === b.final) continue;
+      errados++;
+      expect(b.completo).toBe(true);
+      expect(b.pronto).toBe(false);
+    }
+    expect(errados).toBeGreaterThan(1);
+  });
+
+  it('sem agulhas, perde só quem não tem mais saída', () => {
+    const a = fase(5);
+    a.tocar(a.dica());
+    a.gastos = a.agulhas;
+    expect(a.perdeu).toBe(false);
+    while (!a.preso && !a.completo) a.pontos.some((_, i) => a.tocar(a.pontos.length - 1 - i));
+    if (!a.pronto) expect(a.perdeu).toBe(true);
+    a.agulhas += 5;
+    expect(a.perdeu).toBe(false);
   });
 });

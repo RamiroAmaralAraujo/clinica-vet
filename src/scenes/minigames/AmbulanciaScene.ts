@@ -150,7 +150,7 @@ export class AmbulanciaScene extends CenaMinigame {
     som('juntar', 1);
     this.contar();
     if (this.t.livre) this.partir();
-    else if (this.t.perdeu) this.semMovimentos(this.t.limite, `O trânsito travou! Dá para sair em ${this.t.ideal} movimentos: olhe o caminho antes de mexer.`, () => this.contar());
+    else if (this.t.perdeu) this.semMovimentos(this.t.limite, this.t.movimentos, `O trânsito travou! Dá para sair em ${this.t.ideal} movimentos: olhe o caminho antes de mexer.`, () => this.contar());
   }
 
   private encaixar(i: number) {

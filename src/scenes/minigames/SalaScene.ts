@@ -202,7 +202,7 @@ export class SalaScene extends CenaMinigame {
     if (this.s.pronta) this.acabar();
     else if (this.s.perdeu) {
       const n = this.s.pedidos.filter((q) => this.s.estado(q) !== 'certo').length;
-      this.semMovimentos(this.s.limite, `${n > 1 ? `Faltaram ${n} pedidos` : 'Faltou 1 pedido'}. Leia todos antes de sentar o primeiro!`, () => this.contarLimite(this.conta, this.s.limite, this.s.movimentos));
+      this.semMovimentos(this.s.limite, this.s.movimentos, `${n > 1 ? `Faltaram ${n} pedidos` : 'Faltou 1 pedido'}. Leia todos antes de sentar o primeiro!`, () => this.contarLimite(this.conta, this.s.limite, this.s.movimentos));
     }
   }
 

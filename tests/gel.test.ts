@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { QuenteFrio, resolver } from '../src/core/gel';
+import { dureza } from '../src/data/desafio';
 import { faseDoGel, GEIS, GEL } from '../src/data/gel';
 
-const fase = (n: number) => new QuenteFrio(faseDoGel(n), n);
+const fase = (n: number) => new QuenteFrio(faseDoGel(dureza(n)), n);
 
 describe('Quente e frio', () => {
   it('toda fase tem solução e as dicas chegam lá', () => {
     for (let n = 1; n <= 40; n++) {
       const g = fase(n);
-      const cfg = faseDoGel(n);
+      const cfg = faseDoGel(dureza(n));
       expect(cfg.geis).toBeLessThanOrEqual(GEIS.length);
       expect(g.potes).toHaveLength(cfg.geis + cfg.vazios);
       for (let c = 0; c < cfg.geis; c++) expect(g.potes.flat().filter((k) => k === c)).toHaveLength(GEL.cabe);
@@ -29,9 +30,9 @@ describe('Quente e frio', () => {
       expect(g.resolvido).toBe(true);
       expect(g.viradas).toBe(g.ideal);
       expect(g.estrelas()).toBe(3);
-      g.viradas = g.metas().tres + 1;
+      g.viradas = g.limite.ate(3) + 1;
       expect(g.estrelas()).toBe(2);
-      g.viradas = g.metas().duas + 1;
+      g.viradas = g.limite.ate(2) + 1;
       expect(g.estrelas()).toBe(1);
     }
   });
@@ -50,6 +51,21 @@ describe('Quente e frio', () => {
     expect(JSON.stringify(g.potes)).toBe(antes);
     expect(g.desfazer()).toBe(false);
     expect(g.viradas).toBe(1);
+  });
+
+  it('voltar ao começo não devolve viradas, e sem viradas perde', () => {
+    const g = fase(3);
+    const antes = JSON.stringify(g.potes);
+    expect(g.doInicio()).toBe(false);
+    for (let k = 0; k < 3; k++) g.virar(...g.dica()!);
+    const usadas = g.viradas;
+    expect(g.doInicio()).toBe(true);
+    expect(JSON.stringify(g.potes)).toBe(antes);
+    expect(g.viradas).toBe(usadas);
+    g.viradas = g.limite.total;
+    expect(g.perdeu).toBe(true);
+    g.limite.ajudar();
+    expect(g.perdeu).toBe(false);
   });
 
   it('no pote misterioso, a camada aparece quando fica em cima', () => {

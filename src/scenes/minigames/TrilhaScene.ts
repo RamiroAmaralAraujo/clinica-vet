@@ -36,6 +36,7 @@ export class TrilhaScene extends CenaMinigame {
   private fio!: Phaser.GameObjects.Graphics;
   private visor!: Phaser.GameObjects.Text;
   private recado!: Phaser.GameObjects.Text;
+  private bateria!: Phaser.GameObjects.Text;
   private pet!: Phaser.GameObjects.Image;
   private dor!: Phaser.GameObjects.Image;
   private faisca!: Phaser.GameObjects.Image;
@@ -73,10 +74,17 @@ export class TrilhaScene extends CenaMinigame {
     e.fillStyle(0x4a2a6a, 1).fillRoundedRect(xs - 34, PE - 58, 68, 48, 16).fillStyle(0xffffff, 1).fillRoundedRect(xs - 28, PE - 52, 56, 36, 12).fillStyle(0xff7aa8, 1).fillCircle(xs, PE - 34, 10);
 
     panel(this, 60, 96, W - 120, 96, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
-    outlinedText(this, 190, 124, 'Precisa de', 22, '#ffffff', TXT.roxoEscuro).setDepth(41);
-    outlinedText(this, 190, 160, `${this.t.alvo} volts`, 38, '#ffd23f', TXT.contorno).setDepth(41);
-    outlinedText(this, 500, 124, 'No fio agora', 22, '#ffffff', TXT.roxoEscuro).setDepth(41);
-    this.visor = outlinedText(this, 500, 160, '', 38, '#ffffff', TXT.contorno).setDepth(41);
+    const teto = this.t.teto < Infinity;
+    const [xa, xb] = teto ? [170, 360] : [190, 500];
+    outlinedText(this, xa, 124, 'Precisa de', 22, '#ffffff', TXT.roxoEscuro).setDepth(41);
+    outlinedText(this, xa, 160, `${this.t.alvo} volts`, 36, '#ffd23f', TXT.contorno).setDepth(41);
+    outlinedText(this, xb, 124, 'No fio agora', 22, '#ffffff', TXT.roxoEscuro).setDepth(41);
+    this.visor = outlinedText(this, xb, 160, '', 36, '#ffffff', TXT.contorno).setDepth(41);
+    if (teto) {
+      outlinedText(this, 550, 124, 'Choque acima de', 22, '#ffffff', TXT.roxoEscuro).setDepth(41);
+      outlinedText(this, 550, 160, `${this.t.teto} volts`, 36, '#ff8f9d', TXT.contorno).setDepth(41);
+    }
+    this.bateria = outlinedText(this, W / 2, 986, '', 24, '#ffffff', TXT.contorno).setDepth(41);
     this.recado = outlinedText(this, W / 2, 218, '', 26, '#ffffff', TXT.contorno).setDepth(41);
 
     this.fio = this.add.graphics().setDepth(19);
@@ -89,9 +97,7 @@ export class TrilhaScene extends CenaMinigame {
       this.por(i, false);
     });
     button(this, W / 2 - 128, 1226, 236, 72, 'Dica', COR.ciano, COR.cianoEscuro, () => this.dica(), 28).setDepth(30);
-    button(this, W / 2 + 128, 1226, 236, 72, 'Recomeçar', COR.roxo, COR.roxoBorda, () => {
-      if (this.jogando && !this.fim) this.scene.restart({ fase: this.fase, direto: true });
-    }, 28).setDepth(30);
+    button(this, W / 2 + 128, 1226, 236, 72, 'Recolher', COR.roxo, COR.roxoBorda, () => this.recolher(), 28).setDepth(30);
     this.medir();
     this.aoArrastar((p, m, d) => this.arrastar(p, m, d));
   }
@@ -199,7 +205,7 @@ export class TrilhaScene extends CenaMinigame {
   }
 
   private medir() {
-    const { casas, volts, chegou } = this.t.corrente();
+    const { casas, volts, chegou, choque } = this.t.corrente();
     this.t.pecas.forEach((p, i) => {
       const acesa = p.casa >= 0 && casas.includes(p.casa) && i !== this.pega;
       if (this.vis[i].acesa === acesa) return;
@@ -207,18 +213,19 @@ export class TrilhaScene extends CenaMinigame {
       this.pintar(i);
     });
     const certo = chegou && volts === this.t.alvo;
-    this.visor.setText(`${volts < 0 ? '−' : ''}${Math.abs(volts)} volts`).setColor(certo ? '#7dff9e' : volts > this.t.alvo ? '#ff9aa6' : '#ffffff');
+    this.visor.setText(`${volts < 0 ? '−' : ''}${Math.abs(volts)} volts`).setColor(certo ? '#7dff9e' : choque || volts > this.t.alvo ? '#ff9aa6' : '#ffffff');
     const d = this.t.alvo - volts;
     const v = Math.abs(d) === 1 ? 'volt' : 'volts';
-    this.recado.setText(certo ? 'Na medida!' : chegou ? (d > 0 ? `Chegou, mas falta${d === 1 ? '' : 'm'} ${d} ${v}` : `Chegou, mas passou ${-d} ${v}`) : '');
+    this.contarLimite(this.bateria, this.t.limite, this.t.movimentos);
+    this.recado.setText(certo ? 'Na medida!' : choque ? `Choque! Nenhum ponto do fio pode passar de ${this.t.teto}` : chegou ? (d > 0 ? `Chegou, mas falta${d === 1 ? '' : 'm'} ${d} ${v}` : `Chegou, mas passou ${-d} ${v}`) : '');
     const e = this.meio(this.t.entrada);
     this.rota = [{ x: this.x0 - 30, y: e.y }, ...casas.map((c) => this.meio(c))];
     if (chegou) this.rota.push({ x: this.meio(this.t.saida).x, y: PE - 34 });
     this.anda = Math.min(this.anda, this.rota.length - 1.01);
-    this.faisca.setVisible(this.rota.length > 1);
+    this.faisca.setVisible(this.rota.length > 1).setTint(choque ? 0xff4d5e : LUZ);
     this.fio.clear();
     if (chegou) this.fio.lineStyle(7, LUZ, 1).lineBetween(this.meio(this.t.saida).x, this.y0 - 12, this.meio(this.t.saida).x, PE - 8);
-    return { chegou, certo };
+    return { chegou, certo, choque };
   }
 
   private arrastar(p: { x: number; y: number }, m: 'desce' | 'move' | 'sobe', d: number) {
@@ -264,13 +271,28 @@ export class TrilhaScene extends CenaMinigame {
   }
 
   private conferir() {
-    const { chegou, certo } = this.medir();
+    const { chegou, certo, choque } = this.medir();
     if (certo) return this.vencer();
-    if (chegou) {
+    if (this.t.perdeu) return this.perder();
+    if (choque) this.cameras.main.shake(160, 0.006);
+    if (chegou || choque) {
       som('erro');
       vibrar(15);
       this.tweens.add({ targets: this.recado, scale: { from: 1.25, to: 1 }, duration: 220 });
     }
+  }
+
+  private perder() {
+    this.semMovimentos(this.t.limite, this.t.movimentos, `A bateria do aparelho acabou antes de chegar a ${this.t.alvo} volts. Some as peças de cabeça antes de encaixar!`, () => this.medir());
+  }
+
+  /** Tudo de volta para a bandeja, sem gastar bateria. */
+  private recolher() {
+    if (!this.jogando || this.fim) return;
+    this.t.recolher();
+    som('desfazer');
+    this.t.pecas.forEach((_, k) => this.por(k));
+    this.conferir();
   }
 
   private dica() {
@@ -298,7 +320,7 @@ export class TrilhaScene extends CenaMinigame {
     confettiFx(this, W / 2, 420, 30, 60);
     this.time.delayedCall(1300, () => {
       const m = this.t.movimentos;
-      this.terminar({ estrelas: this.t.estrelas(), texto: `${this.t.alvo} volts certinhos em ${m} movimentos.${this.t.estrelas() < 3 ? ` Com até ${this.t.ideal + 3}, são três estrelas!` : ' A dor foi embora!'}` });
+      this.terminar({ estrelas: this.t.estrelas(), texto: `${this.t.alvo} volts certinhos em ${m} movimentos.${this.t.estrelas() < 3 ? ` Com até ${this.t.limite.ate(3)}, são três estrelas!` : ' A dor foi embora!'}` });
     });
   }
 }

@@ -16,17 +16,23 @@ export class Acupuntura {
   /** Pontos já percorridos, na ordem. */
   traco: number[] = [];
   private feitos: number[] = []; // caminhos usados, na ordem
-  /** Passos desfeitos, recomeços e dicas: o que tira estrela. */
+  /** Passos desfeitos, recomeços e dicas: cada um gasta agulha. */
   gastos = 0;
+  /** Agulhas que há para gastar. */
+  agulhas: number;
+  /** Onde o traço tem de terminar, ou -1. */
+  final = -1;
 
-  constructor(cfg: CfgAcupuntura, semente: number) {
+  constructor(readonly cfg: CfgAcupuntura, semente: number) {
     const rng = seeded(semente * 6863 + 41);
     while (!this.montar(cfg, rng));
+    this.agulhas = cfg.agulhas;
   }
 
   private montar(cfg: CfgAcupuntura, rng: () => number): boolean {
     this.pontos.length = 0;
     this.caminhos.length = 0;
+    this.final = -1;
     const casas = Array.from({ length: MALHA.colunas * MALHA.linhas }, (_, i) => i);
     for (let k = 0; k < cfg.pontos; k++) {
       const c = casas.splice(Math.floor(rng() * casas.length), 1)[0];
@@ -61,7 +67,9 @@ export class Acupuntura {
       const i = rota.findIndex((p, j) => j && ((rota[j - 1] === c.a && p === c.b) || (rota[j - 1] === c.b && p === c.a)));
       [c.a, c.b, c.seta] = [rota[i - 1], rota[i], true];
     }
-    if (!this.resolver()) return false;
+    const jeito = this.resolver();
+    if (!jeito) return false;
+    if (cfg.final) this.final = jeito[jeito.length - 1];
     // desenho sem cruzamento demais
     return this.cruzamentos() <= 1 + Math.floor(cfg.voltas / 2);
   }
@@ -117,7 +125,7 @@ export class Acupuntura {
     const total = this.caminhos.reduce((n, c) => n + c.vezes, 0);
     const usado = this.caminhos.map((_, i) => this.usos(i, feitos));
     const busca = (aqui: number, n: number, rota: number[]): number[] | null => {
-      if (n === total) return rota;
+      if (n === total) return this.final < 0 || aqui === this.final ? rota : null;
       for (let i = 0; i < this.caminhos.length; i++) {
         const c = this.caminhos[i];
         if (usado[i] >= c.vezes || (c.a !== aqui && (c.b !== aqui || c.seta))) continue;
@@ -143,7 +151,21 @@ export class Acupuntura {
   }
 
   get pronto(): boolean {
+    return this.completo && (this.final < 0 || this.traco[this.traco.length - 1] === this.final);
+  }
+
+  /** Todos os caminhos feitos, mesmo que tenha terminado no ponto errado. */
+  get completo(): boolean {
     return this.caminhos.every((_, i) => this.faltam(i) === 0);
+  }
+
+  get restam(): number {
+    return Math.max(0, this.agulhas - this.gastos);
+  }
+
+  /** Sem agulhas e sem saída: não dá para voltar. */
+  get perdeu(): boolean {
+    return !this.restam && !this.pronto && !this.resolver();
   }
 
   /** O dedo chegou num ponto: começa ali ou segue por um caminho livre. */
@@ -189,6 +211,11 @@ export class Acupuntura {
   }
 
   estrelas(): number {
-    return this.gastos <= GASTOS.tres ? 3 : this.gastos <= GASTOS.duas ? 2 : 1;
+    return this.gastos <= this.ate(3) ? 3 : this.gastos <= this.ate(2) ? 2 : 1;
+  }
+
+  /** Até quantas agulhas gastas dá este número de estrelas. */
+  ate(estrelas: 2 | 3): number {
+    return Math.floor(this.cfg.agulhas * (estrelas === 3 ? GASTOS.tres : GASTOS.duas));
   }
 }

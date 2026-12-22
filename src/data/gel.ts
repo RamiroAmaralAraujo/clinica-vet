@@ -17,17 +17,23 @@ export const GEIS: GelDef[] = [
   { nome: 'neve', cor: 0x8fe6f2, clara: 0xe0fbff, quente: false },
 ];
 
+import { folga } from './desafio';
+
 export interface CfgGel {
   geis: number;
   /** Potes vazios para ajudar. */
   vazios: number;
   /** As camadas de baixo começam escondidas. */
   misterio: boolean;
+  /** Quantas vezes a menor solução achada dá para virar. */
+  folga: number;
 }
 
 export function faseDoGel(n: number): CfgGel {
   const geis = n <= 2 ? 3 : n <= 5 ? 4 : n <= 9 ? 5 : n <= 14 ? 6 : 7;
-  return { geis, vazios: 2, misterio: n >= 8 && n % 3 === 2 };
+  const misterio = n >= 6 && n % 2 === 0;
+  // às cegas erra-se mais
+  return { geis, vazios: 2, misterio, folga: folga(n, 1.75, 1.35) + (misterio ? 0.2 : 0) };
 }
 
 export const GEL = {

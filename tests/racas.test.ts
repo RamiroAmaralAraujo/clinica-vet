@@ -4,6 +4,7 @@ import { PATIENTS, sortearPaciente } from '../src/data/patients';
 import { RACAS } from '../src/data/racas';
 
 const IMAGENS = import.meta.glob('../public/assets/pets/*.webp');
+const GRANDES = import.meta.glob('../public/assets/minigames/paciente-*.webp', { query: '?raw', import: 'default' });
 
 describe('Portfólio de raças', () => {
   it('tem pelo menos 30 raças, sem repetir, cada uma com a sua imagem', () => {
@@ -11,6 +12,13 @@ describe('Portfólio de raças', () => {
     expect(new Set(PATIENTS.map((p) => p.id)).size).toBe(PATIENTS.length);
     expect(new Set(PATIENTS.map((p) => p.species)).size).toBe(PATIENTS.length);
     for (const r of RACAS) expect(IMAGENS, r.id).toHaveProperty([`../public/assets/pets/pet-${r.id}.webp`]);
+  });
+
+  it('todo paciente tem a imagem grande dos minigames, e nenhuma está vazia', async () => {
+    for (const p of PATIENTS) {
+      const img = (await GRANDES[`../public/assets/minigames/paciente-${p.sprite.slice(4)}.webp`]()) as string;
+      expect(img.length, p.id).toBeGreaterThan(5000);
+    }
   });
 
   it('as linhas da ficha cabem no caderno', () => {

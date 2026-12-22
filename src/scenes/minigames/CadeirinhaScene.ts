@@ -14,7 +14,7 @@ const X0 = (W - CADEIRINHA.area.w) / 2;
 const Y0 = 386;
 const CAO = { x: 178, y: 326, escala: 0.8 };
 const POSTOS = [{ x: 440, y: 150 }, { x: 610, y: 150 }];
-const VAGA = (k: number) => ({ x: 385 + k * 70, y: 272 });
+const VAGA = (k: number, n: number) => ({ x: 521 + (k - (n - 1) / 2) * (n > 4 ? 63 : 70), y: 272 });
 const CORES = [0xff3f5e, 0x2f8bff, 0xffc21f, 0x2fbf5b, 0x9a5cf0, 0xff8420];
 const CLARAS = [0xffb3c0, 0xb5d6ff, 0xffe9a3, 0xaeeec0, 0xdac5ff, 0xffcfa3];
 const CHAPAS = [0xf7a8c4, 0x9fd8ef, 0xbfe8b4, 0xf9dd93, 0xcdb5f2, 0xf5bd97];
@@ -29,6 +29,8 @@ export class CadeirinhaScene extends CenaMinigame {
   private dentro: Phaser.GameObjects.Container[][] = [];
   private cadeira: Phaser.GameObjects.Graphics[] = [];
   private cao!: Phaser.GameObjects.Sprite;
+  private furos!: Phaser.GameObjects.Graphics;
+  private botaoDica!: Phaser.GameObjects.Container;
   private fila: Evento[] = [];
   private espera = 0;
   private montadas = 0;
@@ -61,11 +63,8 @@ export class CadeirinhaScene extends CenaMinigame {
     // caixas e furos
     panel(this, 346, 92, W - 370, 250, COR.fundo, COR.lavandaBorda, 30).setDepth(2);
     this.c.estado.postos.forEach((p, i) => p.caixa >= 0 && this.abrir(i, this.c.caixas[p.caixa], false));
-    const furos = this.add.graphics().setDepth(3);
-    for (let k = 0; k < CADEIRINHA.vagas; k++) {
-      const { x, y } = VAGA(k);
-      furos.fillStyle(0x8e7ca3, 1).fillCircle(x, y, 29).fillStyle(0xcdbde0, 1).fillCircle(x, y + 2, 25);
-    }
+    this.furos = this.add.graphics().setDepth(3);
+    this.desenharFuros();
 
     // bancada
     const { w, h } = CADEIRINHA.area;
@@ -89,11 +88,23 @@ export class CadeirinhaScene extends CenaMinigame {
       this.parafusos.push(this.add.container(X0 + p.x, Y0 + p.y, [this.parafuso(p.cor)]).setDepth(10 + p.chapa + 0.5));
     });
 
-    button(this, W / 2 - 128, 1172, 236, 78, 'Dica', COR.ciano, COR.cianoEscuro, () => this.dica(), 28).setDepth(40);
-    button(this, W / 2 + 128, 1172, 236, 78, 'De novo', COR.roxo, COR.roxoBorda, () => {
-      if (this.jogando && !this.fim) this.scene.restart({ fase: this.fase, direto: true });
-    }, 28).setDepth(40);
+    this.rotularDica();
     this.aoArrastar((p, m) => m === 'desce' && this.tocar(p));
+  }
+
+  private desenharFuros() {
+    const n = this.c.estado.vagas.length;
+    this.furos.clear();
+    for (let k = 0; k < n; k++) {
+      const { x, y } = VAGA(k, n);
+      this.furos.fillStyle(0x8e7ca3, 1).fillCircle(x, y, 29).fillStyle(0xcdbde0, 1).fillCircle(x, y + 2, 25);
+    }
+  }
+
+  /** O botão mostra quantas dicas restam. */
+  private rotularDica() {
+    this.botaoDica?.destroy();
+    this.botaoDica = button(this, W / 2, 1172, 280, 78, `Dica (${CADEIRINHA.dicas - this.c.dicas})`, COR.ciano, COR.cianoEscuro, () => this.dica(), 28).setDepth(40);
   }
 
   /** Cabeça colorida com a fenda de cada cor. */
@@ -199,6 +210,7 @@ export class CadeirinhaScene extends CenaMinigame {
     const c = this.parafusos[i].setDepth(35);
     this.tweens.add({ targets: c, scale: 1.3, angle: 200, duration: 130 });
     this.fila.push(...ev);
+    this.aperto(this.c.guardados >= this.c.estado.vagas.length - 1 ? 0 : 1);
   }
 
   protected passo(s: number) {
@@ -223,7 +235,7 @@ export class CadeirinhaScene extends CenaMinigame {
       return;
     }
     const c = this.parafusos[e.parafuso].setDepth(35);
-    const alvo = e.tipo === 'vaga' ? VAGA(e.vaga) : this.furoDaCaixa(e.posto, e.furo);
+    const alvo = e.tipo === 'vaga' ? VAGA(e.vaga, this.c.estado.vagas.length) : this.furoDaCaixa(e.posto, e.furo);
     if (e.tipo === 'caixa') this.dentro[e.posto].push(c);
     this.tweens.add({ targets: c, ...alvo, scale: e.tipo === 'vaga' ? 0.95 : 0.78, angle: 360, duration: 210, ease: 'Quad.InOut', onComplete: () => {
       c.setDepth(6).setAngle(0);
@@ -252,10 +264,12 @@ export class CadeirinhaScene extends CenaMinigame {
 
   private dica() {
     if (!this.jogando || this.fim || this.fila.length) return;
+    const acabou = this.c.dicas >= CADEIRINHA.dicas;
     const i = this.c.dica();
+    this.rotularDica();
     if (i < 0) {
       som('erro');
-      this.anuncio('Não achei saída daqui!', Y0 + 60, TXT.dourado, 1000).setScale(0.85);
+      this.anuncio(acabou ? 'Acabaram as dicas!' : 'Não achei saída daqui!', Y0 + 60, TXT.dourado, 1000).setScale(0.85);
       return;
     }
     som('premio');
@@ -268,7 +282,14 @@ export class CadeirinhaScene extends CenaMinigame {
     this.fim = true;
     som('erro');
     this.anuncio('Os furos encheram!', Y0 + 200, '#ffb3b3', 1100);
-    this.time.delayedCall(1200, () => this.terminar({ estrelas: 0, texto: 'Os furos ficaram cheios. Solte antes os parafusos que têm caixa aberta!' }));
+    const n = this.c.estado.presos.filter(Boolean).length;
+    this.time.delayedCall(1200, () => this.terminar({ estrelas: 0, texto: `Os furos encheram com ${n} ${n === 1 ? 'parafuso' : 'parafusos'} na bancada. Solte antes os que têm caixa aberta!`, socorro: { da: '+1 furo', usar: () => {
+      this.c.maisUmFuro();
+      this.fim = false;
+      this.desenharFuros();
+      const vagas = this.c.estado.vagas;
+      vagas.forEach((i, k) => i >= 0 && this.tweens.add({ targets: this.parafusos[i], ...VAGA(k, vagas.length), duration: 200 }));
+    } } }));
   }
 
   private vencer() {

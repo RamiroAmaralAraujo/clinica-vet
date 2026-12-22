@@ -63,39 +63,39 @@ export const MINIGAMES: MinigameDef[] = [
   },
   {
     id: 'trilha', fisio: true, nome: 'Trilha de voltagem', icone: 'mg-trilha', desdeCapitulo: 2, lugar: { x: 1150, y: 335 }, fundo: 'fundo-consultorio',
-    como: 'Ligue o aparelho ao paciente. As peças somam ou tiram volts: chegue com o valor exato! Toque numa peça para girar.',
+    como: 'Ligue o aparelho ao paciente. As peças somam ou tiram volts: chegue ao valor exato, sem dar choque no caminho e antes de acabarem os movimentos.',
   },
   {
     id: 'esteira', fisio: true, nome: 'Esteira aquática', icone: 'mg-esteira', desdeCapitulo: 2, lugar: { x: 820, y: 1190 }, fundo: 'fundo-hidro',
-    como: 'Segure o dedo para acelerar e solte para ir mais devagar. Fique na faixa verde e pegue os patinhos!',
+    como: 'Segure o dedo para acelerar e solte para ir mais devagar. Fora da faixa verde ele perde o fôlego, e a correnteza empurra!',
   },
   {
     id: 'acupuntura', fisio: true, nome: 'Pontos de acupuntura', icone: 'mg-acupuntura', desdeCapitulo: 3, lugar: { x: 1510, y: 430 }, fundo: 'fundo-consultorio',
-    como: 'Passe o dedo por todos os caminhos num traço só, sem repetir nenhum. Linha dupla passa duas vezes!',
+    como: 'Passe o dedo por todos os caminhos num traço só, sem repetir nenhum. Linha dupla passa duas vezes, e a bandeira é a chegada. Voltar gasta agulha!',
   },
   {
     id: 'laser', fisio: true, nome: 'Laser que alivia', icone: 'mg-laser', desdeCapitulo: 3, lugar: { x: 1330, y: 400 }, fundo: 'fundo-fisio',
-    como: 'Toque nos espelhos para virar. Leve a luz a todos os pontos doloridos ao mesmo tempo!',
+    como: 'Toque nos espelhos para virar. Leve a luz a todos os pontos doloridos, sem encostar na pele sensível, a do escudo azul!',
   },
   {
     id: 'cavaletes', fisio: true, nome: 'Pista de cavaletes', icone: 'mg-cavaletes', desdeCapitulo: 3, lugar: { x: 1000, y: 1010 }, fundo: 'fundo-parque',
-    como: 'Quando a barra chegar às patas da frente, toque à direita. Quando chegar às de trás, toque à esquerda!',
+    como: 'Quando a barra chegar às patas da frente, toque à direita. Às de trás, toque à esquerda. Tropeço cansa, e no meio a pista acelera!',
   },
   {
     id: 'bandagem', fisio: true, nome: 'Bandagem colorida', icone: 'mg-bandagem', desdeCapitulo: 4, lugar: { x: 820, y: 900 }, fundo: 'fundo-consultorio',
-    como: 'Puxe cada faixa até a ponta da mesma cor. As faixas não se cruzam e a pata precisa ficar toda coberta!',
+    como: 'Puxe cada faixa até a ponta da mesma cor. As faixas não se cruzam, a pata fica toda coberta, e cada puxada gasta o rolo!',
   },
   {
     id: 'desfazno', fisio: true, nome: 'Desfaz-nó', icone: 'mg-desfazno', desdeCapitulo: 4, lugar: { x: 1700, y: 400 }, fundo: 'fundo-fisio',
-    como: 'O músculo está cheio de nós! Arraste os pontos até nenhum fio cruzar com outro.',
+    como: 'Arraste os pontos até nenhum fio cruzar com outro. Fio laranja está esticado demais. Os movimentos são contados!',
   },
   {
     id: 'onda', fisio: true, nome: 'Onda certa', icone: 'mg-onda', desdeCapitulo: 4, lugar: { x: 1510, y: 1190 }, fundo: 'fundo-consultorio',
-    como: 'Arraste os controles até a sua onda encaixar na linha branca, e segure um pouquinho!',
+    como: 'Arraste os controles até a sua onda encaixar na linha branca, e segure um pouquinho. Corra: o aparelho tem tempo contado!',
   },
   {
     id: 'gel', fisio: true, nome: 'Quente e frio', icone: 'mg-gel', desdeCapitulo: 5, lugar: { x: 1100, y: 830 }, fundo: 'fundo-consultorio',
-    como: 'Toque num pote e depois em outro para virar o gel. Só junta com a mesma cor. Deixe cada pote com uma cor só!',
+    como: 'Toque num pote e depois em outro para virar o gel. Só junta com a mesma cor. Deixe cada pote com uma cor só antes de acabarem os movimentos!',
   },
   {
     id: 'cadeirinha', fisio: true, nome: 'Cadeirinha sob medida', icone: 'mg-cadeirinha', desdeCapitulo: 5, lugar: { x: 420, y: 880 }, fundo: 'fundo-fisio',

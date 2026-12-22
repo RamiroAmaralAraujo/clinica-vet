@@ -27,6 +27,7 @@ export class BandagemScene extends CenaMinigame {
   private pet!: Phaser.GameObjects.Image;
   private recado!: Phaser.GameObjects.Text;
   private conta!: Phaser.GameObjects.Text;
+  private rolo!: Phaser.GameObjects.Text;
   private ultima = -1;
   private fim = false;
 
@@ -51,6 +52,7 @@ export class BandagemScene extends CenaMinigame {
     panel(this, 60, 96, W - 120, 96, COR.fundo, COR.lavandaBorda, 28).setDepth(40);
     this.recado = outlinedText(this, W / 2, 126, '', 28, '#ffffff', TXT.roxoEscuro).setDepth(41);
     this.conta = outlinedText(this, W / 2, 165, '', 23, '#ffffff', TXT.roxoEscuro).setDepth(41);
+    this.rolo = outlinedText(this, W / 2, 1106, '', 26, '#ffffff', TXT.contorno).setDepth(30);
 
     this.pata();
     this.faixas = this.add.graphics().setDepth(6);
@@ -65,7 +67,11 @@ export class BandagemScene extends CenaMinigame {
 
     button(this, W / 2 - 128, 1172, 236, 78, 'Dica', COR.ciano, COR.cianoEscuro, () => this.dica(), 28).setDepth(30);
     button(this, W / 2 + 128, 1172, 236, 78, 'Limpar', COR.roxo, COR.roxoBorda, () => {
-      if (this.jogando && !this.fim) this.scene.restart({ fase: this.fase, direto: true });
+      if (!this.jogando || this.fim) return;
+      this.b.limpar();
+      this.ultima = -1;
+      som('desfazer');
+      this.desenhar();
     }, 28).setDepth(30);
     this.desenhar();
     this.aoArrastar((p, m) => this.arrastar(p, m));
@@ -148,6 +154,7 @@ export class BandagemScene extends CenaMinigame {
         }
       }
     });
+    this.contarLimite(this.rolo, b.limite, b.gestos);
     const falta = b.casas.length - b.cobertas;
     const ligadas = b.pontas.filter((_, f) => b.ligada(f)).length;
     this.recado.setText(b.pronta ? 'Pata novinha!' : `Faixas ligadas: ${ligadas} de ${b.pontas.length}`);
@@ -198,6 +205,7 @@ export class BandagemScene extends CenaMinigame {
     this.ultima = -1;
     this.desenhar();
     if (this.b.pronta) this.vencer();
+    else this.acabouRolo();
   }
 
   private ligou(f: number) {
@@ -217,6 +225,13 @@ export class BandagemScene extends CenaMinigame {
     floatText(this, p.x, p.y - 20, 'Assim!', '#ffffff', 40);
     this.desenhar();
     if (this.b.pronta) this.vencer();
+    else this.acabouRolo();
+  }
+
+  private acabouRolo() {
+    if (!this.b.perdeu) return;
+    const falta = this.b.casas.length - this.b.cobertas;
+    this.semMovimentos(this.b.limite, this.b.gestos, `O rolo acabou com ${falta} ${falta === 1 ? 'pedaço descoberto' : 'pedaços descobertos'}. Comece pelas faixas que passam pelos cantos!`, () => this.desenhar());
   }
 
   private vencer() {
@@ -229,7 +244,7 @@ export class BandagemScene extends CenaMinigame {
     this.time.delayedCall(1500, () => {
       const n = this.b.gestos;
       const e = this.b.estrelas();
-      this.terminar({ estrelas: e, texto: `Pata coberta com ${this.b.pontas.length} faixas em ${n} ${n === 1 ? 'gesto' : 'gestos'}.${e < 3 ? ' Refazendo menos faixas, vem mais estrela.' : ' Curativo de mestre!'}` });
+      this.terminar({ estrelas: e, texto: `Pata coberta com ${this.b.pontas.length} faixas em ${n} ${n === 1 ? 'gesto' : 'gestos'}.${e < 3 ? ` Com até ${this.b.limite.ate(e === 2 ? 3 : 2)}, vem mais uma estrela.` : ' Curativo de mestre!'}` });
     });
   }
 }

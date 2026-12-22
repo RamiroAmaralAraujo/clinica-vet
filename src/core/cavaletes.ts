@@ -22,25 +22,54 @@ export class Cavaletes {
   maior = 0;
   /** Toques sem barra por perto. */
   vazios = 0;
+  folego: number;
+  /** Quando a pista acelera. */
+  muda = Infinity;
 
   constructor(readonly cfg: CfgCavaletes, semente: number) {
     const rng = seeded(semente * 3571 + 23);
-    const atraso = this.atraso;
-    const cabe = (t: number) => [t, t + atraso].every((q) => this.batidas.every((b) => Math.abs(b.em - q) >= CAVALETES.respiro));
+    this.folego = cfg.folego;
+    const tras = (t: number) => this.quando(this.onde(t) + CAVALETES.corpo);
+    const cabe = (t: number) => [t, tras(t)].every((q) => this.batidas.every((b) => Math.abs(b.em - q) >= CAVALETES.respiro));
     let t = CAVALETES.entrada;
     while (this.barras.length < cfg.barras) {
+      if (cfg.acelera > 1 && this.barras.length === Math.floor(cfg.barras / 2)) {
+        this.muda = this.batidas[this.batidas.length - 1].em + 0.3;
+        t = Math.max(t, this.muda + 0.9);
+      }
       while (!cabe(t)) t += 0.03;
       const barra = this.barras.push(t) - 1;
-      this.batidas.push({ barra, pata: 'frente', em: t, foi: null }, { barra, pata: 'tras', em: t + atraso, foi: null });
+      this.batidas.push({ barra, pata: 'frente', em: t, foi: null }, { barra, pata: 'tras', em: tras(t), foi: null });
       const [a, b] = cfg.intervalo;
       t += rng() < cfg.dupla ? CAVALETES.respiro + 0.08 : a + rng() * (b - a);
     }
     this.batidas.sort((p, q) => p.em - q.em);
   }
 
-  /** Tempo entre a barra passar pelas patas da frente e pelas de trás. */
-  get atraso(): number {
-    return CAVALETES.corpo / this.cfg.velocidade;
+  /** Quanto a pista já andou num instante, em pixels. */
+  onde(t: number): number {
+    const { velocidade, acelera } = this.cfg;
+    return t <= this.muda ? t * velocidade : (this.muda + (t - this.muda) * acelera) * velocidade;
+  }
+
+  /** O instante em que a pista chega a uma distância. */
+  private quando(d: number): number {
+    const { velocidade, acelera } = this.cfg;
+    const t = d / velocidade;
+    return t <= this.muda ? t : this.muda + (t - this.muda) / acelera;
+  }
+
+  get rapida(): boolean {
+    return this.tempo >= this.muda;
+  }
+
+  get cansou(): boolean {
+    return this.folego <= 0;
+  }
+
+  /** Segunda chance: mais fôlego. */
+  respirar() {
+    this.folego = 2;
   }
 
   get acabou(): boolean {
@@ -53,6 +82,7 @@ export class Cavaletes {
     const perdidas = this.batidas.filter((b) => !b.foi && this.tempo > b.em + CAVALETES.bom);
     for (const b of perdidas) b.foi = 'tropeco';
     if (perdidas.length) this.seguidos = 0;
+    this.folego = Math.max(0, this.folego - perdidas.length);
     return perdidas;
   }
 
@@ -67,6 +97,7 @@ export class Cavaletes {
     }
     b.foi = erro <= CAVALETES.perfeito ? 'perfeito' : 'bom';
     this.maior = Math.max(this.maior, ++this.seguidos);
+    if (this.seguidos % CAVALETES.recupera === 0) this.folego = Math.min(this.cfg.folego, this.folego + 1);
     return b;
   }
 
@@ -81,6 +112,6 @@ export class Cavaletes {
   }
 
   estrelas(): number {
-    return CAVALETES.metas.filter((m) => this.nota() >= m).length;
+    return this.cansou ? 0 : CAVALETES.metas.filter((m) => this.nota() >= m).length;
   }
 }

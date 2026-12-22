@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { OndaCerta } from '../src/core/onda';
+import { dureza } from '../src/data/desafio';
 import { faseDaOnda, ONDA, type Controle } from '../src/data/onda';
 
-const fase = (n: number) => new OndaCerta(faseDaOnda(n), n);
+const fase = (n: number) => new OndaCerta(faseDaOnda(dureza(n)), n);
 
 /** Leva um controle por vez até o alvo, na velocidade de um dedo calmo. */
 function jogar(n: number, porSegundo: number) {
   const o = fase(n);
-  while (!o.acabou && o.tempo < 400) {
+  while (!o.acabou && !o.perdeu) {
     const alvo = o.alvo;
     const c = o.cfg.controles.find((k: Controle) => Math.abs(alvo[k] - o.atual[k]) > o.cfg.tolerancia * 0.5);
     if (c) o.mexer(c, o.atual[c] + Math.sign(alvo[c] - o.atual[c]) * Math.min(porSegundo / 60, Math.abs(alvo[c] - o.atual[c])));
@@ -37,7 +38,18 @@ describe('Onda certa', () => {
   });
 
   it('quem demora ganha menos estrelas, mas termina', () => {
-    expect(jogar(3, 0.06).estrelas()).toBeLessThan(3);
+    const o = jogar(2, 0.085);
+    expect(o.acabou).toBe(true);
+    expect(o.estrelas()).toBeLessThan(3);
+  });
+
+  it('o relógio acaba, e mais tempo deixa continuar', () => {
+    const o = fase(4);
+    while (!o.perdeu) o.passar(0.1);
+    expect(o.tempo).toBeGreaterThanOrEqual(o.limite);
+    expect(o.passar(1)).toBe(false);
+    o.limite += 15;
+    expect(o.perdeu).toBe(false);
   });
 
   it('precisa ficar encaixada um tempinho', () => {
@@ -45,12 +57,12 @@ describe('Onda certa', () => {
     for (const c of o.cfg.controles) o.mexer(c, o.alvo[c]);
     expect(o.encaixada).toBe(true);
     expect(o.encaixe()).toBe(1);
-    expect(o.passar(ONDA.segura / 2)).toBe(false);
+    expect(o.passar(o.cfg.segura / 2)).toBe(false);
     o.mexer('altura', o.atual.altura > 0.5 ? 0 : 1);
-    expect(o.passar(ONDA.segura / 2 + 0.1)).toBe(false);
+    expect(o.passar(o.cfg.segura / 2 + 0.1)).toBe(false);
     expect(o.presa).toBe(0);
     o.mexer('altura', o.alvo.altura);
-    expect(o.passar(ONDA.segura)).toBe(true);
+    expect(o.passar(o.cfg.segura)).toBe(true);
     expect(o.area).toBe(1);
   });
 

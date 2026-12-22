@@ -1,5 +1,6 @@
 // Regras do Laser que alivia (sem Phaser): virar espelhos para a luz passar por todos os pontos doloridos.
 import { CUSTO_DA_DICA_DO_LASER, type CfgLaser } from '../data/laser';
+import { Limite } from './limite';
 import { seeded } from './rng';
 
 /** Lados: 0 cima, 1 direita, 2 baixo, 3 esquerda. */
@@ -27,6 +28,9 @@ export const rebater = (lado: number, virado: boolean) => (virado ? [3, 2, 1, 0]
 export class Laser {
   readonly espelhos: Espelho[] = [];
   readonly dores: number[] = [];
+  /** Áreas sensíveis: com a luz em cima de uma delas, o tratamento não vale. */
+  readonly sensiveis: number[] = [];
+  limite!: Limite;
   /** De onde sai a luz: a casa de entrada e o rumo. */
   saida = { casa: 0, lado: 1 };
   toques = 0;
@@ -35,12 +39,13 @@ export class Laser {
   constructor(readonly cfg: CfgLaser, semente: number) {
     const rng = seeded(semente * 4241 + 59);
     while (!this.montar(rng));
+    this.limite = new Limite(this.ideal, cfg.folga, 3);
   }
 
   private montar(rng: () => number): boolean {
     const { colunas, linhas, espelhos, cristais, falsos, dores, minimo } = this.cfg;
     const ale = (n: number) => Math.floor(rng() * n);
-    this.espelhos.length = this.dores.length = 0;
+    this.espelhos.length = this.dores.length = this.sensiveis.length = 0;
     const lado = ale(4);
     this.saida = { lado, casa: lado === 1 ? ale(linhas) * colunas : lado === 3 ? ale(linhas) * colunas + colunas - 1 : lado === 2 ? ale(colunas) : (linhas - 1) * colunas + ale(colunas) };
     // a luz anda e, de tempos em tempos, ganha um espelho pela frente
@@ -88,6 +93,19 @@ export class Laser {
       if (!vagas.length) return false;
       this.espelhos.push({ casa: vagas[ale(vagas.length)], virado: rng() < 0.5, cristal: false });
     }
+    if (this.cfg.sensiveis) {
+      // casas que a luz só alcança quando os espelhos estão errados
+      const certo = this.espelhos.map((e) => e.virado);
+      const erradas = new Set<number>();
+      for (let t = 0; t < 24; t++) {
+        for (const e of this.espelhos) e.virado = rng() < 0.5;
+        for (const c of this.luz().casas) if (!luz.casas.includes(c) && this.espelhoEm(c) < 0) erradas.add(c);
+      }
+      this.espelhos.forEach((e, i) => (e.virado = certo[i]));
+      const vagas = [...erradas];
+      if (vagas.length < this.cfg.sensiveis) return false;
+      while (this.sensiveis.length < this.cfg.sensiveis) this.sensiveis.push(vagas.splice(ale(vagas.length), 1)[0]);
+    }
     // embaralha, até ficar longe de qualquer solução
     for (let t = 0; t < 12; t++) {
       for (const e of this.espelhos) if (rng() < 0.55) e.virado = !e.virado;
@@ -105,7 +123,7 @@ export class Laser {
   }
 
   /** Segue a luz por todos os espelhos. */
-  luz(): { trechos: Trecho[]; casas: number[]; acesas: number[] } {
+  luz(): { trechos: Trecho[]; casas: number[]; acesas: number[]; feridas: number[] } {
     const { colunas, linhas } = this.cfg;
     const trechos: Trecho[] = [];
     const casas: number[] = [];
@@ -133,11 +151,12 @@ export class Laser {
       }
       trechos.push({ x1: p.x, y1: p.y, x2: x, y2: y });
     }
-    return { trechos, casas, acesas: this.dores.filter((d) => casas.includes(d)) };
+    return { trechos, casas, acesas: this.dores.filter((d) => casas.includes(d)), feridas: this.sensiveis.filter((d) => casas.includes(d)) };
   }
 
   get resolvido(): boolean {
-    return this.luz().acesas.length === this.dores.length;
+    const { acesas, feridas } = this.luz();
+    return acesas.length === this.dores.length && !feridas.length;
   }
 
   /** Os espelhos que faltam virar na solução mais próxima. */
@@ -155,6 +174,10 @@ export class Laser {
     return melhor;
   }
 
+  get perdeu(): boolean {
+    return !this.limite.resta(this.toques) && !this.resolvido;
+  }
+
   virar(i: number) {
     this.espelhos[i].virado = !this.espelhos[i].virado;
     this.toques++;
@@ -170,6 +193,6 @@ export class Laser {
   }
 
   estrelas(): number {
-    return this.toques <= this.ideal + 2 ? 3 : this.toques <= this.ideal * 2 + 6 ? 2 : 1;
+    return this.limite.estrelas(this.toques);
   }
 }

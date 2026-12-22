@@ -1,5 +1,6 @@
 // Regras do Desfaz-nó (sem Phaser): arrastar os pontos até nenhum fio do músculo cruzar com outro.
 import { NO, type CfgNo } from '../data/desfazno';
+import { Limite } from './limite';
 import { seeded } from './rng';
 
 export interface PontoDoNo {
@@ -20,6 +21,9 @@ export class DesfazNo {
   readonly pontos: PontoDoNo[] = [];
   readonly fios: [number, number][] = [];
   movimentos = 0;
+  limite!: Limite;
+  /** Tamanho máximo de cada fio. */
+  private readonly maximo: number[] = [];
   /** Um desenho sem nenhum cruzamento. */
   private readonly solto: P[] = [];
 
@@ -27,6 +31,8 @@ export class DesfazNo {
     const rng = seeded(semente * 7331 + 19);
     let feito = false;
     while (!feito) feito = this.montar(rng);
+    for (const [a, b] of this.fios) this.maximo.push(cfg.estica ? Math.max(NO.curto, Math.hypot(this.solto[a].x - this.solto[b].x, this.solto[a].y - this.solto[b].y) * cfg.estica) : Infinity);
+    this.limite = new Limite(this.pontos.filter((p, i) => p.x !== this.solto[i].x || p.y !== this.solto[i].y).length, cfg.folga, 3);
   }
 
   private montar(rng: () => number): boolean {
@@ -95,9 +101,19 @@ export class DesfazNo {
     return this.fios.reduce((n, f, i) => n + this.fios.slice(i + 1).filter((o) => this.cruza(this.pontos, f, o)).length, 0);
   }
 
-  /** Quais fios ainda estão tensos: cruzam outro fio ou passam por cima de um ponto alheio. */
+  /** Quais fios estão esticados além do que aguentam. */
+  esticados(): boolean[] {
+    return this.fios.map(([a, b], i) => Math.hypot(this.pontos[a].x - this.pontos[b].x, this.pontos[a].y - this.pontos[b].y) > this.maximo[i]);
+  }
+
+  get perdeu(): boolean {
+    return !this.limite.resta(this.movimentos) && !this.desfeito;
+  }
+
+  /** Quais fios ainda estão tensos: cruzam outro fio, passam por cima de um ponto alheio ou esticaram demais. */
   tensos(): boolean[] {
-    return this.fios.map((f, i) => this.fios.some((o, k) => k !== i && this.cruza(this.pontos, f, o))
+    const longos = this.esticados();
+    return this.fios.map((f, i) => longos[i] || this.fios.some((o, k) => k !== i && this.cruza(this.pontos, f, o))
       || this.pontos.some((p, k) => !f.includes(k) && longeDoFio(p, this.pontos[f[0]], this.pontos[f[1]]) < NO.toca));
   }
 
@@ -133,7 +149,6 @@ export class DesfazNo {
   }
 
   estrelas(): number {
-    const n = this.pontos.length;
-    return this.movimentos <= n + 2 ? 3 : this.movimentos <= n * 2 + 4 ? 2 : 1;
+    return this.limite.estrelas(this.movimentos);
   }
 }
