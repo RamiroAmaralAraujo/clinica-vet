@@ -3,7 +3,7 @@ import { Game } from './core/Game';
 import { clearSave, exportSave, importSave, loadSave, lockSaves, writeSave } from './core/save';
 import { dinheiroDeTeste, pularParaCapitulo } from './core/teste';
 import { BoardScene } from './scenes/BoardScene';
-import { H, NITIDEZ, W, textosNitidos } from './ui/tela';
+import { ALTURA, NITIDEZ, W, textosNitidos } from './ui/tela';
 import { CombinaScene } from './scenes/CombinaScene';
 import { DiversaoScene } from './scenes/DiversaoScene';
 import { DomicilioScene } from './scenes/DomicilioScene';
@@ -33,7 +33,7 @@ const phaserGame = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: Math.round(W * NITIDEZ),
-  height: Math.round(H * NITIDEZ),
+  height: Math.round(ALTURA * NITIDEZ),
   transparent: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [],

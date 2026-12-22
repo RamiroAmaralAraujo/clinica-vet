@@ -4,7 +4,7 @@ import { fundoReserva, PERSONAGENS, type CenaDef, type Fala, type FundoId } from
 import { COR, TXT } from './paleta';
 import { FONT, outlinedText, ribbon } from './kit';
 
-import { W, H } from './tela';
+import { ALTURA, cobrir, FOLGA, W, H } from './tela';
 
 /** Chuva caindo por cima do cenário: pingos finos, em laço, cada um na sua velocidade. */
 export function chuva(scene: Phaser.Scene) {
@@ -12,10 +12,10 @@ export function chuva(scene: Phaser.Scene) {
   for (let k = 0; k < 110; k++) {
     const perto = Phaser.Math.FloatBetween(0.5, 1); // os mais perto são maiores, mais claros e mais rápidos
     const x = Phaser.Math.Between(0, W + 160);
-    const pingo = scene.add.rectangle(x, -80, 2.5 * perto, 54 * perto, 0xdfeaff, 0.8 * perto).setAngle(7);
+    const pingo = scene.add.rectangle(x, -80 - FOLGA, 2.5 * perto, 54 * perto, 0xdfeaff, 0.8 * perto).setAngle(7);
     c.add(pingo);
     const duration = 620 / perto;
-    scene.tweens.add({ targets: pingo, x: x - 165, y: H + 80, duration, repeat: -1, delay: Phaser.Math.Between(0, duration) });
+    scene.tweens.add({ targets: pingo, x: x - 165, y: ALTURA + 80, duration, repeat: -1, delay: Phaser.Math.Between(0, duration) });
   }
   return c;
 }
@@ -40,10 +40,10 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
     fundoAtual = fundo;
     const novo = scene.add.container(0, 0);
     const ceu = scene.add.graphics();
-    ceu.fillGradientStyle(0xffc98a, 0xffc98a, 0x8e6bc4, 0x8e6bc4, 1).fillRect(0, 0, W, H);
+    ceu.fillGradientStyle(0xffc98a, 0xffc98a, 0x8e6bc4, 0x8e6bc4, 1).fillRect(0, -FOLGA, W, ALTURA);
     novo.add(ceu);
     if (fundo === 'fachada') {
-      if (scene.textures.exists('fundo-bairro')) novo.add(scene.add.image(W / 2, H / 2, 'fundo-bairro').setDisplaySize(W, H).setTint(0xcfc4e8));
+      if (scene.textures.exists('fundo-bairro')) novo.add(cobrir(scene.add.image(0, 0, 'fundo-bairro')).setTint(0xcfc4e8));
       const chao = scene.add.graphics();
       chao.fillStyle(COR.noite, 0.35).fillEllipse(W / 2, 640, 900, 240);
       // a fachada pode ser quadrada (vende-se) ou a clínica do mini mundo: encaixa sem distorcer
@@ -51,7 +51,7 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
       img.setScale(Math.min(780 / img.width, 780 / img.height) * (fachada.startsWith('mundo-') ? 0.85 : 1));
       novo.add([chao, img]);
     } else if (scene.textures.exists(fundo)) {
-      novo.add(scene.add.image(W / 2, H / 2, fundo).setDisplaySize(W, H));
+      novo.add(cobrir(scene.add.image(0, 0, fundo)));
       if (fundo.endsWith('-chuva')) novo.add(chuva(scene));
     }
     const velhos = [...fundoLayer.list];
@@ -62,8 +62,8 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
   };
   montarFundo(cena.fundo);
   const veu = scene.add.graphics();
-  veu.fillGradientStyle(COR.noite, COR.noite, COR.noite, COR.noite, 0, 0, 0.85, 0.85).fillRect(0, 560, W, H - 560);
-  const toque = scene.add.rectangle(W / 2, H / 2, W, H, 0, 0).setInteractive();
+  veu.fillGradientStyle(COR.noite, COR.noite, COR.noite, COR.noite, 0, 0, 0.85, 0.85).fillRect(0, 560, W, H + FOLGA - 560);
+  const toque = scene.add.rectangle(W / 2, H / 2, W, ALTURA, 0, 0).setInteractive();
   layer.add([veu, toque]);
 
   // retratos (um de cada lado; quem não está falando some)

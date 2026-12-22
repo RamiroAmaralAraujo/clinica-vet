@@ -22,8 +22,7 @@ import { mostrarGanho, partesDoPremio } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
 import { abrirPremios } from './PremiosScene';
 
-export { W, H } from '../ui/tela';
-import { W, H, prepararCamera, toque } from '../ui/tela';
+import { ALTURA, cobrir, FOLGA, H, prepararCamera, toque, W } from '../ui/tela';
 
 const COLS = BALANCE.boardCols;
 const ROWS = BALANCE.boardRows;
@@ -263,11 +262,11 @@ export class BoardScene extends Phaser.Scene {
     this.bgLayer.removeAll(true);
     const cap = this.g.chapter();
     const sky = this.add.graphics();
-    sky.fillGradientStyle(0xffd9a0, 0xffd9a0, 0xb48fe0, 0xb48fe0, 1).fillRect(0, 0, W, 340);
+    sky.fillGradientStyle(0xffd9a0, 0xffd9a0, 0xb48fe0, 0xb48fe0, 1).fillRect(0, -FOLGA, W, 340 + FOLGA);
     this.bgLayer.add(sky);
     // capítulos 1 e 2: rua do bairro; 3: a fachada em obra; 4 em diante: o lugar da última conversa (recepção, sítio, parque...)
-    if (cap <= 2 && this.textures.exists('fundo-bairro')) this.bgLayer.add(this.add.image(W / 2, H / 2, 'fundo-bairro').setDisplaySize(W, H));
-    if (cap >= 4) this.bgLayer.add(this.add.image(W / 2, H / 2 - 60, this.lugarAtual()).setDisplaySize(W, H));
+    if (cap <= 2 && this.textures.exists('fundo-bairro')) this.bgLayer.add(cobrir(this.add.image(0, 0, 'fundo-bairro')));
+    if (cap >= 4) this.bgLayer.add(cobrir(this.add.image(0, 0, this.lugarAtual())));
     else if (cap === 2) this.bgLayer.add(this.add.image(W / 2, 150, 'cena-clinica-venda').setDisplaySize(700, 700));
     else if (cap === 3) this.bgLayer.add(this.encaixar(this.add.image(W / 2, 170, this.clinicTexture()), 460));
     for (let i = 0; i < 3; i++) {
@@ -278,7 +277,7 @@ export class BoardScene extends Phaser.Scene {
     // anoitecer roxo atrás dos pedidos e do tabuleiro: as peças claras saltam aos olhos
     const veu = this.add.graphics();
     veu.fillGradientStyle(0x4a2d78, 0x4a2d78, 0x4a2d78, 0x4a2d78, 0, 0, 0.85, 0.85).fillRect(0, 96, W, 214);
-    veu.fillGradientStyle(0x4a2d78, 0x4a2d78, 0x2c1a4e, 0x2c1a4e, 0.85, 0.85, 1, 1).fillRect(0, 310, W, H - 310);
+    veu.fillGradientStyle(0x4a2d78, 0x4a2d78, 0x2c1a4e, 0x2c1a4e, 0.85, 0.85, 1, 1).fillRect(0, 310, W, H + FOLGA - 310);
     this.bgLayer.add(veu);
   }
 
@@ -1126,7 +1125,7 @@ export class BoardScene extends Phaser.Scene {
   /** Fundo escuro com raios girando e brilho, usado nos pop-ups de comemoração. Fecha com um toque. */
   private celebration(build: (layer: Phaser.GameObjects.Container) => void, cy = 560) {
     const layer = this.add.container(0, 0).setDepth(200);
-    const dim = this.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.78).setInteractive();
+    const dim = this.add.rectangle(W / 2, H / 2, W, ALTURA, COR.noite, 0.78).setInteractive();
     const rays = this.add.image(W / 2, cy, 'raios').setDisplaySize(960, 960).setAlpha(0.85);
     const glow = this.add.image(W / 2, cy, 'brilho').setDisplaySize(560, 560).setTint(0xfff0a0);
     layer.add([dim, rays, glow]);
@@ -1404,7 +1403,7 @@ export class BoardScene extends Phaser.Scene {
   private playPurchase(close: () => void, card: Phaser.GameObjects.Container, img: Phaser.GameObjects.Image) {
     const cx = card.x + img.x;
     const cy = card.y + img.y;
-    const key = this.add.image(W / 2, H + 80, 'hud-chave').setDisplaySize(170, 170).setDepth(240);
+    const key = this.add.image(W / 2, H + FOLGA + 80, 'hud-chave').setDisplaySize(170, 170).setDepth(240);
     this.tweens.add({ targets: key, y: cy, duration: 600, ease: 'Back.Out' });
     this.tweens.add({ targets: key, angle: { from: -20, to: 20 }, duration: 160, yoyo: true, repeat: 3, delay: 600 });
     this.time.delayedCall(1350, () => {

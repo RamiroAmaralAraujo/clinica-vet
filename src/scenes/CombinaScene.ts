@@ -30,7 +30,7 @@ import { COR, TXT } from '../ui/paleta';
 import { encaixada, mostrarGanho } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
 
-import { W, H, prepararCamera, toque } from '../ui/tela';
+import { ALTURA, FOLGA, H, prepararCamera, toque, W } from '../ui/tela';
 const CELL = 80;
 const GAP = 2;
 const STEP = CELL + GAP;
@@ -194,14 +194,15 @@ export class CombinaScene extends Phaser.Scene {
   }
 
   /** Cenário da sessão: a cada dez fases muda o lugar. Um véu claro deixa as peças em destaque. */
-  private porFundo(depth: number, altura = H) {
+  private porFundo(depth: number, altura = H + FOLGA) {
     const lugar = LUGARES[Math.min(LUGARES.length - 1, Math.floor((this.numero - 1) / 10))];
     if (!this.textures.exists(lugar)) {
-      this.add.image(0, 0, 'combina-fundo').setOrigin(0).setCrop(0, 0, W, altura).setDepth(depth);
+      this.add.image(0, -FOLGA, 'combina-fundo').setOrigin(0).setCrop(0, 0, W, altura + FOLGA).setDepth(depth);
       return;
     }
-    const img = this.add.image(0, 0, lugar).setOrigin(0).setDisplaySize(W, H).setDepth(depth);
-    img.setCrop(0, 0, img.width, (img.height * altura) / H);
+    const img = this.add.image(0, -FOLGA, lugar).setOrigin(0).setDepth(depth);
+    const esc = Math.max(W / img.width, ALTURA / img.height);
+    img.setScale(esc).setX((W - img.width * esc) / 2).setCrop(0, 0, img.width, (altura + FOLGA) / esc);
     this.add.rectangle(0, 0, W, altura, 0xf3e7fe, 0.42).setOrigin(0).setDepth(depth);
   }
 
@@ -210,23 +211,23 @@ export class CombinaScene extends Phaser.Scene {
   private criarTexturas() {
     const tex = this.textures;
     if (!tex.exists('combina-fundo')) {
-      const t = tex.createCanvas('combina-fundo', W, H)!;
+      const t = tex.createCanvas('combina-fundo', W, ALTURA)!;
       const ctx = t.getContext();
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      const grad = ctx.createLinearGradient(0, 0, 0, ALTURA);
       // as pontas batem com o fundo da página, que aparece nas sobras da tela do iPhone
       grad.addColorStop(0, '#d6f3fa');
       grad.addColorStop(0.35, '#e4d5f8');
       grad.addColorStop(0.85, '#dcc9f3');
       grad.addColorStop(1, '#f3e7fe');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, 0, W, ALTURA);
       // patinhas clarinhas espalhadas
       const rnd = Phaser.Math.RND;
       rnd.sow(['combina']);
       ctx.fillStyle = 'rgba(255,255,255,0.28)';
       for (let k = 0; k < 26; k++) {
         const x = rnd.between(0, W);
-        const y = rnd.between(0, H);
+        const y = rnd.between(0, ALTURA);
         const s = rnd.realInRange(0.6, 1.2);
         const a = rnd.realInRange(-0.6, 0.6);
         ctx.save();
@@ -1806,7 +1807,7 @@ export class CombinaScene extends Phaser.Scene {
 
   private camada() {
     const layer = this.add.container(0, 0).setDepth(200);
-    const dim = this.add.rectangle(W / 2, H / 2, W, H, COR.noite, 0.62).setInteractive();
+    const dim = this.add.rectangle(W / 2, H / 2, W, ALTURA, COR.noite, 0.62).setInteractive();
     layer.add(dim);
     layer.setAlpha(0);
     this.tweens.add({ targets: layer, alpha: 1, duration: 200 });
@@ -1868,7 +1869,7 @@ export class CombinaScene extends Phaser.Scene {
     const ponto = (i: number) => ({ x: W / 2 + Math.sin(i * 0.95) * 200, y: altura - MARGEM_BAIXO - i * ESP });
 
     const layer = this.add.container(0, 0).setDepth(300);
-    const fundo = this.add.rectangle(W / 2, H / 2, W, H, 0xf3e7fe).setInteractive();
+    const fundo = this.add.rectangle(W / 2, H / 2, W, ALTURA, 0xf3e7fe).setInteractive();
     layer.add(fundo);
     const mundo = this.add.container(0, 0);
     layer.add(mundo);
@@ -1987,9 +1988,9 @@ export class CombinaScene extends Phaser.Scene {
     // barra do topo (fixa): casa, título e total de estrelas
     const topo = this.add.container(0, 0);
     const tg = this.add.graphics();
-    tg.fillStyle(0x000000, 0.12).fillRect(0, 0, W, 112);
-    tg.fillStyle(COR.roxo, 1).fillRect(0, 0, W, 104);
-    tg.fillStyle(0xffffff, 0.15).fillRect(0, 0, W, 10);
+    tg.fillStyle(0x000000, 0.12).fillRect(0, -FOLGA, W, 112 + FOLGA);
+    tg.fillStyle(COR.roxo, 1).fillRect(0, -FOLGA, W, 104 + FOLGA);
+    tg.fillStyle(0xffffff, 0.15).fillRect(0, -FOLGA, W, 10);
     topo.add(tg);
     topo.add(iconButton(this, 48, 54, 'casa', () => this.sair()));
     topo.add(outlinedText(this, W / 2 - 20, 54, 'Combina Pet', 40, '#ffffff', TXT.roxoEscuro));
@@ -1998,7 +1999,7 @@ export class CombinaScene extends Phaser.Scene {
     layer.add(topo);
 
     // rolar arrastando, começando na fase da vez
-    const minY = H - altura;
+    const minY = H + FOLGA - altura;
     const centro = ponto(atualIdx).y;
     mundo.y = Phaser.Math.Clamp(H / 2 + 80 - centro, minY, 0);
     let arrastou = false;

@@ -16,7 +16,7 @@ import type { Order, OrderItem, SaveData, SaveDiversao } from './types';
 
 export type PainelDiversao =
   | 'cavar' | 'receita' | 'memoria' | 'pesca' | 'pergunta' | 'ladeira' | 'fasedodia' | 'bingo' | 'van' | 'lojinha'
-  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto';
+  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa';
 
 export type Dica = 'certo' | 'lugar' | 'nao';
 
@@ -47,6 +47,7 @@ export function diversaoNova(): SaveDiversao {
     perdido: '',
     mutirao: { semana: '', eu: 0, pegos: [] },
     passeio: null,
+    festa: { chave: '', enfeites: 0, pegos: [] },
   };
 }
 
@@ -111,6 +112,7 @@ export class Diversao {
     const n = order.caso ? INGRESSOS.porCaso : order.vip ? INGRESSOS.porVip : INGRESSOS.porPedido;
     this.ganharIngressos(n * (this.temBonus('ingressos', now) ? 2 : 1));
     this.mutirao(now).eu += MUTIRAO.porPedido;
+    this.game.festas.aoAtender(order, now);
   }
 
   /** Fases que valem para a ladeira: as últimas liberadas. Repetir as do começo não sobe nem derruba. */
@@ -124,6 +126,7 @@ export class Diversao {
     if (venceu) {
       this.ganharIngressos(INGRESSOS.porFase);
       this.mutirao(now).eu += MUTIRAO.porFase;
+      this.game.festas.aoVencerFase(now);
       if (l.ativa && this.valeLadeira(numero)) l.passo = Math.min(LADEIRA.vitorias, l.passo + 1);
     } else if (l.ativa && l.passo < LADEIRA.vitorias && this.valeLadeira(numero)) this.s.ladeira = { passo: 0, pegos: [], ativa: false };
   }

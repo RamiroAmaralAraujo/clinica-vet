@@ -10,7 +10,7 @@ import { button, hudPill, outlinedText, panel, plainText, ribbon, mostrarMoedas 
 import { COR, TXT } from '../ui/paleta';
 import { som } from '../ui/som';
 import { losango, Terreno } from '../ui/terreno';
-import { H, W, toque } from '../ui/tela';
+import { ALTURA as H, W, toqueNoMapa as toque } from '../ui/tela';
 
 const TOPO_LOJA = H - 306; // onde começa a gaveta da loja
 const PROF_GRADE = 1.8;

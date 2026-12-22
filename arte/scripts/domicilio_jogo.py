@@ -34,7 +34,12 @@ def tapar(im):
 
 
 def main():
-    cenario = colorir(tapar(Image.open(os.path.join(RENDERS, 'cenario.png'))).convert('RGBA')).convert('RGB')
+    miolo = tapar(Image.open(os.path.join(RENDERS, 'cenario.png')))
+    cima, baixo = (Image.open(os.path.join(RENDERS, f'margem-{n}.png')).convert('RGB') for n in ('cima', 'baixo'))
+    cenario = Image.new('RGB', (miolo.width, cima.height + miolo.height + baixo.height))
+    for im, y in ((cima, 0), (miolo, cima.height), (baixo, cima.height + miolo.height)):
+        cenario.paste(im, (0, y))
+    cenario = colorir(cenario.convert('RGBA')).convert('RGB')
     cenario.save(os.path.join(SAIDA, 'domicilio.webp'), 'WEBP', quality=84, method=5)
     for n in ('x-mais', 'x-menos', 'y-mais', 'y-menos'):
         im = colorir(Image.open(os.path.join(RENDERS, f'carro-{n}.png')).convert('RGBA'))

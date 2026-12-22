@@ -87,12 +87,6 @@ export const PONTOS: Record<string, { x: number; y: number }> = {
 
 /** Folhas de animação (quadros lado a lado), em px de textura: na tela, divida por ESCALA_ARTE. */
 export const FOLHAS: Record<string, { w: number; h: number; quadros: number }> = {
-  'fabrine-parada': { w: 197, h: 300, quadros: 1 },
-  'fabrine-andando': { w: 197, h: 300, quadros: 8 },
-  'fabrine-acenando': { w: 197, h: 300, quadros: 8 },
-  'mascote-bola': { w: 210, h: 220, quadros: 1 },
-  'mascote-abanando': { w: 210, h: 220, quadros: 8 },
-  'mascote-andando': { w: 210, h: 220, quadros: 8 },
   'pedestre-1-desce': { w: 85, h: 151, quadros: 8 },
   'pedestre-1-sobe': { w: 85, h: 151, quadros: 8 },
   'pedestre-2-desce': { w: 86, h: 164, quadros: 8 },
