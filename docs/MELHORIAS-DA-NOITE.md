@@ -34,3 +34,5 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Sem energia? Jogue | A tela de energia mostra quantos ingressos você tem e leva direto para a Diversão | No ar |
 | Guia da clínica | Botão de bússola na cidade com 12 convites em três etapas (Dona Lurdes, Téo e Bia). Cada tela nova experimentada rende um presente, e o botão "Ir" leva direto para ela. Some quando termina | No ar |
 | Cantinho da adoção | A partir do capítulo 4, doze bichinhos sem dono chegam à clínica. A Fabrine cuida deles com itens e moedas e escolhe, pelas pistas, qual das três famílias combina. Cada um tem começo e final de história | No ar |
+| Cópia do progresso | O menu guarda o progresso em um arquivo (iPhone: Arquivos, mensagem ou e-mail) e abre de volta, até em outro aparelho. O jogo também mantém uma reserva: se um salvamento estragar, volta sozinho para o anterior em vez de começar do zero | No ar |
+| Menu com a cara do jogo | O menu de ajustes ganhou as cores e os botões do jogo, com as opções de teste separadas | No ar |

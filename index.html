@@ -19,16 +19,27 @@
     <div id="menu" hidden>
       <div class="panel">
         <h2>Menu</h2>
+        <div class="par">
         <button id="btn-som" class="secondary"></button>
         <button id="btn-musica" class="secondary"></button>
         <button id="btn-vibrar" class="secondary"></button>
         <button id="btn-economia" class="secondary"></button>
-        <button id="btn-export">Exportar save</button>
-        <textarea id="save-code" rows="3" placeholder="Cole aqui um código de save para importar"></textarea>
-        <button id="btn-import">Importar save</button>
-        <button id="btn-energy" class="secondary">+50 energia (teste)</button>
+        </div>
+        <button id="btn-copia">Guardar cópia do progresso</button>
+        <button id="btn-abrir-copia" class="secondary">Abrir uma cópia guardada</button>
+        <input id="arquivo-copia" type="file" accept=".txt,text/plain" hidden />
+        <details>
+          <summary>Prefiro usar um código</summary>
+          <button id="btn-export" class="secondary">Copiar o meu código</button>
+          <textarea id="save-code" rows="2" placeholder="Cole aqui o código guardado"></textarea>
+          <button id="btn-import" class="secondary">Usar este código</button>
+        </details>
+        <fieldset>
+        <legend>Para testar</legend>
+        <button id="btn-energy" class="secondary">+50 de energia</button>
         <select id="sel-capitulo" aria-label="Capítulo"></select>
-        <button id="btn-capitulo" class="secondary">Pular para este capítulo (teste)</button>
+        <button id="btn-capitulo" class="secondary">Pular para este capítulo</button>
+        </fieldset>
         <button id="btn-reset" class="danger">Reiniciar progresso</button>
         <p id="menu-status"></p>
         <button id="menu-close" class="secondary">Fechar</button>
