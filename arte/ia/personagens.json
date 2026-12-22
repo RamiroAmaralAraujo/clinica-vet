@@ -91,6 +91,24 @@
       "altura": 1152,
       "prompt": "half body portrait from the waist up, looking at the viewer, a strong friendly construction foreman of about 45 years, brown skin, (short black beard:1.2), (yellow hard hat:1.3), orange work vest over a gray t-shirt, pencil behind the ear, big confident grin",
       "negativo": "woman, old, scrubs, suit, multiple characters, extra fingers, deformed hands, text"
+    },
+    "otavia": {
+      "largura": 896,
+      "altura": 1152,
+      "prompt": "half body portrait from the waist up, looking at the viewer, an elegant powerful businesswoman of about 60 years, owner of a big veterinary clinic chain, light skin, (short platinum bob hair:1.3), (lilac long coat with a high collar:1.3), pearl earrings, chin slightly raised, cold composed look with a trace of sadness in gray eyes",
+      "negativo": "man, young, smile, hat, scrubs, multiple characters, extra fingers, deformed hands, text"
+    },
+    "nina": {
+      "largura": 896,
+      "altura": 1152,
+      "prompt": "half body portrait from the waist up, looking at the viewer, a cheerful expressive woman of about 35 years, neighbourhood radio host, brown skin, (big curly purple-tipped black hair:1.3), (large headphones around the neck:1.3), bright pink blouse with a colorful scarf, holding a vintage microphone, wide playful smile",
+      "negativo": "man, old, scrubs, multiple characters, extra fingers, deformed hands, text"
+    },
+    "zeca": {
+      "largura": 896,
+      "altura": 1152,
+      "prompt": "half body portrait from the waist up, looking at the viewer, a calm friendly riverside boatman of about 50 years, tanned dark skin, (straw hat:1.3), short gray beard, (teal open shirt over a white tank top:1.2), a coiled rope over the shoulder, warm shy smile",
+      "negativo": "woman, young, suit, scrubs, multiple characters, extra fingers, deformed hands, text"
     }
   },
   "estilo_fim": "centered, (plain solid white background:1.2), high quality",
