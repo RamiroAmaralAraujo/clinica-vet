@@ -466,7 +466,7 @@ export const CENAS: CenaDef[] = [
       { quem: 'fabrine', humor: 'surpresa', texto: 'Fechou? E os pacientes deles?' },
       { quem: 'helena', texto: 'Estão na sua calçada.' },
       { quem: 'fabrine', texto: 'Bia, separa a sala dois só para quem está tossindo. Ceci, preciso de remédio de três cidades. Mestre Jorge, dá para fazer um toldo até a noite?' },
-      { quem: 'ceci', texto: 'Já estou de capacete.' },
+      { quem: 'ceci', texto: 'A moto já está ligada.' },
     ],
   },
   {

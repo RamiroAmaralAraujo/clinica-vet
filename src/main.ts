@@ -5,6 +5,7 @@ import { dinheiroDeTeste, pularParaCapitulo } from './core/teste';
 import { BoardScene } from './scenes/BoardScene';
 import { H, NITIDEZ, W, textosNitidos } from './ui/tela';
 import { CombinaScene } from './scenes/CombinaScene';
+import { DiversaoScene } from './scenes/DiversaoScene';
 import { DomicilioScene } from './scenes/DomicilioScene';
 import { MundoScene } from './scenes/MundoScene';
 import { telaInicial } from './core/mundo';
@@ -45,7 +46,9 @@ const phaserGame = new Phaser.Game({
       const inicio = telaInicial(game.chapter());
       pg.scene.add('domicilio', DomicilioScene, inicio === 'domicilio');
       pg.scene.add('mundo', MundoScene, inicio === 'mundo');
-      pg.scene.add('premios', PremiosScene, false); // por último: abre por cima das outras
+      // por último: abrem por cima das outras
+      pg.scene.add('premios', PremiosScene, false);
+      pg.scene.add('diversao', DiversaoScene, false);
     },
   },
 });

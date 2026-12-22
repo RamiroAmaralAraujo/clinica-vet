@@ -664,14 +664,15 @@ export class BoardScene extends Phaser.Scene {
 
   private createBoardPanel() {
     const g = this.add.graphics();
-    // moldura fina ciano, com sombra: o tabuleiro parece uma bandeja pousada na tela
+    const tema = this.g.diversao.tema();
+    // moldura fina na cor do tema, com sombra: o tabuleiro parece uma bandeja pousada na tela
     g.fillStyle(0x000000, 0.35).fillRoundedRect(BOARD_X - 8, BOARD_Y - 2, BW + 16, BH + 16, 14);
-    g.fillStyle(COR.cianoEscuro, 1).fillRoundedRect(BOARD_X - 7, BOARD_Y - 7, BW + 14, BH + 14, 13);
-    g.fillStyle(0x8fe6f5, 1).fillRoundedRect(BOARD_X - 4, BOARD_Y - 4, BW + 8, BH + 8, 10);
+    g.fillStyle(tema.borda, 1).fillRoundedRect(BOARD_X - 7, BOARD_Y - 7, BW + 14, BH + 14, 13);
+    g.fillStyle(tema.moldura, 1).fillRoundedRect(BOARD_X - 4, BOARD_Y - 4, BW + 8, BH + 8, 10);
     // casas encostadas em xadrez suave
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        g.fillStyle((r + c) % 2 === 0 ? 0xe9e2f8 : 0xd8cdf0, 1).fillRect(BOARD_X + c * CELL, BOARD_Y + r * CELL, CELL, CELL);
+        g.fillStyle((r + c) % 2 === 0 ? tema.clara : tema.escura, 1).fillRect(BOARD_X + c * CELL, BOARD_Y + r * CELL, CELL, CELL);
       }
     }
     g.fillStyle(0x4a2a6a, 0.18).fillRect(BOARD_X, BOARD_Y, BW, 8); // sombra interna no alto

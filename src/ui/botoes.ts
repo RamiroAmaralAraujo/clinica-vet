@@ -52,21 +52,29 @@ export function balaoDoMapa(scene: Phaser.Scene, x: number, y: number, p: Pick<P
   return c;
 }
 
-/** Presente no canto: abre a central de prêmios. A bolinha vermelha avisa que tem algo para pegar. */
-export function botaoPremios(scene: Phaser.Scene, x: number, y: number, aoTocar: () => void) {
+/** Presente no canto: abre a central de prêmios. */
+export const botaoPremios = (scene: Phaser.Scene, x: number, y: number, aoTocar: () => void) =>
+  botaoDeCanto(scene, x, y, { icone: 'tile-presente', nome: 'Prêmios', cor: 0xff7aa8, borda: 0xc23a6e, traco: '#8a1d4c' }, aoTocar);
+
+/** Ingresso no canto: abre a central de jogos. */
+export const botaoDiversao = (scene: Phaser.Scene, x: number, y: number, aoTocar: () => void) =>
+  botaoDeCanto(scene, x, y, { icone: 'ingresso', nome: 'Diversão', cor: 0x9b6be0, borda: 0x6a3fa0, traco: '#4a2d78' }, aoTocar);
+
+/** Botão quadrado com nome embaixo. A bolinha vermelha avisa que tem algo para pegar. */
+function botaoDeCanto(scene: Phaser.Scene, x: number, y: number, v: { icone: string; nome: string; cor: number; borda: number; traco: string }, aoTocar: () => void) {
   const botao = scene.add.container(x, y);
   const g = scene.add.graphics();
   g.fillStyle(0x000000, 0.25).fillRoundedRect(-44, -38, 88, 88, 26);
-  g.fillStyle(0xc23a6e, 1).fillRoundedRect(-44, -42, 88, 88, 26);
-  g.fillStyle(0xff7aa8, 1).fillRoundedRect(-44, -44, 88, 82, 26);
+  g.fillStyle(v.borda, 1).fillRoundedRect(-44, -42, 88, 88, 26);
+  g.fillStyle(v.cor, 1).fillRoundedRect(-44, -44, 88, 82, 26);
   g.fillStyle(0xffffff, 0.3).fillRoundedRect(-34, -39, 68, 12, 6);
-  const ic = scene.add.image(0, -6, 'tile-presente').setDisplaySize(72, 72);
+  const ic = scene.add.image(0, -6, v.icone).setDisplaySize(72, 72);
   const alerta = scene.add.container(36, -36);
   const ag = scene.add.graphics();
   ag.fillStyle(0xffffff, 1).fillCircle(0, 0, 18).fillStyle(0xd7263d, 1).fillCircle(0, 0, 14);
   alerta.add([ag, outlinedText(scene, 0, -1, '!', 22, '#ffffff', '#8a1020')]);
   scene.tweens.add({ targets: alerta, scale: 1.2, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-  botao.add([g, ic, outlinedText(scene, 0, 44, 'Prêmios', 20, '#ffffff', '#8a1d4c'), alerta]);
+  botao.add([g, ic, outlinedText(scene, 0, 44, v.nome, 20, '#ffffff', v.traco), alerta]);
   botao.setSize(92, 96).setInteractive({ useHandCursor: true });
   botao.on('pointerup', aoTocar);
   return { botao, alerta };

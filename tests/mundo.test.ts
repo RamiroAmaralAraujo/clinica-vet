@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
-import { afastarIcones, camadasVisiveis, caminhoDoCarro, figurantes, limitarCamera, mudancaDaTarefa, paradaAtual, pontosDeInteresse, sentido, telaInicial } from '../src/core/mundo';
+import { afastarIcones, camadasVisiveis, caminhoDoCarro, choveAgora, figurantes, limitarCamera, luzDaHora, mudancaDaTarefa, paradaAtual, pontosDeInteresse, sentido, telaInicial } from '../src/core/mundo';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
 import { casosDoCapitulo } from '../src/data/casos';
@@ -58,7 +58,7 @@ describe('Mini mundo', () => {
     expect(cap3.find((p) => p.acao === 'atendimentos')?.objeto).toBe('clinica');
     expect(cap3.some((p) => p.id === 'piscina')).toBe(false);
     const cap4 = pontosDeInteresse({ capitulo: 4, feitas: N, podeComprar: false, podeReformar: false });
-    expect(cap4.find((p) => p.id === 'piscina')?.trancado).toBe(true);
+    expect(cap4.find((p) => p.id === 'piscina')?.acao).toBe('pescaria');
     expect(cap4.find((p) => p.acao === 'combina')?.objeto).toBe('parquinho');
     expect(cap4.some((p) => p.acao === 'reforma')).toBe(false);
     for (const lista of [cap1, cap2, cap3, cap4]) for (const p of lista) expect(PONTOS[p.ancora], p.ancora).toBeDefined();
@@ -154,5 +154,27 @@ describe('Capítulo 1: visitas de carro', () => {
       expect(t.at(-1)!.para).toEqual(para);
       for (let i = 1; i < t.length; i++) expect(t[i].de).toEqual(t[i - 1].para);
     });
+  });
+});
+
+describe('hora e tempo na cidade', () => {
+  it('de dia não tinge; à noite tinge e acende os postes', () => {
+    expect(luzDaHora(12)).toBeNull();
+    expect(luzDaHora(18)?.postes).toBe(true);
+    expect(luzDaHora(6)?.postes).toBe(false);
+    for (const h of [19, 23, 0, 4]) expect(luzDaHora(h)?.postes).toBe(true);
+  });
+
+  it('a chuva dura o período todo e cai mais no capítulo do apagão', () => {
+    const quantas = (cap: number) => {
+      let n = 0;
+      for (let d = 1; d <= 28; d++) for (let h = 0; h < 24; h += 3) if (choveAgora(new Date(2026, 5, d, h, 10).getTime(), cap)) n++;
+      return n / (28 * 8);
+    };
+    const inicio = new Date(2026, 5, 3, 9, 1).getTime();
+    expect(choveAgora(inicio, 4)).toBe(choveAgora(inicio + 2.9 * 3_600_000, 4));
+    expect(quantas(4)).toBeGreaterThan(0.04);
+    expect(quantas(4)).toBeLessThan(0.25);
+    expect(quantas(7)).toBeGreaterThan(0.35);
   });
 });

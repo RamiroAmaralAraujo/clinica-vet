@@ -67,3 +67,10 @@ html, body {
 #menu select { font-size: 15px; padding: 9px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; }
 #menu textarea { font-size: 14px; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; user-select: text; -webkit-user-select: text; }
 #menu-status { margin: 0; color: #16a34a; min-height: 1.2em; font-size: 15px; }
+
+/* foto da clínica, por cima do jogo */
+#foto { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgba(26, 15, 46, 0.88); }
+#foto img { max-width: 100%; max-height: 74vh; border-radius: 10px; transform: rotate(-1.5deg); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); -webkit-touch-callout: default; }
+#foto p { margin: 0; color: #fff; font: 600 14px system-ui, sans-serif; }
+#foto button { margin: 0 6px; padding: 13px 22px; border: 0; border-radius: 14px; background: #43c463; color: #fff; font: 700 16px system-ui, sans-serif; }
+#foto button.secondary { background: #e2e8f0; color: #334155; }

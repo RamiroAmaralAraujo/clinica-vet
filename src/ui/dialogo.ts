@@ -7,7 +7,7 @@ import { FONT, outlinedText, ribbon } from './kit';
 import { W, H } from './tela';
 
 /** Chuva caindo por cima do cenário: pingos finos, em laço, cada um na sua velocidade. */
-function chuva(scene: Phaser.Scene) {
+export function chuva(scene: Phaser.Scene) {
   const c = scene.add.container(0, 0);
   for (let k = 0; k < 110; k++) {
     const perto = Phaser.Math.FloatBetween(0.5, 1); // os mais perto são maiores, mais claros e mais rápidos
