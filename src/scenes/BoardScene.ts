@@ -1050,6 +1050,12 @@ export class BoardScene extends Phaser.Scene {
     if (!this.popupOpen) this.nextPopup();
   }
 
+  /** Cena da história da vez, desde que os fundos pintados dela tenham carregado. */
+  private cenaPendente() {
+    const temFundo = (f?: string) => !f?.startsWith('fundo-') || this.textures.exists(f);
+    return this.g.pendingScene((c) => temFundo(c.fundo) && c.falas.every((f) => temFundo(f.fundo)));
+  }
+
   /** Abre o próximo pop-up da fila. Com a fila vazia, toca a cena de conversa da história que estiver pendente. */
   private nextPopup() {
     const fn = this.popupQueue.shift();
@@ -1059,7 +1065,7 @@ export class BoardScene extends Phaser.Scene {
       fn();
       return;
     }
-    const cena = this.bannerPending ? null : this.g.pendingScene();
+    const cena = this.bannerPending ? null : this.cenaPendente();
     if (!cena) {
       this.lastInput = this.time.now;
       return;
@@ -1368,7 +1374,7 @@ export class BoardScene extends Phaser.Scene {
       // reabre o painel com a próxima tarefa (ou segue para a história, se alguma cena destravou)
       this.time.delayedCall(1900, () => {
         layer.destroy();
-        if (this.popupQueue.length || this.bannerPending || this.g.pendingScene()) this.nextPopup();
+        if (this.popupQueue.length || this.bannerPending || this.cenaPendente()) this.nextPopup();
         else this.showStory();
       });
     });

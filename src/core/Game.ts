@@ -840,16 +840,20 @@ export class Game {
     if (agora !== antes) this.emit({ type: 'chapterChanged', chapter: agora });
   }
 
-  /** Próxima cena de conversa que já pode aparecer e ainda não foi vista. */
-  pendingScene(): CenaDef | null {
+  /**
+   * Próxima cena de conversa que já pode aparecer e ainda não foi vista.
+   * `pronta` deixa a tela segurar cenas cujo cenário não carregou (sem internet ou ainda sem arte).
+   */
+  pendingScene(pronta: (c: CenaDef) => boolean = () => true): CenaDef | null {
     const cap = this.chapter();
     const feitas = this.state.reforma.length;
     const desdeAbertura = this.state.ordersCompleted - this.state.pedidosNaAbertura;
     return (
       CENAS.find((c) => {
         const q = c.quando;
-        if (this.state.seenChapters.includes(c.id) || cap < q.capitulo) return false;
-        if (cap > q.capitulo) return true;
+        if (this.state.seenChapters.includes(c.id) || cap < q.capitulo || !pronta(c)) return false;
+        // cena extra que ficou para trás não interrompe o capítulo seguinte
+        if (cap > q.capitulo) return !c.nova;
         // no capítulo 4 os pedidos contam desde a inauguração; antes, desde o começo
         const pedidos = q.capitulo === 4 ? desdeAbertura : this.state.ordersCompleted;
         return feitas >= (q.reforma ?? 0) && pedidos >= (q.pedidos ?? 0);
