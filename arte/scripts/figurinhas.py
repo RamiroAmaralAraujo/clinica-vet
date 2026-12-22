@@ -11,7 +11,7 @@ CENARIO = Path("public/assets/cenario")
 SAIDA = Path("public/assets/figurinhas")
 LADO = 288
 # nome da figurinha: altura (0 a 1) do centro do recorte no cenário
-RECORTES = {"sitio": 0.45, "parque": 0.45, "hidro": 0.5, "petshop": 0.45, "clinica-noite": 0.45, "praca-festa": 0.45}
+RECORTES = {"sitio": 0.38, "parque": 0.4, "hidro": 0.6, "petshop": 0.45, "clinica-noite": 0.5, "praca-festa": 0.62}
 
 SAIDA.mkdir(parents=True, exist_ok=True)
 for nome, centro in RECORTES.items():
@@ -27,7 +27,7 @@ for nome, centro in RECORTES.items():
 # peças do mapa: a sombra (quase transparente) vai longe, então o recorte segue só o que é opaco
 MUNDO = Path("public/assets/mundo")
 OBJETOS = {"banco": "obj-banco-0", "casinha-nova": "obj-casinha-0", "parquinho": "obj-parquinho-0", "piscina": "obj-piscina-0", "clinica-nova": "obj-clinica-nova-0"}  # do modo construção
-PECAS = ["mascote-bola", *OBJETOS, "van", "cidade-casa-1", "cidade-praca-arv-1", "cidade-loja-1", "poste-0", "cidade-fonte"]
+PECAS = ["mascote-bola", *OBJETOS, "van"]
 for nome in PECAS:
     img = Image.open(MUNDO / f"{OBJETOS.get(nome, nome)}.webp").convert("RGBA")
     ys, xs = np.where(np.asarray(img)[:, :, 3] > 200)

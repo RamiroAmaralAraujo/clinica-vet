@@ -142,8 +142,8 @@ export const CENAS: CenaDef[] = [
     fundo: 'fundo-parque',
     quando: { capitulo: 3, reforma: 3 },
     falas: [
-      { quem: 'bia', texto: 'Doutora, olha o Caramelo no túnel! Ele nem percebe que está fazendo exercício.' },
-      { quem: 'fabrine', humor: 'surpresa', texto: 'Bia, é isso! Fisioterapia que parece brincadeira. A gente precisa de um parquinho desses na clínica.' },
+      { quem: 'bia', texto: 'Doutora, olha o Caramelo subindo a ladeira atrás da borboleta! Ele nem percebe que está fazendo exercício.' },
+      { quem: 'fabrine', humor: 'surpresa', texto: 'Bia, é isso! Fisioterapia que parece brincadeira. A gente precisa de um parquinho na clínica.' },
       { quem: 'teo', texto: 'Eu testo os brinquedos! Quer dizer, a Pipoca testa. Eu só confiro.' },
     ],
   },

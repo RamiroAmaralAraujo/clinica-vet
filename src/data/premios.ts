@@ -139,12 +139,12 @@ export const ALBUM: ColecaoDef[] = [
     nome: 'Lugares da história',
     premio: { moedas: 300, coringa: 1, fichas: 2 },
     figurinhas: [
-      f('sitio', 'Sítio', 'fig-cidade-casa-1'),
-      f('parque', 'Parque', 'fig-cidade-praca-arv-1'),
-      f('hidro', 'Hidroterapia', 'combina-peixe', 2),
-      f('petshop', 'Pet shop', 'fig-cidade-loja-1', 2),
-      f('plantao', 'Plantão', 'fig-poste-0', 3),
-      f('festa', 'Festa na praça', 'fig-cidade-fonte', 3),
+      f('sitio', 'Sítio', 'fig-sitio'),
+      f('parque', 'Parque', 'fig-parque'),
+      f('hidro', 'Hidroterapia', 'fig-hidro', 2),
+      f('petshop', 'Pet shop', 'fig-petshop', 2),
+      f('plantao', 'Plantão', 'fig-clinica-noite', 3),
+      f('festa', 'Festa na praça', 'fig-praca-festa', 3),
     ],
   },
 ];
