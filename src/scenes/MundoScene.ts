@@ -5,9 +5,8 @@ import * as Phaser from 'phaser';
 import type { Game } from '../core/Game';
 import { camadasVisiveis, caminho, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
 import { writeSave } from '../core/save';
-import { AREA_CAMERA, GUIA_DO_PASSEIO, type PontoDeInteresse } from '../data/mundo';
-import * as ARTE from '../data/mundoCamadas';
-import { CAMADAS, FOLHAS, PONTOS, TAMANHO_MAPA } from '../data/mundoCamadas';
+import type { PontoDeInteresse } from '../data/mundo';
+import { AREA_CAMERA, CAMADAS, ESCALA_ARTE, FOLHAS, GUIA, ORIGEM, PONTOS, TAMANHO_MAPA } from '../data/mundoCamadas';
 import { CAPITULOS } from '../data/historia';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
@@ -15,9 +14,9 @@ import { FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon } 
 import { COR, TXT } from '../ui/paleta';
 
 import { W, H, prepararCamera, toque } from '../ui/tela';
-const MAPA_Y = 190; // onde o mapa começa (abaixo do topo)
+const MAPA_Y = 0; // a cidade ocupa a tela toda; o topo (HUD) fica por cima dela
 /** As camadas são renderizadas com mais pixels que o tamanho lógico (para a tela nítida). */
-const ESCALA = (ARTE as { ESCALA_ARTE?: number }).ESCALA_ARTE ?? 1;
+const ESCALA = ESCALA_ARTE;
 const ALTURA_FABRINE = 150; // altura do quadro (o corpo fica com uns 105 px; o resto é a folga do aceno)
 const ALTURA_MASCOTE = 90;
 const VELOCIDADE = 170; // px por segundo
@@ -88,8 +87,11 @@ export class MundoScene extends Phaser.Scene {
     this.criarPersonagens(visto);
     this.criarHud();
     // sem setBounds: com a câmera ampliada pela nitidez, a rolagem é limitada à mão (limitarCamera)
-    const foco = ponto(this.fabPonto);
-    this.rolar(foco.x - W / 2, foco.y - H * 0.6);
+    // começa mostrando a Fabrine e os ícones do capítulo juntos, se couberem na tela
+    const alvos = [ponto(this.fabPonto), ...pontosDeInteresse(this.g.estadoMundo()).map((p) => ponto(p.ancora))];
+    const xs = alvos.map((a) => a.x);
+    const ys = alvos.map((a) => a.y);
+    this.rolar((Math.min(...xs) + Math.max(...xs)) / 2 - W / 2, (Math.min(...ys) + Math.max(...ys)) / 2 - H * 0.55);
     this.arrastar();
     this.ambiente();
     this.transito();
@@ -512,23 +514,37 @@ export class MundoScene extends Phaser.Scene {
     const pedestres = figurantes(['pedestre-1', 'pedestre-2', 'pedestre-3', 'pedestre-4', 'pedestre-5', 'pedestre-6'], tem);
     const passeios = ['passeio-1', 'passeio-2', 'passeio-3'].filter((p) => figurantes([`${p}-pessoa`, `${p}-cao`], tem).length === 2);
 
+    type Rota = { ini: { x: number; y: number }; fim: { x: number; y: number } };
+    // começa no meio do caminho (para a cidade já abrir cheia de gente) e desloca um pouco para o lado
+    const trecho = (f: Rota, t0: number, lado = 0): Rota => ({
+      ini: { x: Phaser.Math.Linear(f.ini.x, f.fim.x, t0), y: Phaser.Math.Linear(f.ini.y, f.fim.y, t0) + lado },
+      fim: { x: f.fim.x, y: f.fim.y + lado },
+    });
+
     // cada faixa da rua tem a sua velocidade, então um carro nunca atravessa o da frente
     ruas.forEach((f, k) => {
       if (!carros.length) return;
       const vel = 150 + k * 25;
+      const carro = (t0: number) => this.passar(`${Phaser.Utils.Array.GetRandom(carros)}-${sentido(f.ini, f.fim)}`, trecho(f, t0), vel, false);
+      carro(Phaser.Math.FloatBetween(0.3, 0.6));
       const vem = () => {
-        this.passar(`${Phaser.Utils.Array.GetRandom(carros)}-${sentido(f.ini, f.fim)}`, f, vel, false);
+        carro(0);
         this.time.delayedCall(Phaser.Math.Between(2600, 6500), vem);
       };
       this.time.delayedCall(Phaser.Math.Between(200, 2500), vem);
     });
     calcadas.forEach((f) => {
-      const vem = () => {
+      const alguem = (t0: number) => {
         const ida = Math.random() < 0.5;
-        const rota = ida ? f : { ini: f.fim, fim: f.ini };
-        const lado = sentido(rota.ini, rota.fim);
+        const lado = sentido(ida ? f.ini : f.fim, ida ? f.fim : f.ini);
+        // quem desce anda um pouco mais perto da rua: os dois sentidos não se atropelam
+        const rota = trecho(ida ? f : { ini: f.fim, fim: f.ini }, t0, lado === 'desce' ? 5 : -3);
         if (passeios.length && Math.random() < 0.35) this.passear(Phaser.Utils.Array.GetRandom(passeios), lado, rota);
         else if (pedestres.length) this.passar(`${Phaser.Utils.Array.GetRandom(pedestres)}-${lado}`, rota, Phaser.Math.Between(42, 58), true);
+      };
+      for (let k = 0; k < 4; k++) alguem(Phaser.Math.FloatBetween(0.15, 0.85));
+      const vem = () => {
+        alguem(0);
         this.time.delayedCall(Phaser.Math.Between(3500, 8000), vem);
       };
       this.time.delayedCall(Phaser.Math.Between(300, 3000), vem);
@@ -537,7 +553,8 @@ export class MundoScene extends Phaser.Scene {
 
   /** Um figurante atravessa a faixa e some no fim. */
   private passar(chave: string, f: { ini: { x: number; y: number }; fim: { x: number; y: number } }, vel: number, anda: boolean, atras = 0) {
-    const s = this.add.sprite(f.ini.x, f.ini.y, `mundo-${chave}`).setOrigin(0.5, 1).setScale(1 / ESCALA);
+    const o = ORIGEM[chave] ?? { x: 0.5, y: 1 };
+    const s = this.add.sprite(f.ini.x, f.ini.y, `mundo-${chave}`).setOrigin(o.x, o.y).setScale(1 / ESCALA);
     if (anda) s.play({ key: chave, startFrame: Phaser.Math.Between(0, FOLHAS[chave].quadros - 1) });
     // um balanço leve: carro na rua, gente andando
     if (!anda) this.tweens.add({ targets: s, scaleY: (1 / ESCALA) * 1.015, duration: 180, yoyo: true, repeat: -1 });
@@ -564,23 +581,25 @@ export class MundoScene extends Phaser.Scene {
     return s;
   }
 
-  /** Uma pessoa com o cachorro na guia, o cachorro um pouco à frente. */
+  /** Uma pessoa com o cachorro na guia: o cachorro vai um pouco à frente, do lado da câmera. */
   private passear(nome: string, lado: 'desce' | 'sobe', f: { ini: { x: number; y: number }; fim: { x: number; y: number } }) {
     const vel = 44;
-    const cao = this.passar(`${nome}-cao-${lado}`, f, vel, true);
-    const pessoa = this.passar(`${nome}-pessoa-${lado}`, f, vel, true, 46);
+    const ladoCamera = { ini: { x: f.ini.x, y: f.ini.y + 5 }, fim: { x: f.fim.x, y: f.fim.y + 5 } };
+    const cao = this.passar(`${nome}-cao-${lado}`, ladoCamera, vel, true);
+    const pessoa = this.passar(`${nome}-pessoa-${lado}`, f, vel, true, 16);
+    const mao = GUIA[`${nome}-pessoa-${lado}`] ?? { x: 0, y: -45 };
+    const coleira = GUIA[`${nome}-cao-${lado}`] ?? { x: 0, y: -10 };
     const guia = this.add.graphics();
-    const pontos = GUIA_DO_PASSEIO[`${nome}-${lado}`] ?? { mao: { x: 0.22, y: 0.5 }, coleira: { x: 0.25, y: 0.6 } };
     const desenhar = () => {
       if (!pessoa.active || !cao.active) {
         guia.destroy();
         this.events.off('update', desenhar);
         return;
       }
-      const m = { x: pessoa.x + pontos.mao.x * pessoa.displayWidth * (lado === 'desce' ? 1 : -1), y: pessoa.y - pontos.mao.y * pessoa.displayHeight };
-      const c = { x: cao.x + pontos.coleira.x * cao.displayWidth * (lado === 'desce' ? 1 : -1), y: cao.y - pontos.coleira.y * cao.displayHeight };
-      const meio = { x: (m.x + c.x) / 2, y: Math.max(m.y, c.y) + 10 };
-      guia.clear().lineStyle(2.5, 0xd2335f, 1);
+      const m = { x: pessoa.x + mao.x / ESCALA, y: pessoa.y + mao.y / ESCALA };
+      const c = { x: cao.x + coleira.x / ESCALA, y: cao.y + coleira.y / ESCALA };
+      const meio = { x: (m.x + c.x) / 2, y: Math.max(m.y, c.y) + 6 };
+      guia.clear().lineStyle(2, 0xd2335f, 1);
       new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(m.x, m.y), new Phaser.Math.Vector2(meio.x, meio.y), new Phaser.Math.Vector2(c.x, c.y)).draw(guia, 12);
       guia.setDepth(Math.max(pessoa.depth, cao.depth) + 0.1);
     };

@@ -3,8 +3,8 @@ import { Game, SAVE_VERSION } from '../src/core/Game';
 import { camadasVisiveis, caminho, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, sentido } from '../src/core/mundo';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
-import { CAMADAS, PONTOS, TAMANHO_MAPA } from '../src/data/mundoCamadas';
-import { AREA_CAMERA, CAMINHOS, FOCO_DA_TAREFA, REGRAS_CAMADAS } from '../src/data/mundo';
+import { AREA_CAMERA, CAMADAS, PONTOS, TAMANHO_MAPA } from '../src/data/mundoCamadas';
+import { CAMINHOS, FOCO_DA_TAREFA, REGRAS_CAMADAS } from '../src/data/mundo';
 import { TAREFAS_REFORMA } from '../src/data/reforma';
 
 const fixo = () => 0;
