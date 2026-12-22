@@ -32,13 +32,15 @@ def contornar(im, tam, cor=(58, 30, 92), px=3, alfa=0.7):
 
 
 # python otimizar.py hud pets  -> refaz só essas pastas
-SO = set(sys.argv[1:])
+# python otimizar.py moedas-1.png -> só esses arquivos (não mexe nos outros)
+ARQUIVOS = {a for a in sys.argv[1:] if a.endswith('.png')}
+SO = set(sys.argv[1:]) - ARQUIVOS
 for pasta, tam in TAMANHOS.items():
     if SO and pasta not in SO:
         continue
     os.makedirs(os.path.join(DESTINO, pasta), exist_ok=True)
     for nome in sorted(os.listdir(os.path.join(ORIGEM, pasta))):
-        if not nome.endswith('.png'):
+        if not nome.endswith('.png') or (ARQUIVOS and nome not in ARQUIVOS):
             continue
         im = Image.open(os.path.join(ORIGEM, pasta, nome)).convert('RGBA')
         t = ESPECIAIS.get(nome, tam)
