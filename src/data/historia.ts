@@ -71,7 +71,7 @@ export const CENAS: CenaDef[] = [
     fundo: 'fundo-bairro',
     quando: { capitulo: 1 },
     falas: [
-      { quem: 'narrador', texto: 'A Dra. Fabrine acabou de se formar em fisioterapia veterinária. Clínica ela ainda não tem, mas tem uma maleta, uma bicicleta e muita vontade.' },
+      { quem: 'narrador', texto: 'A Dra. Fabrine acabou de se formar em fisioterapia veterinária. Clínica ela ainda não tem, mas tem uma maleta, um carrinho prateado e muita vontade.' },
       { quem: 'fabrine', texto: 'Primeiro dia de atendimento a domicílio! Maleta pronta, vamos lá.' },
       { quem: 'lurdes', fundo: 'fundo-sala', texto: 'Doutora, que bom que a senhora veio! O Pingo, meu salsicha, travou a coluna e não quer nem descer do sofá.' },
       { quem: 'fabrine', humor: 'pensativa', texto: 'Calma, Dona Lurdes. Com fisioterapia e carinho ele volta a correr. Deixa eu separar o que preciso.' },
@@ -84,7 +84,7 @@ export const CENAS: CenaDef[] = [
     fundo: 'fundo-bairro-chuva',
     quando: { capitulo: 1, pedidos: 3 },
     falas: [
-      { quem: 'narrador', texto: 'No terceiro atendimento do dia, o céu desabou. A bicicleta ficou na ladeira e a maleta foi no colo.' },
+      { quem: 'narrador', texto: 'No terceiro atendimento do dia, o céu desabou. O carrinho ficou no alto da ladeira e a maleta foi no colo.' },
       { quem: 'teo', texto: 'Moça! Moça da maleta! A minha coelha se assustou com o trovão e está pulando torto. A senhora atende na chuva?' },
       { quem: 'fabrine', texto: 'Atendo na chuva, no sol e embaixo de toldo. Como ela se chama?' },
       { quem: 'teo', texto: 'Pipoca! E eu sou o Téo. Pode usar o meu guarda-chuva, eu seguro.' },
@@ -142,8 +142,8 @@ export const CENAS: CenaDef[] = [
     fundo: 'fundo-parque',
     quando: { capitulo: 3, reforma: 3 },
     falas: [
-      { quem: 'bia', texto: 'Doutora, olha o Caramelo no túnel! Ele nem percebe que está fazendo exercício.' },
-      { quem: 'fabrine', humor: 'surpresa', texto: 'Bia, é isso! Fisioterapia que parece brincadeira. A gente precisa de um parquinho desses na clínica.' },
+      { quem: 'bia', texto: 'Doutora, olha o Caramelo subindo a ladeira atrás da borboleta! Ele nem percebe que está fazendo exercício.' },
+      { quem: 'fabrine', humor: 'surpresa', texto: 'Bia, é isso! Fisioterapia que parece brincadeira. A gente precisa de um parquinho na clínica.' },
       { quem: 'teo', texto: 'Eu testo os brinquedos! Quer dizer, a Pipoca testa. Eu só confiro.' },
     ],
   },
@@ -212,8 +212,8 @@ export const CENAS: CenaDef[] = [
     lugar: 'fundo-fisio',
     quando: { capitulo: 4, pedidos: 18 },
     falas: [
-      { quem: 'fabrine', texto: 'Sala de fisioterapia aberta! Bolas, rampas, cones e muito petisco para quem se esforçar.' },
-      { quem: 'teo', texto: 'Tia, a Pipoca pulou o cone azul! O AZUL! É o mais alto!' },
+      { quem: 'fabrine', texto: 'Sala de fisioterapia aberta! Bolas, colchonetes, espelho e muito petisco para quem se esforçar.' },
+      { quem: 'teo', texto: 'Tia, a Pipoca subiu na bola azul! A AZUL! É a maior de todas!' },
       { quem: 'fabrine', texto: 'Anota no caderno, Téo. Com data e tudo.' },
     ],
   },

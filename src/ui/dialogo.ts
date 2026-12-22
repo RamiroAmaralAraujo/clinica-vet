@@ -6,6 +6,20 @@ import { FONT, outlinedText, ribbon } from './kit';
 
 import { W, H } from './tela';
 
+/** Chuva caindo por cima do cenário: pingos finos, em laço, cada um na sua velocidade. */
+function chuva(scene: Phaser.Scene) {
+  const c = scene.add.container(0, 0);
+  for (let k = 0; k < 110; k++) {
+    const perto = Phaser.Math.FloatBetween(0.5, 1); // os mais perto são maiores, mais claros e mais rápidos
+    const x = Phaser.Math.Between(0, W + 160);
+    const pingo = scene.add.rectangle(x, -80, 2.5 * perto, 54 * perto, 0xdfeaff, 0.8 * perto).setAngle(7);
+    c.add(pingo);
+    const duration = 620 / perto;
+    scene.tweens.add({ targets: pingo, x: x - 165, y: H + 80, duration, repeat: -1, delay: Phaser.Math.Between(0, duration) });
+  }
+  return c;
+}
+
 /**
  * Toca a cena inteira e chama `onFim` quando o jogador passa a última fala (ou toca em Pular).
  * `fachada` é a textura da clínica no estado atual, usada pelas cenas na frente da clínica.
@@ -36,6 +50,7 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
       novo.add([chao, img]);
     } else if (scene.textures.exists(fundo)) {
       novo.add(scene.add.image(W / 2, H / 2, fundo).setDisplaySize(W, H));
+      if (fundo.endsWith('-chuva')) novo.add(chuva(scene));
     }
     const velhos = [...fundoLayer.list];
     fundoLayer.add(novo);
