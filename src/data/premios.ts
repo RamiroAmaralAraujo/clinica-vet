@@ -180,7 +180,7 @@ export const CONQUISTAS: ConquistaDef[] = [
   { id: 'album', nome: 'Colecionadora', descricao: 'Tenha {n} figurinhas diferentes', conta: 'figurinhas', metas: [6, 14, 24], icone: 'hud-figurinhas' },
   { id: 'fiel', nome: 'De casa', descricao: 'Jogue em {n} dias', conta: 'dias', metas: [3, 10, 30], icone: 'hud-calendario' },
   { id: 'mealheiro', nome: 'De grão em grão', descricao: 'Recolha {n} moedas do tabuleiro', conta: 'moedasTab', metas: [50, 400, 2000], icone: 'moedas-3' },
-  { id: 'nivel', nome: 'Subindo na carreira', descricao: 'Chegue ao nível {n}', conta: 'nivel', metas: [3, 5, 7], icone: 'hud-trofeu' },
+  { id: 'nivel', nome: 'Subindo na carreira', descricao: 'Chegue ao nível {n}', conta: 'nivel', metas: [5, 12, 20], icone: 'hud-trofeu' },
 ];
 export const PREMIOS_CONQUISTA: [Premio, Premio, Premio] = [{ moedas: 40 }, { moedas: 120, figurinhas: 1 }, { moedas: 300, figurinhas: 2, fichas: 1 }];
 

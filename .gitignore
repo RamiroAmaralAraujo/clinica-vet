@@ -23,3 +23,4 @@ arte/meshy/previas/cidade/carro-*-sobe.png
 
 # renders do modo construção (refazer com arte/blender/construcao_sprites.py)
 arte/renders/mundo/construcao/
+arte/renders/mundo/domicilio/

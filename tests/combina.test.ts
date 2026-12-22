@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { COR_CAIXA, COR_LAMA, COR_REMEDIO, Combina, Fase, contarMapa, estadoDoMapa, faseAtual, totalDeEstrelas, multiplicadorDaCascata, progressoAposVitoria, type Peca } from '../src/core/combina';
 import { seeded } from '../src/core/rng';
-import { FASES } from '../src/data/combina';
+import { FASES, moedasDaFase, patinhasDaFase } from '../src/data/combina';
+import { RITMO } from '../src/data/combinaRitmo';
 
 // Cores 0..4. Grades pequenas escritas à mão; as peças novas que caem vêm do sorteio com semente.
 const rng = () => seeded(7);
@@ -334,7 +335,7 @@ describe('Combina Pet: regras', () => {
   it('mapa monta obstáculos, e remédio desce até embaixo e é entregue', () => {
     const mapa = ['...r....', '........', '..cc....', '.i..#...', 'gggggggg', '........', '........', '........'];
     const j = new Combina({ linhas: 8, colunas: 8, cores: 5, rng: seeded(4), mapa, remedios: 2 });
-    expect(contarMapa(mapa)).toEqual({ gelatina: 8, caixas: 2, travas: 2, remedios: 1, lama: 0, relogios: 0, buracos: 0 });
+    expect(contarMapa(mapa)).toEqual({ gelatina: 8, caixas: 2, travas: 2, remedios: 1, lama: 0, pulgas: 0, relogios: 0, buracos: 0 });
     expect(j.grade[0][3]!.cor).toBe(COR_REMEDIO);
     expect(j.grade[2][2]!.cor).toBe(COR_CAIXA);
     expect(j.grade[3][1]!.trava).toBe('gelo');
@@ -555,5 +556,38 @@ describe('Combina Pet: regras', () => {
     // jogo novo: só a primeira
     const novo = estadoDoMapa({ nivel: 1, estrelas: [] }, 20);
     expect(novo.filter((f) => f.liberada)).toHaveLength(1);
+  });
+});
+
+describe('Combina Pet: pulguinhas, fases difíceis e prêmios', () => {
+  it('a pulguinha pula para uma vizinha depois da jogada e continua sendo a mesma quantidade', () => {
+    const mapa = ['........', '........', '........', 'p......p', '........', '........', '........', '........'];
+    const j = new Combina({ linhas: 8, colunas: 8, cores: 5, rng: seeded(7), mapa });
+    const conta = () => j.grade.flat().filter((p) => p?.pulga).length;
+    expect(conta()).toBe(2);
+    const d = j.dica()!;
+    const res = j.trocar(d[0], d[1])!;
+    const pegas = res.passos.flatMap((p) => p.removidas).filter((r) => r.peca.pulga).length;
+    expect(conta()).toBe(2 - pegas);
+    for (const p of res.pulos ?? []) {
+      expect(Math.abs(p.de.r - p.para.r) + Math.abs(p.de.c - p.para.c)).toBe(1);
+      expect(p.sai.pulga).toBeFalsy();
+    }
+  });
+
+  it('são 45 fases, cada uma com o seu ritmo, e uma em cada cinco é difícil', () => {
+    expect(FASES).toHaveLength(45);
+    expect(RITMO).toHaveLength(FASES.length);
+    expect(FASES.filter((f) => f.dificil).map((f) => f.numero)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45]);
+    for (const f of FASES) {
+      expect(f.estrelas[0]).toBeLessThan(f.estrelas[1]);
+      expect(f.estrelas[1]).toBeLessThan(f.estrelas[2]);
+    }
+  });
+
+  it('a primeira vitória paga mais que repetir, e a fase difícil paga em dobro', () => {
+    expect(moedasDaFase(3)).toBeGreaterThan(moedasDaFase(3, false, false));
+    expect(moedasDaFase(2, true)).toBe(moedasDaFase(2) * 2);
+    expect(patinhasDaFase(true)).toBeGreaterThan(patinhasDaFase());
   });
 });

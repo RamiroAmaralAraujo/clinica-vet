@@ -1,6 +1,6 @@
 // Cena de conversa da história: fundo pintado, retrato de quem fala e caixa de texto com o nome numa fita.
 import * as Phaser from 'phaser';
-import { PERSONAGENS, type CenaDef, type Fala } from '../data/historia';
+import { fundoReserva, PERSONAGENS, type CenaDef, type Fala, type FundoId } from '../data/historia';
 import { COR, TXT } from './paleta';
 import { FONT, outlinedText, ribbon } from './kit';
 
@@ -32,7 +32,9 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
   const fundoLayer = scene.add.container(0, 0);
   layer.add(fundoLayer);
   let fundoAtual = '';
-  const montarFundo = (fundo: string) => {
+  const montarFundo = (pedido: FundoId) => {
+    // pintura que não carregou: entra outra parecida
+    const fundo = pedido === 'fachada' || scene.textures.exists(pedido) ? pedido : fundoReserva(pedido);
     if (fundo === fundoAtual) return;
     const primeiro = fundoAtual === '';
     fundoAtual = fundo;

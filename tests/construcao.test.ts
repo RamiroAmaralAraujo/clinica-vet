@@ -11,6 +11,7 @@ import { TAREFAS_REFORMA } from '../src/data/reforma';
 const fixo = () => 0;
 const IMAGENS = import.meta.glob('../public/assets/mundo/obj-*.webp');
 const N = TAREFAS_REFORMA.length;
+const preco = (id: string) => objeto(id)!.preco;
 
 /** Jogo no capítulo 3 (ou 4), com `feitas` tarefas já mostradas no mapa. */
 function jogo(feitas = 1, moedas = 1000) {
@@ -110,13 +111,14 @@ describe('modo construção', () => {
   });
 
   it('comprar cobra, ocupa as casas e não deixa pôr outro em cima', () => {
-    const g = jogo(1, 50);
+    const g = jogo(1, preco('arbusto') + preco('laje') + preco('flores'));
     const r = g.construcao.comprar('arbusto', { x: 0, y: 8, giro: 0 });
     expect(r.ok).toBe(true);
-    expect(g.state.coins).toBe(30);
+    const resto = preco('laje') + preco('flores');
+    expect(g.state.coins).toBe(resto);
     expect(g.construcao.comprar('arbusto', { x: 0, y: 8, giro: 0 })).toEqual({ ok: false, motivo: 'lugar' });
     expect(g.construcao.comprar('arbusto', { x: 18, y: 8, giro: 0 })).toEqual({ ok: false, motivo: 'lugar' });
-    expect(g.state.coins).toBe(30);
+    expect(g.state.coins).toBe(resto);
     // piso cabe embaixo do arbusto
     expect(g.construcao.comprar('laje', { x: 0, y: 8, giro: 0 }).ok).toBe(true);
     expect(g.construcao.comprar('flores', { x: 1, y: 8, giro: 0 }).ok).toBe(true);
@@ -175,6 +177,7 @@ describe('modo construção', () => {
 
   it('guardar é de graça e vender devolve metade', () => {
     const g = jogo(2, 200);
+    const metade = Math.floor(preco('flores') / 2);
     const antes = g.construcao.s.guardados.flores ?? 0;
     const r = g.construcao.comprar('flores', { x: 0, y: 9, giro: 0 });
     if (!r.ok) throw new Error('não comprou');
@@ -182,26 +185,26 @@ describe('modo construção', () => {
     expect(g.construcao.s.guardados.flores).toBe(antes + 1);
     const id = g.construcao.colocarGuardado('flores', { x: 0, y: 9, giro: 0 })!;
     expect(g.construcao.s.guardados.flores ?? 0).toBe(antes);
-    expect(g.state.coins).toBe(175);
-    expect(g.construcao.vender(id)).toBe(12);
-    expect(g.state.coins).toBe(187);
+    expect(g.state.coins).toBe(200 - preco('flores'));
+    expect(g.construcao.vender(id)).toBe(metade);
+    expect(g.state.coins).toBe(200 - preco('flores') + metade);
   });
 
   it('desfazer volta compra, venda e mudança de lugar, com as moedas', () => {
-    const g = jogo(1, 100);
+    const g = jogo(1, 500);
     const inicio = JSON.stringify(g.construcao.s.itens);
     const r = g.construcao.comprar('arbusto', { x: 0, y: 9, giro: 0 });
     if (!r.ok) throw new Error('não comprou');
     g.construcao.mover(r.id, { x: 2, y: 9, giro: 0 });
     g.construcao.vender(r.id);
-    expect(g.state.coins).toBe(90);
+    expect(g.state.coins).toBe(500 - preco('arbusto') / 2);
     g.construcao.desfazer();
-    expect(g.state.coins).toBe(80);
+    expect(g.state.coins).toBe(500 - preco('arbusto'));
     expect(g.construcao.item(r.id)).toMatchObject({ x: 2, y: 9 });
     g.construcao.desfazer();
     expect(g.construcao.item(r.id)).toMatchObject({ x: 0, y: 9 });
     g.construcao.desfazer();
-    expect(g.state.coins).toBe(100);
+    expect(g.state.coins).toBe(500);
     expect(JSON.stringify(g.construcao.s.itens)).toBe(inicio);
     expect(g.construcao.desfazer()).toBe(false);
   });

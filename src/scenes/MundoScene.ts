@@ -14,6 +14,7 @@ import { CAPITULOS } from '../data/historia';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
+import { balaoDoMapa, botaoPremios } from '../ui/botoes';
 import { COR, TXT } from '../ui/paleta';
 import { diaDe } from '../core/dia';
 import { som } from '../ui/som';
@@ -30,9 +31,17 @@ const ALTURA_MASCOTE = 90;
 const VELOCIDADE = 170; // px por segundo
 const ICONES = 5000; // profundidade dos ícones (acima de tudo do mapa)
 
-const FALAS = ['Hoje tem visita a domicílio. Vamos?', 'Falta pouco para comprar a clínica!', 'A reforma está a todo vapor!', 'A clínica está linda. Bora atender?'];
+/** O que a Fabrine diz em cada capítulo (a cidade aparece do 2 em diante). */
+const FALAS = [
+  '', 'Falta pouco para comprar a clínica!', 'A reforma está a todo vapor!', 'A clínica está linda. Bora atender?',
+  'Eles têm relógio. A gente tem tempo.', 'Vasilha limpa e cabeça fria!', 'Esse céu está estranho...',
+  'Hoje a clínica vai de carro!', 'Alguém viu uma medalha azul?', 'A rua inteira está com a gente!',
+];
 
 /** Ponto do mapa em coordenadas do mundo do Phaser. */
+const CARRO = { x: 640, y: 985 };
+const LADO_CARRO = 297; // px na tela; o meio da imagem é o chão embaixo do carro
+
 function ponto(nome: string) {
   const p = PONTOS[nome];
   return { x: p.x, y: p.y + MAPA_Y };
@@ -101,13 +110,14 @@ export class MundoScene extends Phaser.Scene {
       barra.destroy();
       txt.destroy();
     });
-    preloadAssets(this);
+    if (!this.textures.exists('hud-moeda')) preloadAssets(this);
     const base = 'assets/mundo/';
     for (const n of Object.keys(CAMADAS)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
-    for (const [n, f] of Object.entries(FOLHAS)) this.load.spritesheet(`mundo-${n}`, `${base}${n}.webp`, { frameWidth: f.w, frameHeight: f.h });
+    for (const [n, f] of Object.entries(FOLHAS)) if (!this.textures.exists(`mundo-${n}`)) this.load.spritesheet(`mundo-${n}`, `${base}${n}.webp`, { frameWidth: f.w, frameHeight: f.h });
     for (const n of Object.keys(CHAO)) this.load.image(`mundo-${n}`, `${base}${n}.webp`);
     for (const n of Object.keys(ARTE_OBJETOS)) this.load.image(`mundo-obj-${n}`, `${base}obj-${n}.webp`);
     this.load.image('mundo-icone-maca', `${base}icone-maca.webp`);
+    if (!this.textures.exists('carro-prata-x-menos')) this.load.image('carro-prata-x-menos', `${base}carro-prata-x-menos.webp`);
   }
 
   create() {
@@ -122,6 +132,7 @@ export class MundoScene extends Phaser.Scene {
       this.criarEdicao();
       return;
     }
+    this.carroDaFabrine();
     this.criarPersonagens(visto);
     this.criarHud();
     // sem setBounds: com a câmera ampliada pela nitidez, a rolagem é limitada à mão (limitarCamera)
@@ -209,6 +220,14 @@ export class MundoScene extends Phaser.Scene {
       const n = this.add.image(Phaser.Math.Between(-100, TAMANHO_MAPA.w), Phaser.Math.Between(80, H - 120), 'fumaca').setAlpha(0.75).setScale(Phaser.Math.FloatBetween(1.6, 2.6)).setDepth(-9).setScrollFactor(0.35);
       this.tweens.add({ targets: n, x: n.x + 900, duration: Phaser.Math.Between(50000, 80000), repeat: -1, onRepeat: () => (n.x = -300) });
     }
+  }
+
+  /** O carro prateado da avó, parado na guia em frente à clínica. */
+  private carroDaFabrine() {
+    if (!this.textures.exists('carro-prata-x-menos')) return;
+    const { x, y } = CARRO;
+    const img = this.add.image(x, MAPA_Y + y, 'carro-prata-x-menos').setDisplaySize(LADO_CARRO, LADO_CARRO);
+    img.setDepth(this.profundidadeEm(img));
   }
 
   private porCamada(nome: string, aparecer = false) {
@@ -478,48 +497,7 @@ export class MundoScene extends Phaser.Scene {
   }
 
   private icone(p: PontoDeInteresse, k: number, a: Ponto) {
-    const c = this.add.container(a.x, a.y).setDepth(ICONES + k);
-    const g = this.add.graphics();
-    const r = 50;
-    const cy = -r - 34;
-    g.fillStyle(0x000000, 0.18).fillCircle(0, cy + 6, r + 6);
-    g.fillStyle(COR.roxoBorda, 1).fillTriangle(-16, cy + r - 6, 16, cy + r - 6, 0, 0);
-    g.fillStyle(p.trancado ? 0x9b8fb0 : COR.roxo, 1).fillCircle(0, cy, r + 6);
-    g.fillStyle(p.trancado ? 0xe1dbe9 : 0xfff8ec, 1).fillCircle(0, cy, r - 2);
-    c.add(g);
-    const ic = this.add.image(0, cy + 2, p.icone);
-    const lado = r * 1.45;
-    ic.setScale(Math.min(lado / ic.width, lado / ic.height));
-    if (p.trancado) ic.setTint(0x8a8398);
-    c.add(ic);
-    if (p.trancado) {
-      const cad = this.add.graphics();
-      cad.lineStyle(6, 0x6a5e80, 1).beginPath().arc(26, cy + 18, 10, Math.PI, 0).strokePath();
-      cad.fillStyle(0xffc83c, 1).fillRoundedRect(12, cy + 18, 28, 24, 6);
-      c.add(cad);
-    }
-    if (p.alerta) {
-      const al = this.add.container(r - 4, cy - r + 6);
-      const ag = this.add.graphics();
-      ag.fillStyle(0xffffff, 1).fillCircle(0, 0, 18);
-      ag.fillStyle(0xe2463f, 1).fillCircle(0, 0, 14);
-      al.add([ag, outlinedText(this, 0, -1, '!', 22, '#ffffff', '#a02020')]);
-      c.add(al);
-      this.tweens.add({ targets: al, scale: 1.2, duration: 500, yoyo: true, repeat: -1 });
-    }
-    // fita com o nome embaixo do balão
-    const cor = p.acao === 'combina' ? 0xff7aa8 : p.acao === 'reforma' || p.acao === 'comprar' ? 0xffb020 : p.trancado ? 0xaaa0b9 : COR.ciano;
-    const borda = p.acao === 'combina' ? 0xc2456f : p.acao === 'reforma' || p.acao === 'comprar' ? 0xb36b00 : p.trancado ? 0x7d7390 : COR.cianoEscuro;
-    const nome = outlinedText(this, 0, 18, p.rotulo, 21, '#ffffff', '#' + borda.toString(16).padStart(6, '0'));
-    const fita = this.add.graphics();
-    fita.fillStyle(0xffffff, 1).fillRoundedRect(-nome.width / 2 - 16, 0, nome.width + 32, 38, 14);
-    fita.fillStyle(cor, 1).fillRoundedRect(-nome.width / 2 - 13, 3, nome.width + 26, 32, 12);
-    c.add([fita, nome]);
-    // a área de toque de um container conta a partir do canto (0,0 = -largura/2, -altura/2)
-    const larg = Math.max(2 * r + 20, nome.width + 40);
-    const alt = 2 * r + 80;
-    c.setSize(larg, alt);
-    c.setInteractive(new Phaser.Geom.Rectangle(0, cy - r - 8 + alt / 2, larg, 2 * r + 70), Phaser.Geom.Rectangle.Contains);
+    const c = balaoDoMapa(this, a.x, a.y, p).setDepth(ICONES + k);
     this.tweens.add({ targets: c, y: a.y - 8, duration: 1100 + k * 130, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     c.setScale(0);
     this.tweens.add({ targets: c, scale: 1, duration: 320, delay: 150 + k * 90, ease: 'Back.Out' });
@@ -533,6 +511,10 @@ export class MundoScene extends Phaser.Scene {
   }
 
   private tocar(p: PontoDeInteresse) {
+    if (p.acao === 'combina' && p.trancado) {
+      this.aviso('O Combina Pet abre quando a clínica for sua!');
+      return;
+    }
     if (p.acao === 'em-breve') {
       this.aviso('Novo minigame chega em breve!');
       return;
@@ -772,7 +754,12 @@ export class MundoScene extends Phaser.Scene {
       fixo(patinhas);
     }
     fixo(iconButton(this, 668, 52, 'engrenagem', () => window.dispatchEvent(new CustomEvent('open-menu'))));
-    const { botao, alerta } = this.botaoPremios(656, 218);
+    const { botao, alerta } = botaoPremios(this, 656, 218, () => {
+      if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
+      som('toque');
+      this.arrasto = null;
+      abrirPremios(this);
+    });
     fixo(botao);
     this.construir = fixo(this.botaoConstruir(656, 346)) as Phaser.GameObjects.Container;
     this.carteira = { moedas, patinhas, alerta };
@@ -816,31 +803,6 @@ export class MundoScene extends Phaser.Scene {
       this.abrirEdicao();
     });
     return botao;
-  }
-
-  /** Presente no canto: abre a central de prêmios. A bolinha vermelha avisa que tem algo para pegar. */
-  private botaoPremios(x: number, y: number) {
-    const botao = this.add.container(x, y);
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.25).fillRoundedRect(-44, -38, 88, 88, 26);
-    g.fillStyle(0xc23a6e, 1).fillRoundedRect(-44, -42, 88, 88, 26);
-    g.fillStyle(0xff7aa8, 1).fillRoundedRect(-44, -44, 88, 82, 26);
-    g.fillStyle(0xffffff, 0.3).fillRoundedRect(-34, -39, 68, 12, 6);
-    const ic = this.add.image(0, -6, 'tile-presente').setDisplaySize(72, 72);
-    const alerta = this.add.container(36, -36);
-    const ag = this.add.graphics();
-    ag.fillStyle(0xffffff, 1).fillCircle(0, 0, 18).fillStyle(0xd7263d, 1).fillCircle(0, 0, 14);
-    alerta.add([ag, outlinedText(this, 0, -1, '!', 22, '#ffffff', '#8a1020')]);
-    this.tweens.add({ targets: alerta, scale: 1.2, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    botao.add([g, ic, outlinedText(this, 0, 44, 'Prêmios', 20, '#ffffff', '#8a1d4c'), alerta]);
-    botao.setSize(92, 96).setInteractive({ useHandCursor: true });
-    botao.on('pointerup', () => {
-      if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
-      som('toque');
-      this.arrasto = null;
-      abrirPremios(this);
-    });
-    return { botao, alerta };
   }
 
   /** Rolagem permitida: a tela nunca passa da área da cidade (AREA_CAMERA, que começa em MAPA_Y). */

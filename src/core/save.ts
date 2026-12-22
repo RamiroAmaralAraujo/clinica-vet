@@ -3,7 +3,8 @@ import { CENAS } from '../data/historia';
 import { premiosNovos } from './Premios';
 import { construcaoDoMapaAntigo } from './construcao';
 import type { SaveData } from './types';
-import { BALANCE } from '../data/balance';
+import { CASOS } from '../data/casos';
+import { LEVELS, NIVEL_ANTIGO } from '../data/progression';
 import { RETIRED_PATIENTS } from '../data/patients';
 import { TAREFAS_ANTIGAS, TAREFAS_REFORMA } from '../data/reforma';
 
@@ -93,7 +94,7 @@ export function migrate(data: any): SaveData | undefined {
     out.premios = premiosNovos(Date.now());
     out.premios.conta = { pedidos: out.ordersCompleted, fases: out.combina.estrelas.filter((e) => e > 0).length };
     const feitas = out.reforma.length;
-    const cap = !out.clinicaComprada ? (out.ordersCompleted < BALANCE.chapter1Orders ? 1 : 2) : feitas < TAREFAS_REFORMA.length ? 3 : 4;
+    const cap = !out.clinicaComprada ? (out.ordersCompleted < 5 ? 1 : 2) : feitas < TAREFAS_REFORMA.length ? 3 : 4;
     out.pedidosNaAbertura = cap === 4 ? out.ordersCompleted : 0;
     const passadas = CENAS.filter((c) => c.nova && (cap > c.quando.capitulo || (cap === c.quando.capitulo && cap < 4 && feitas > (c.quando.reforma ?? feitas)))).map((c) => c.id);
     out.seenChapters = [...new Set([...(out.seenChapters ?? []), ...passadas])];
@@ -104,6 +105,20 @@ export function migrate(data: any): SaveData | undefined {
   if (data.version < 9 || !obra || !Array.isArray(obra.itens) || typeof obra.proximoId !== 'number') {
     out.construcao = construcaoDoMapaAntigo(Math.min(out.mundoVisto, out.reforma.length));
   } else if (!obra.guardados || typeof obra.guardados !== 'object') obra.guardados = {};
+  // v9 -> v10: capítulos e níveis mais longos. Ninguém volta de capítulo nem perde o que já tinha liberado.
+  if (data.version < 10 || !out.historia || !Array.isArray(out.historia.casos)) {
+    const feitas = out.reforma.length;
+    const cap = !out.clinicaComprada ? (out.ordersCompleted < 5 ? 1 : 2) : feitas < TAREFAS_REFORMA.length ? 3 : 4;
+    const casos = CASOS.filter((c) => c.capitulo < cap || (c.capitulo === cap && 'reforma' in c.quando && c.quando.reforma < feitas)).map((c) => c.id);
+    out.historia = { capitulo: cap, atendidos: cap === 1 ? out.ordersCompleted : cap === 4 ? Math.min(30, out.ordersCompleted - (out.pedidosNaAbertura ?? 0)) : 0, casos };
+    const vistas = CENAS.filter((c) => c.quando.capitulo < cap || (c.quando.capitulo === cap && (c.quando.reforma ?? feitas) < feitas)).map((c) => c.id);
+    out.seenChapters = [...new Set([...(out.seenChapters ?? []), ...vistas])];
+    const antes = Math.min(Math.max(1, out.level), NIVEL_ANTIGO.length - 1);
+    const xpAntes = [0, 10, 25, 45, 70, 100, 140, 200][antes];
+    out.level = NIVEL_ANTIGO[antes];
+    // a barrinha de experiência continua na mesma altura
+    out.xp = Math.floor(Math.min(0.99, Math.max(0, out.xp) / xpAntes) * LEVELS[out.level - 1].xpToNext);
+  }
   // campos que faltarem dentro dos prêmios (saves mexidos à mão) voltam ao começo
   out.premios = { ...premiosNovos(Date.now()), ...out.premios };
   return out;

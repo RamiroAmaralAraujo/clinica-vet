@@ -40,7 +40,7 @@ export const GENERATORS: GeneratorDef[] = [
     chain: 'petshop',
     energyCost: 1,
     drops: [{ level: 1, chance: 0.85 }, { level: 2, chance: 0.15 }],
-    unlockLevel: 3,
+    unlockLevel: 4,
     sprite: 'gerador-petshop',
   },
 ];
@@ -57,8 +57,10 @@ export interface GeneratorUpgrade {
 }
 
 export const GENERATOR_UPGRADES: GeneratorUpgrade[] = [
-  { nivel: 2, preco: 120, nivelJogador: 3, drops: [{ level: 1, chance: 0.6 }, { level: 2, chance: 0.33 }, { level: 3, chance: 0.07 }] },
-  { nivel: 3, preco: 300, nivelJogador: 5, drops: [{ level: 1, chance: 0.4 }, { level: 2, chance: 0.42 }, { level: 3, chance: 0.18 }] },
+  { nivel: 2, preco: 900, nivelJogador: 6, drops: [{ level: 1, chance: 0.6 }, { level: 2, chance: 0.33 }, { level: 3, chance: 0.07 }] },
+  { nivel: 3, preco: 3500, nivelJogador: 10, drops: [{ level: 1, chance: 0.4 }, { level: 2, chance: 0.42 }, { level: 3, chance: 0.18 }] },
+  { nivel: 4, preco: 12000, nivelJogador: 15, drops: [{ level: 1, chance: 0.25 }, { level: 2, chance: 0.42 }, { level: 3, chance: 0.25 }, { level: 4, chance: 0.08 }] },
+  { nivel: 5, preco: 30000, nivelJogador: 19, drops: [{ level: 2, chance: 0.5 }, { level: 3, chance: 0.35 }, { level: 4, chance: 0.15 }] },
 ];
 
 export const GENERATOR_MAX_LEVEL = 1 + GENERATOR_UPGRADES.length;

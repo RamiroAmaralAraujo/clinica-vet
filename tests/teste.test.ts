@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/core/Game';
 import { migrate } from '../src/core/save';
-import { dinheiroDeTeste } from '../src/core/teste';
+import { dinheiroDeTeste, pularParaCapitulo } from '../src/core/teste';
 
 const LIGADO = { ligado: true, moedas: 100_000_000, patinhas: 100 };
 const DESLIGADO = { ...LIGADO, ligado: false };
@@ -28,5 +28,19 @@ describe('dinheiro de teste', () => {
     s.coins = 90;
     dinheiroDeTeste(s, DESLIGADO);
     expect(s.coins).toBe(90);
+  });
+});
+
+describe('pular para um capítulo', () => {
+  it('leva ao começo de cada capítulo, com as compras e a reforma feitas, e nunca volta', () => {
+    for (let cap = 2; cap <= 10; cap++) {
+      const g = new Game(undefined, () => 0.5, 0);
+      expect(pularParaCapitulo(g, cap)).toBe(true);
+      expect(g.chapter()).toBe(cap);
+      expect(g.chapterProgress().done).toBe(cap === 2 ? g.state.coins : 0);
+      expect(g.state.clinicaComprada).toBe(cap >= 3);
+      expect(g.pendingScene()?.quando.capitulo).toBe(cap);
+      expect(pularParaCapitulo(g, cap)).toBe(false);
+    }
   });
 });
