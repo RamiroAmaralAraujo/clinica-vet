@@ -16,7 +16,7 @@ import type { Order, OrderItem, SaveData, SaveDiversao } from './types';
 
 export type PainelDiversao =
   | 'cavar' | 'receita' | 'memoria' | 'pesca' | 'pergunta' | 'ladeira' | 'fasedodia' | 'bingo' | 'van' | 'lojinha'
-  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa';
+  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa' | 'carteirinha';
 
 export type Dica = 'certo' | 'lugar' | 'nao';
 

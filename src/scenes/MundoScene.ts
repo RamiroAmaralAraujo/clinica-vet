@@ -14,7 +14,7 @@ import { CAPITULOS } from '../data/historia';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
-import { balaoDoMapa, botaoDiversao, botaoFesta, botaoPremios } from '../ui/botoes';
+import { balaoDoMapa, botaoDiversao, botaoFesta, retratoDaDoutora, botaoPremios } from '../ui/botoes';
 import { COR, TXT } from '../ui/paleta';
 import { diaDe } from '../core/dia';
 import { som } from '../ui/som';
@@ -902,6 +902,12 @@ export class MundoScene extends Phaser.Scene {
       fixo(patinhas);
     }
     fixo(iconButton(this, 668, 52, 'engrenagem', () => window.dispatchEvent(new CustomEvent('open-menu'))));
+    fixo(retratoDaDoutora(this, 566, 52, s.level, () => {
+      if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
+      som('toque');
+      this.arrasto = null;
+      abrirDiversao(this, 'carteirinha');
+    }));
     const { botao, alerta } = botaoPremios(this, 656, 218, () => {
       if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
       som('toque');

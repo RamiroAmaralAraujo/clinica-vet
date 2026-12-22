@@ -575,11 +575,13 @@ describe('Combina Pet: pulguinhas, fases difíceis e prêmios', () => {
     }
   });
 
-  it('são 45 fases, cada uma com o seu ritmo, e uma em cada cinco é difícil', () => {
-    expect(FASES).toHaveLength(45);
+  it('são 60 fases, cada uma com o seu ritmo, e uma em cada cinco é difícil', () => {
+    expect(FASES).toHaveLength(60);
     expect(RITMO).toHaveLength(FASES.length);
-    expect(FASES.filter((f) => f.dificil).map((f) => f.numero)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45]);
+    expect(FASES.filter((f) => f.dificil).map((f) => f.numero)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]);
     for (const f of FASES) {
+      // só pede cor que cai nessa fase
+      for (const o of f.objetivos) if (o.tipo === 'coletar') expect(o.cor).toBeLessThan(f.cores);
       expect(f.estrelas[0]).toBeLessThan(f.estrelas[1]);
       expect(f.estrelas[1]).toBeLessThan(f.estrelas[2]);
     }

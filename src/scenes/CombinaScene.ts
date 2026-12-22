@@ -47,7 +47,7 @@ const COR_GELATINA = 0xff6fae;
 /** Número de fase que não vale para a ladeira (a fase do dia não é do mapa). */
 const FORA_DO_MAPA = -Infinity;
 
-const LUGARES = ['fundo-fisio', 'fundo-parque', 'fundo-hidro'];
+const LUGARES = ['fundo-fisio', 'fundo-parque', 'fundo-hidro', 'fundo-petshop', 'fundo-sitio', 'fundo-praca-festa']; // um lugar a cada 10 fases
 
 type Vista = Phaser.GameObjects.Container;
 const espera = (cena: Phaser.Scene, ms: number) => new Promise<void>((ok) => cena.time.delayedCall(ms, () => ok()));
@@ -794,10 +794,14 @@ export class CombinaScene extends Phaser.Scene {
 
     this.add.text(588, 122, 'Objetivo', { fontFamily: FONT, fontSize: '22px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5).setDepth(d);
     const objetivos = def.objetivos.map((o, k) => {
-      const y = def.objetivos.length === 1 ? 210 : 175 + k * 78;
-      const icone = this.add.image(530, y, this.iconeObjetivo(o)).setDisplaySize(64, 64).setDepth(d);
-      const texto = outlinedText(this, 620, y, '', o.tipo === 'pontos' ? 28 : 34, TXT.texto, '#ffffff').setDepth(d);
-      const ok = outlinedText(this, 620, y, '✓', 44, '#ffffff', TXT.verdeEscuro).setDepth(d).setVisible(false);
+      // 1 ou 2 em coluna; 3 ou 4 em duas colunas, para caber no cartão
+      const muitos = def.objetivos.length > 2;
+      const y = def.objetivos.length === 1 ? 210 : 175 + (muitos ? Math.floor(k / 2) : k) * 78;
+      const x = muitos ? 484 + (k % 2) * 118 : 530;
+      const xt = muitos ? x + 52 : 620;
+      const icone = this.add.image(x, y, this.iconeObjetivo(o)).setDisplaySize(muitos ? 50 : 64, muitos ? 50 : 64).setDepth(d);
+      const texto = outlinedText(this, xt, y, '', o.tipo === 'pontos' ? (muitos ? 21 : 28) : muitos ? 29 : 34, TXT.texto, '#ffffff').setDepth(d);
+      const ok = outlinedText(this, xt, y, '✓', 44, '#ffffff', TXT.verdeEscuro).setDepth(d).setVisible(false);
       return { o, texto, icone, ok };
     });
 
@@ -1847,12 +1851,13 @@ export class CombinaScene extends Phaser.Scene {
 
   private linhaObjetivos(c: Phaser.GameObjects.Container, y: number, falta: boolean) {
     const objs = this.fase.def.objetivos;
-    const larg = 250;
+    const larg = Math.min(250, 560 / objs.length); // com 3 ou 4 objetivos, mais juntinhos
+    const tam = objs.length > 3 ? 54 : 70;
     objs.forEach((o, k) => {
       const x = (k - (objs.length - 1) / 2) * larg;
       const n = falta ? this.fase.falta(o) : o.tipo === 'pontos' ? o.valor : o.qtd;
-      const ic = this.add.image(x - 55, y, this.iconeObjetivo(o)).setDisplaySize(70, 70);
-      const t = outlinedText(this, x - 12, y, n.toLocaleString('pt-BR'), 32, TXT.texto, '#ffffff').setOrigin(0, 0.5);
+      const ic = this.add.image(x - 35, y, this.iconeObjetivo(o)).setDisplaySize(tam, tam);
+      const t = outlinedText(this, x + 8, y, n.toLocaleString('pt-BR'), 32, TXT.texto, '#ffffff').setOrigin(0, 0.5);
       c.add([ic, t]);
     });
   }

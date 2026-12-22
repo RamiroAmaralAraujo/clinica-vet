@@ -64,6 +64,20 @@ export const botaoDiversao = (scene: Phaser.Scene, x: number, y: number, aoTocar
 export const botaoFesta = (scene: Phaser.Scene, x: number, y: number, icone: string, cor: number, aoTocar: () => void) =>
   botaoDeCanto(scene, x, y, { icone, nome: 'Festa', cor: 0xfff1d6, borda: cor, traco: '#4a2d78' }, aoTocar);
 
+/** Rosto da doutora com o nível: abre a carteirinha. */
+export function retratoDaDoutora(scene: Phaser.Scene, x: number, y: number, nivel: number, aoTocar: () => void) {
+  const c = scene.add.container(x, y);
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.25).fillCircle(0, 5, 42).fillStyle(COR.roxoBorda, 1).fillCircle(0, 0, 42).fillStyle(0xf3e7fe, 1).fillCircle(0, 0, 37);
+  const rosto = scene.add.image(0, 0, 'fabrine-rosto').setDisplaySize(72, 72);
+  const n = scene.add.graphics();
+  n.fillStyle(0xffffff, 1).fillCircle(32, 28, 20).fillStyle(0xffb020, 1).fillCircle(32, 28, 17);
+  c.add([g, rosto, n, outlinedText(scene, 32, 27, String(nivel), 20, '#ffffff', '#8a4a00')]);
+  c.setSize(92, 92).setInteractive({ useHandCursor: true });
+  c.on('pointerup', aoTocar);
+  return c;
+}
+
 /** Botão quadrado com nome embaixo. A bolinha vermelha avisa que tem algo para pegar. */
 function botaoDeCanto(scene: Phaser.Scene, x: number, y: number, v: { icone: string; nome: string; cor: number; borda: number; traco: string }, aoTocar: () => void) {
   const botao = scene.add.container(x, y);

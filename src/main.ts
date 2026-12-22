@@ -8,9 +8,11 @@ import { CombinaScene } from './scenes/CombinaScene';
 import { DiversaoScene } from './scenes/DiversaoScene';
 import { DomicilioScene } from './scenes/DomicilioScene';
 import { MundoScene } from './scenes/MundoScene';
-import { telaInicial } from './core/mundo';
+import { luzDaHora, telaInicial } from './core/mundo';
 import { CAPITULOS } from './data/historia';
 import { PremiosScene } from './scenes/PremiosScene';
+import { temaDaTela } from './core/musica';
+import { ligarMusica } from './ui/musica';
 import { ajustes, mudarAjuste, som, temVibracao } from './ui/som';
 import './style.css';
 
@@ -53,6 +55,14 @@ const phaserGame = new Phaser.Game({
   },
 });
 
+// música de fundo: muda com a tela aberta e com a hora (Prêmios e Diversão abrem por cima e não trocam a música)
+let telaDaMusica = 'mundo';
+ligarMusica(() => {
+  const cena = phaserGame.scene.getScenes(true).find((c) => ['board', 'combina', 'domicilio', 'mundo'].includes(c.scene.key));
+  if (cena) telaDaMusica = cena.scene.key;
+  return temaDaTela(telaDaMusica, luzDaHora(new Date().getHours())?.postes ?? false);
+});
+
 // acesso para os testes automáticos de tela (não muda nada no jogo)
 (window as unknown as { clinicaVet: Phaser.Game }).clinicaVet = phaserGame;
 
@@ -69,10 +79,10 @@ window.addEventListener('open-menu', () => {
 });
 document.getElementById('menu-close')!.onclick = () => (menu.hidden = true);
 // som e vibração: valem na hora e ficam guardados neste aparelho
-for (const [id, chave, nome] of [['btn-som', 'som', 'Som'], ['btn-vibrar', 'vibrar', 'Vibração']] as const) {
+for (const [id, chave, nome] of [['btn-som', 'som', 'Som'], ['btn-musica', 'musica', 'Música'], ['btn-vibrar', 'vibrar', 'Vibração']] as const) {
   const b = document.getElementById(id)!;
   const pintar = () => {
-    const fim = chave === 'vibrar' ? 'a' : 'o';
+    const fim = chave === 'som' ? 'o' : 'a';
     b.textContent = `${nome}: ${ajustes[chave] ? 'ligad' : 'desligad'}${fim}`;
     b.setAttribute('aria-pressed', String(ajustes[chave]));
   };
