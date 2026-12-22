@@ -1,5 +1,5 @@
 // Progresso e prêmios dos minigames da cidade. Todos usam as mesmas moedas; cada um guarda as fases e o recorde dele.
-import { BONUS_DO_DIA, MINIGAMES, PAGA, type MinigameDef, type MinigameId } from '../data/minigames';
+import { BONUS_DO_DIA, minigame, MINIGAMES, PAGA, type MinigameDef, type MinigameId } from '../data/minigames';
 import type { Premio } from '../data/premios';
 import { diaDe } from './dia';
 import type { Game } from './Game';
@@ -62,7 +62,7 @@ export class Minigames {
     while (p.estrelas.length < fase) p.estrelas.push(0);
     p.estrelas[fase - 1] = Math.max(antes, estrelas);
     if (fase >= p.nivel) p.nivel = fase + 1;
-    const paga = primeira ? PAGA.primeira : PAGA.repetir;
+    const paga = primeira ? PAGA.primeira : minigame(id).recorde ? PAGA.recorde : PAGA.repetir;
     const premio: Premio = { moedas: paga.base + paga.estrela * estrelas };
     const extra = this.temExtra(id, now);
     if (extra) {

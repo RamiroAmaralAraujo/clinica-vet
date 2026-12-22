@@ -1,7 +1,7 @@
 // Os minigames da cidade: cada um tem um ícone no mapa e uma tela própria (src/scenes/minigames).
 // As regras de prêmio e progresso ficam em src/core/minigames.ts; as de cada jogo, em src/core/<jogo>.ts.
 
-export type MinigameId = 'banho';
+export type MinigameId = 'banho' | 'corrida';
 
 export interface MinigameDef {
   id: MinigameId;
@@ -23,13 +23,17 @@ export const MINIGAMES: MinigameDef[] = [
     id: 'banho', nome: 'Banho e tosa', icone: 'mg-esponja', desdeCapitulo: 2, lugar: { x: 650, y: 335 }, fundo: 'fundo-banho',
     como: 'Esfregue até sumir a sujeira, enxágue, seque e escolha o laço que o bichinho pediu.',
   },
+  {
+    id: 'corrida', nome: 'Corrida do mascote', icone: 'mg-corrida', desdeCapitulo: 2, lugar: { x: 640, y: 1020 }, fundo: 'fundo-bairro', recorde: true,
+    como: 'Toque para pular poças e cones, e de novo no ar para pular mais alto. Pegue os ossinhos!',
+  },
 ];
 
 export const minigame = (id: MinigameId) => MINIGAMES.find((m) => m.id === id)!;
 /** Nome da tela do Phaser de um minigame. */
 export const cenaDoMinigame = (id: MinigameId) => `mg-${id}`;
 
-/** O que uma partida rende: a primeira vitória numa fase paga bem; repetir paga pouco. */
-export const PAGA = { primeira: { base: 20, estrela: 15 }, repetir: { base: 5, estrela: 5 } };
+/** O que uma partida rende: a primeira vitória numa fase paga bem; repetir paga pouco. Jogo de recorde paga um meio-termo. */
+export const PAGA = { primeira: { base: 20, estrela: 15 }, repetir: { base: 5, estrela: 5 }, recorde: { base: 5, estrela: 10 } };
 /** Extra da primeira vitória do dia em cada minigame. */
 export const BONUS_DO_DIA = { patinhas: 2, ingressos: 1 };

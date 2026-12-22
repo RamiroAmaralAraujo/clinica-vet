@@ -16,7 +16,23 @@ ORIGEM = os.path.join(RAIZ, 'arte', 'renders', 'minigames')
 DESTINO = os.path.join(RAIZ, 'public', 'assets', 'minigames')
 GRANDES = {'banheira': 1000}
 SEM_CONTORNO = {'banheira'}
+PREVIAS = os.path.join(RAIZ, 'arte', 'meshy', 'previas', 'corrida')  # de arte/meshy/corrida.py
 PACIENTES = ['cachorro', 'coelho', 'gato', 'hamster', 'salsicha', 'yorkshire']
+
+
+def mascote_de_lado():
+    """Folha do salsicha de lado: 10 quadros de galope, 2 de pulo e 8 parado; o último recorte vira o ícone da corrida."""
+    ims = [Image.open(os.path.join(PREVIAS, f'corre-{i:02d}.png')).convert('RGBA') for i in range(1, 21)]
+    caixas = [im.getbbox() for im in ims]
+    x0, y0, x1, y1 = min(c[0] for c in caixas) - 1, min(c[1] for c in caixas) - 1, max(c[2] for c in caixas) + 1, max(c[3] for c in caixas) + 1
+    w, h = x1 - x0, y1 - y0
+    folha = Image.new('RGBA', (w * 5, h * 4))
+    for i, im in enumerate(ims):
+        folha.alpha_composite(im.crop((x0, y0, x1, y1)), (i % 5 * w, i // 5 * h))
+    folha.save(os.path.join(DESTINO, 'mascote-lado.webp'), quality=88, method=6)
+    pe = max(c[3] for c in caixas[12:]) - y0
+    print('mascote-lado: quadro', w, h, 'pé', pe, 'px por metro', 512 / 1.7)
+    contornar(ims[0].crop(ims[0].getbbox()), 256).save(os.path.join(DESTINO, 'corrida.webp'), quality=90, method=6)
 
 
 def main():
@@ -41,6 +57,16 @@ def main():
         im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 20 else 0).getbbox())
         im.thumbnail((900, 900), Image.LANCZOS)
         im.save(os.path.join(DESTINO, f'paciente-{n}.webp'), quality=88, method=6)
+    for arq in sorted(os.listdir(PREVIAS)) if os.path.isdir(PREVIAS) else []:
+        nome = arq[:-4]
+        if not nome.startswith('rua-') or (so and nome not in so):
+            continue
+        im = Image.open(os.path.join(PREVIAS, arq)).convert('RGBA')
+        im = im.crop(im.getbbox())
+        im.thumbnail((560, 640), Image.LANCZOS)
+        im.save(os.path.join(DESTINO, arq[:-4] + '.webp'), quality=86, method=6)
+    if os.path.isdir(PREVIAS) and (not so or 'mascote-lado' in so):
+        mascote_de_lado()
     print('ok')
 
 
