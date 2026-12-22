@@ -26,7 +26,10 @@ NEGATIVO = ('(photo, photograph, photorealistic, realistic, hyperrealistic:1.5),
             'animal, dog, puppy, cat, pet, creature:1.7), (text, letters, words, sign, signage, logo, watermark, signature:1.5), frame, border, blurry, '
             'low quality, jpeg artifacts, deformed, scary, horror, dark gloomy')
 # Coisas a evitar só em alguns cenários.
-NEGATIVO_EXTRA = {'fundo-consultorio': '(table, chair, stool, bed, hospital bed, dentist chair, recliner, armchair, massage table, headrest, pillow:1.4), (kitchen, stove, oven, fridge, food, fruit, dishes, pans:1.5)'}
+NEGATIVO_EXTRA = {
+    'fundo-quitanda': '(signs, signboard, shop sign, letters, logo, brand, chalkboard, poster:1.5), (stacked awnings, several awnings, two floors, tall building:1.4), brick wall, street corner',
+    'fundo-consultorio': '(table, chair, stool, bed, hospital bed, dentist chair, recliner, armchair, massage table, headrest, pillow:1.4), (kitchen, stove, oven, fridge, food, fruit, dishes, pans:1.5)',
+}
 CENARIOS = {
     'fundo-bairro': 'cozy residential street of a small brazilian town at late afternoon, colorful little houses with red clay tile roofs, '
                     'green trees, sidewalk, warm orange and lilac sunset sky, the lower third calm, simple and darker, empty street',
@@ -66,8 +69,9 @@ CENARIOS = {
                      'purple and orange sky, warm light, the lower third calm road, empty scene',
     'fundo-padaria': 'cozy small bakery interior, wooden shelves full of golden bread loaves and pastries, glass counter, brick oven with warm glow, checkered floor, '
                      'morning sunlight, the lower third calm empty floor',
-    'fundo-quitanda': 'small neighbourhood greengrocer shop front, wooden crates full of colorful fruits and vegetables, (green and white striped awning:1.2), '
-                      'hanging bananas, chalkboard without writing, sunny sidewalk, the lower third calm empty sidewalk',
+    'fundo-quitanda': '(small single-story brazilian neighbourhood greengrocer house:1.3), plain cream painted wall and terracotta tile roof, (one single wide green and white striped awning:1.3), '
+                      'wooden crates full of colorful fruits and vegetables under the awning, hanging bananas, blue sky with soft clouds, a leafy tree, front view, '
+                      'the lower third calm empty sunny sidewalk',
     'fundo-rede': 'large modern cold corporate veterinary hospital lobby, white and steel blue surfaces, glass walls, long rows of identical empty chairs, bright white ceiling lights, '
                   'shiny floor, tidy and impersonal, the lower third calm shiny floor',
     'fundo-camara': 'small town city hall assembly room, wooden benches and a long wooden table with microphones, tall arched windows with sunlight, green plants, '
