@@ -34,6 +34,15 @@ describe('Mini mundo', () => {
     for (const r of REGRAS_CAMADAS) expect(CAMADAS[r.camada] ?? CHAO[r.camada], r.camada).toBeDefined();
   });
 
+  it('todo ícone, em qualquer momento da história, tem ponta e destino no mapa', () => {
+    for (const capitulo of [1, 2, 3, 4]) for (let feitas = 0; feitas <= N; feitas++) for (const sim of [false, true]) {
+      for (const p of pontosDeInteresse({ capitulo, feitas, podeComprar: sim, podeReformar: sim })) {
+        expect(PONTOS[p.ancora], `${p.id}: ancora ${p.ancora}`).toBeDefined();
+        expect(PONTOS[p.destino], `${p.id}: destino ${p.destino}`).toBeDefined();
+      }
+    }
+  });
+
   it('os ícones seguem a história: maleta no banco, chave para comprar, martelo da reforma, maca na clínica', () => {
     const cap1 = pontosDeInteresse({ capitulo: 1, feitas: 0, podeComprar: false, podeReformar: false });
     expect(cap1.find((p) => p.acao === 'atendimentos')?.icone).toBe('hud-maleta');
