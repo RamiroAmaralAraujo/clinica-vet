@@ -148,16 +148,16 @@ export const VAN = {
 
 // ---------- Lojinha do Téo ----------
 
-export interface OfertaDef { id: string; nome: string; premio: Premio; preco: number; nivel?: number }
+export interface OfertaDef { texto: string; id: string; nome: string; premio: Premio; preco: number; nivel?: number }
 export const OFERTAS: OfertaDef[] = [
-  { id: 'lanche', nome: 'Lanche reforçado', premio: { energia: 60 }, preco: 380 },
-  { id: 'coringa', nome: 'Coringa', premio: { coringa: 1 }, preco: 450 },
-  { id: 'tesoura', nome: 'Tesoura', premio: { tesoura: 1 }, preco: 220 },
-  { id: 'figurinhas', nome: 'Dois pacotes', premio: { figurinhas: 2 }, preco: 320 },
-  { id: 'ingressos', nome: 'Seis ingressos', premio: { ingressos: 6 }, preco: 260 },
-  { id: 'bau', nome: 'Baú', premio: { bau: 1 }, preco: 420 },
-  { id: 'patinhas', nome: 'Saquinho de patinhas', premio: { patinhas: 8 }, preco: 400, nivel: 7 },
-  { id: 'giros', nome: 'Dois giros', premio: { fichas: 2 }, preco: 280 },
+  { id: 'lanche', nome: 'Lanche reforçado', texto: '+60 de energia', premio: { energia: 60 }, preco: 380 },
+  { id: 'coringa', nome: 'Coringa', texto: 'Junta com qualquer item', premio: { coringa: 1 }, preco: 450 },
+  { id: 'tesoura', nome: 'Tesoura', texto: 'Divide um item em dois', premio: { tesoura: 1 }, preco: 220 },
+  { id: 'figurinhas', nome: 'Dois pacotes', texto: 'Figurinhas para o álbum', premio: { figurinhas: 2 }, preco: 320 },
+  { id: 'ingressos', nome: 'Seis ingressos', texto: 'Para os jogos rápidos', premio: { ingressos: 6 }, preco: 260 },
+  { id: 'bau', nome: 'Baú', texto: 'Vários itens de uma vez', premio: { bau: 1 }, preco: 420 },
+  { id: 'patinhas', nome: 'Saquinho de patinhas', texto: '+8 para obras e ajudantes', premio: { patinhas: 8 }, preco: 400, nivel: 7 },
+  { id: 'giros', nome: 'Dois giros', texto: 'Para girar a roleta', premio: { fichas: 2 }, preco: 280 },
 ];
 export const OFERTAS_POR_DIA = 4;
 
