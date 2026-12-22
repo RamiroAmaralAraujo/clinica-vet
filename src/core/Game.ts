@@ -14,12 +14,13 @@ import { CESTA, CHANCE_MOEDA, ELOGIO, RELAMPAGO, TURBO, VALOR_MOEDA, type Premio
 import { Construcao, construcaoNova, type MomentoDaHistoria } from './construcao';
 import { diaDe } from './dia';
 import { Diversao, diversaoNova } from './Diversao';
+import { Cartas } from './Cartas';
 import { Festas } from './Festas';
 import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -67,6 +68,7 @@ export class Game {
   readonly premios: Premios;
   readonly diversao: Diversao;
   readonly festas: Festas;
+  readonly cartas: Cartas;
   readonly construcao: Construcao;
   private rng: Rng;
   private vendaDesfazivel: { cell: Cell; index: number; valor: number } | null = null;
@@ -79,6 +81,7 @@ export class Game {
     this.premios = new Premios(this, rng);
     this.diversao = new Diversao(this, rng);
     this.festas = new Festas(this);
+    this.cartas = new Cartas(this);
     this.construcao = new Construcao(this);
     this.relocateFromLocked();
     this.ensureGeneratorsPlaced();

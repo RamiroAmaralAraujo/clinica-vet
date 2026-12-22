@@ -123,6 +123,19 @@ export const ALBUM: ColecaoDef[] = [
     ],
   },
   {
+    id: 'bairro',
+    nome: 'Gente do bairro',
+    premio: { moedas: 250, energia: 60 },
+    figurinhas: [
+      f('marina', 'Marina', 'marina-rosto'),
+      f('ceci', 'Ceci', 'ceci-rosto'),
+      f('raul', 'Seu Raul', 'raul-rosto'),
+      f('jorge', 'Mestre Jorge', 'jorge-rosto', 2),
+      f('nina', 'Nina', 'nina-rosto', 2),
+      f('helena', 'Helena', 'helena-rosto', 3),
+    ],
+  },
+  {
     id: 'clinica',
     nome: 'A clínica',
     premio: { moedas: 200, bau: 1 },

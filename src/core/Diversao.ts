@@ -16,7 +16,7 @@ import type { Order, OrderItem, SaveData, SaveDiversao } from './types';
 
 export type PainelDiversao =
   | 'cavar' | 'receita' | 'memoria' | 'pesca' | 'pergunta' | 'ladeira' | 'fasedodia' | 'bingo' | 'van' | 'lojinha'
-  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa' | 'carteirinha';
+  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa' | 'carteirinha' | 'cartas';
 
 export type Dica = 'certo' | 'lugar' | 'nao';
 
@@ -48,6 +48,7 @@ export function diversaoNova(): SaveDiversao {
     mutirao: { semana: '', eu: 0, pegos: [] },
     passeio: null,
     festa: { chave: '', enfeites: 0, pegos: [] },
+    cartas: [],
   };
 }
 
