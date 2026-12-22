@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COR_CAIXA, COR_LAMA, COR_REMEDIO, Combina, Fase, contarMapa, estadoDoMapa, faseAtual, totalDeEstrelas, multiplicadorDaCascata, progressoAposVitoria, type Peca } from '../src/core/combina';
 import { seeded } from '../src/core/rng';
-import { FASES, moedasDaFase, patinhasDaFase } from '../src/data/combina';
+import { APERTO_DA_VOLTA, FASES, moedasDaFase, noEspelho, patinhasDaFase, PRIMEIRA_VOLTA } from '../src/data/combina';
 import { RITMO } from '../src/data/combinaRitmo';
 
 // Cores 0..4. Grades pequenas escritas à mão; as peças novas que caem vêm do sorteio com semente.
@@ -602,15 +602,32 @@ describe('Combina Pet: pulguinhas, fases difíceis e prêmios', () => {
     }
   });
 
-  it('são 75 fases, cada uma com o seu ritmo, e uma em cada cinco é difícil', () => {
-    expect(FASES).toHaveLength(75);
-    expect(RITMO).toHaveLength(FASES.length);
-    expect(FASES.filter((f) => f.dificil).map((f) => f.numero)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75]);
+  it('são 75 fases na primeira volta, cada uma com o seu ritmo, e uma em cada cinco é difícil', () => {
+    expect(PRIMEIRA_VOLTA).toBe(75);
+    expect(RITMO).toHaveLength(PRIMEIRA_VOLTA);
+    FASES.forEach((f, i) => expect([f.numero, !!f.dificil]).toEqual([i + 1, (i + 1) % 5 === 0]));
     for (const f of FASES) {
       // só pede cor que cai nessa fase
       for (const o of f.objetivos) if (o.tipo === 'coletar') expect(o.cor).toBeLessThan(f.cores);
       expect(f.estrelas[0]).toBeLessThan(f.estrelas[1]);
       expect(f.estrelas[1]).toBeLessThan(f.estrelas[2]);
+    }
+  });
+
+  it('a segunda volta espelha as fases 16 a 75, com menos jogadas', () => {
+    expect(FASES).toHaveLength(135);
+    const [antes, depois] = [FASES[15], FASES[75]];
+    expect(depois.numero).toBe(76);
+    if (antes.jogadas) expect(depois.jogadas).toBe(Math.round(antes.jogadas * APERTO_DA_VOLTA));
+    // virar duas vezes volta ao desenho original, com esteiras e portais no lugar
+    for (const f of FASES.slice(0, 75)) {
+      const dobro = noEspelho(noEspelho(f, 1), 1);
+      expect(dobro.mapa).toEqual(f.mapa);
+      expect(dobro.portais).toEqual(f.portais);
+      for (const { de, para } of noEspelho(f, 1).portais ?? []) {
+        expect(noEspelho(f, 1).mapa![para.r][para.c]).not.toBe('x');
+        expect(de.c).toBeLessThan(8);
+      }
     }
   });
 

@@ -5,7 +5,10 @@ import { writeFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { COR_CAIXA, COR_LAMA, COR_REMEDIO, Combina, Fase, type FaseDef, type Pos } from '../src/core/combina';
-import { COLUNAS, FASES, LINHAS } from '../src/data/combina';
+import { COLUNAS, FASES as TODAS, LINHAS, PRIMEIRA_VOLTA } from '../src/data/combina';
+
+// a segunda volta herda o ritmo da primeira
+const FASES = TODAS.slice(0, PRIMEIRA_VOLTA);
 
 const PARTIDAS = Number(process.argv[2] ?? 160);
 const TETO = 70; // jogadas em que o simulado desiste

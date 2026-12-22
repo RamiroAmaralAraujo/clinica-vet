@@ -61,7 +61,7 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 - Especiais trocadas entre si fazem combos: listrada + listrada = cruz, listrada + brilhante = 3 linhas e 3 colunas, brilhante + brilhante = 5x5, novelo + peça = todas daquela cor, novelo + novelo = tabuleiro inteiro.
 - Peças que caem e combinam sozinhas (cascata) multiplicam os pontos.
 - Cada fase é uma sessão de fisioterapia de um paciente, com objetivo (pontos ou coletar petiscos), limite de jogadas e 3 estrelas. Jogadas que sobram viram 250 pontos cada. A primeira vitória paga bem (`moedasDaFase`, `patinhasDaFase`), repetir paga pouco, e uma em cada cinco fases é difícil e paga em dobro.
-- As 75 fases ficam em `src/data/combina.ts` (`BASES`). O limite de jogadas e os pontos das estrelas ficam em `combinaRitmo.ts`, gerado por `npm run calibrar` (um jogador simulado joga cada fase muitas vezes). Mudou uma fase ou uma regra? Rode de novo.
+- As 75 fases da primeira volta ficam em `src/data/combina.ts` (`BASES`); as 76 a 135 são as de 16 a 75 no espelho, com menos jogadas (`noEspelho`). O limite de jogadas e os pontos das estrelas ficam em `combinaRitmo.ts`, gerado por `npm run calibrar` (um jogador simulado joga cada fase muitas vezes). Mudou uma fase ou uma regra? Rode de novo.
 - **Pulguinhas** (`Peca.pulga`, letra `p` no mapa): somem junto com a peça combinada; as que sobram pulam para uma vizinha depois de cada jogada.
 
 ## História
