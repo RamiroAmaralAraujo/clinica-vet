@@ -8,6 +8,7 @@ import {
 } from '../data/diversao';
 import { OBJETOS } from '../data/construcao';
 import type { Premio } from '../data/premios';
+import { prontuarioParaGuardar } from './prontuarios';
 import { levelDef, unlockedChains } from '../data/progression';
 import { diaDe, semanaDe } from './dia';
 import type { Game } from './Game';
@@ -17,7 +18,7 @@ import type { Order, OrderItem, SaveData, SaveDiversao } from './types';
 
 export type PainelDiversao =
   | 'cavar' | 'receita' | 'memoria' | 'pesca' | 'pergunta' | 'ladeira' | 'fasedodia' | 'bingo' | 'van' | 'lojinha'
-  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa' | 'carteirinha' | 'cartas' | 'plantao' | 'ajudantes';
+  | 'mutirao' | 'passeio' | 'charme' | 'temas' | 'historias' | 'foto' | 'festa' | 'carteirinha' | 'cartas' | 'plantao' | 'ajudantes' | 'prontuarios';
 
 export type Dica = 'certo' | 'lugar' | 'nao';
 
@@ -578,6 +579,7 @@ export class Diversao {
   pendentes(now = Date.now()): PainelDiversao[] {
     if (!this.aberta()) return [];
     const out: PainelDiversao[] = [];
+    if (prontuarioParaGuardar(this.game)) out.push('prontuarios');
     if (this.podeMemoria(now)) out.push('memoria');
     if (this.podeResponder(now)) out.push('pergunta');
     if (this.s.ingressos >= 10) out.push('cavar');

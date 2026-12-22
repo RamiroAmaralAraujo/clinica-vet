@@ -1506,8 +1506,10 @@ export class BoardScene extends Phaser.Scene {
 
   /** Sem energia (ou toque no contador): o lanche da Fabrine troca moedas por energia. */
   private showEnergyShop() {
-    const p = popupFrame(this, 'Energia', 600, 640, () => this.nextPopup(), { cy: 620 });
-    const { card } = p;
+    const p = popupFrame(this, 'Energia', 600, this.g.diversao.aberta() ? 760 : 640, () => this.nextPopup(), { cy: 620 });
+    const { card: base } = p;
+    const card = this.add.container(0, this.g.diversao.aberta() ? -60 : 0);
+    base.add(card);
     const glow = this.add.image(0, -130, 'brilho').setDisplaySize(330, 330).setTint(0x9be3f0);
     const ic = this.add.image(0, -130, 'hud-energia').setDisplaySize(190, 190);
     this.tweens.add({ targets: ic, scale: ic.scale * 1.06, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -1530,6 +1532,16 @@ export class BoardScene extends Phaser.Scene {
     }, 32);
     btn.add(this.add.image(130, -3, 'hud-moeda').setDisplaySize(46, 46));
     card.add(btn);
+    // os jogos rápidos usam ingressos, não energia: dá para continuar brincando enquanto ela volta
+    if (!this.g.diversao.aberta()) return;
+    const n = this.g.state.diversao.ingressos;
+    const jogar = button(this, 0, 312, 400, 76, n ? `     Jogar com ${n} ingresso${n === 1 ? '' : 's'}` : '     Ver os desafios', COR.roxo, COR.roxoBorda, () => {
+      p.layer.destroy();
+      this.nextPopup();
+      abrirDiversao(this);
+    }, 26);
+    jogar.add(this.add.image(-160, -3, 'ingresso').setDisplaySize(50, 50));
+    card.add(jogar);
   }
 
   /** Livro de coleção: tudo o que já foi descoberto em cada cadeia. Item brilhando tem prêmio para pegar. */

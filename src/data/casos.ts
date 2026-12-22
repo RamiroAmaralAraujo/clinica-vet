@@ -20,6 +20,8 @@ export interface CasoDef {
 const c = (level: number) => ({ chain: 'curativos' as const, level });
 const r = (level: number) => ({ chain: 'remedios' as const, level });
 const p = (level: number) => ({ chain: 'petshop' as const, level });
+/** Fisioterapia abre no nível 12, perto do fim do capítulo 4 (quem ainda não abriu recebe na última família que tem). */
+const f = (level: number) => ({ chain: 'fisio' as const, level });
 
 export const CASOS: CasoDef[] = [
   // capítulo 1: as seis paradas do carro prateado
@@ -46,7 +48,7 @@ export const CASOS: CasoDef[] = [
   // capítulo 5: a Rede do outro lado da rua
   { id: 'c5_unica', capitulo: 5, quando: { atendidos: 10 }, quem: 'marina', patientId: 'gato', pet: 'Canela', titulo: 'A única consulta do dia', itens: [r(7), p(6)], premio: { energia: 30, presente: 1 } },
   { id: 'c5_gratis', capitulo: 5, quando: { atendidos: 20 }, quem: 'marina', patientId: 'hamster', pet: 'Fubá', titulo: 'O barato que saiu caro', itens: [r(7), c(6), p(6)], premio: { energia: 30, figurinhas: 2 } },
-  { id: 'c5_estrela', capitulo: 5, quando: { atendidos: 30 }, quem: 'antonio', patientId: 'gato', pet: 'Estrela', titulo: 'Estrela não quer levantar', itens: [c(7), r(6), p(6)], premio: { energia: 35, tesoura: 1 } },
+  { id: 'c5_estrela', capitulo: 5, quando: { atendidos: 30 }, quem: 'antonio', patientId: 'gato', pet: 'Estrela', titulo: 'Estrela não quer levantar', itens: [f(6), r(6), p(6)], premio: { energia: 35, tesoura: 1 } },
   { id: 'c5_entrevista', capitulo: 5, quando: { atendidos: 40 }, quem: 'nina', patientId: 'gato', pet: 'Vinheta', titulo: 'Entrevista com a Vinheta', itens: [r(7), p(7)], premio: { energia: 40, bau: 1 } },
   // capítulo 6: a tosse
   { id: 'c6_caramelo', capitulo: 6, quando: { atendidos: 10 }, quem: 'ceci', patientId: 'cao', pet: 'Caramelo', titulo: 'A tosse do Caramelo', itens: [r(7), r(6)], premio: { energia: 30, presente: 1 } },
@@ -54,27 +56,27 @@ export const CASOS: CasoDef[] = [
   { id: 'c6_toldo', capitulo: 6, quando: { atendidos: 30 }, quem: 'jorge', patientId: 'salsicha', pet: 'Prego', titulo: 'Prego tosse no toldo', itens: [r(7), p(6), c(6)], premio: { energia: 35, figurinhas: 2 } },
   { id: 'c6_ultima', capitulo: 6, quando: { atendidos: 40 }, quem: 'helena', patientId: 'yorkshire', pet: 'Cláusula', titulo: 'A última tosse', itens: [r(8), c(6)], premio: { energia: 40, bau: 1 } },
   // capítulo 7: o apagão
-  { id: 'c7_gerador', capitulo: 7, quando: { atendidos: 10 }, quem: 'jorge', patientId: 'salsicha', pet: 'Prego', titulo: 'Prego e o gerador', itens: [c(7), p(6), r(6)], premio: { energia: 30, presente: 1 } },
+  { id: 'c7_gerador', capitulo: 7, quando: { atendidos: 10 }, quem: 'jorge', patientId: 'salsicha', pet: 'Prego', titulo: 'Prego e o gerador', itens: [c(7), f(6), r(6)], premio: { energia: 30, presente: 1 } },
   { id: 'c7_trovao', capitulo: 7, quando: { atendidos: 20 }, quem: 'antonio', patientId: 'gato', pet: 'Estrela', titulo: 'Estrela com medo do trovão', itens: [r(7), p(7)], premio: { energia: 35, tesoura: 1 } },
   { id: 'c7_apagao', capitulo: 7, quando: { atendidos: 28 }, quem: 'vitor', patientId: 'cao', pet: 'Relâmpago', titulo: 'A noite do apagão', itens: [c(8), r(7)], premio: { energia: 50, coringa: 1 } },
-  { id: 'c7_alta', capitulo: 7, quando: { atendidos: 40 }, quem: 'vitor', patientId: 'cao', pet: 'Relâmpago', titulo: 'A alta do Relâmpago', itens: [r(7), c(7), p(7)], premio: { energia: 50, bau: 1 } },
+  { id: 'c7_alta', capitulo: 7, quando: { atendidos: 40 }, quem: 'vitor', patientId: 'cao', pet: 'Relâmpago', titulo: 'A alta do Relâmpago', itens: [f(7), c(7), p(7)], premio: { energia: 50, bau: 1 } },
   // capítulo 8: a estrada e o rio
   { id: 'c8_remo', capitulo: 8, quando: { atendidos: 11 }, quem: 'zeca', patientId: 'cao', pet: 'Remo', titulo: 'O cachorro que não comia', itens: [r(7), p(7), c(6)], premio: { energia: 35, presente: 1 } },
   { id: 'c8_tainha', capitulo: 8, quando: { atendidos: 22 }, quem: 'zeca', patientId: 'gato', pet: 'Tainha', titulo: 'A gata da enchente', itens: [c(7), r(7), p(6)], premio: { energia: 40, figurinhas: 2 } },
   { id: 'c8_mare', capitulo: 8, quando: { atendidos: 34 }, quem: 'teo', patientId: 'coelho', pet: 'Maré', titulo: 'Os coelhos ilhados', itens: [r(8), p(6)], premio: { energia: 40, tesoura: 1 } },
-  { id: 'c8_ponte', capitulo: 8, quando: { atendidos: 45 }, quem: 'jorge', patientId: 'salsicha', pet: 'Prego', titulo: 'Prego inaugura a ponte', itens: [c(8), p(7)], premio: { energia: 50, bau: 1 } },
+  { id: 'c8_ponte', capitulo: 8, quando: { atendidos: 45 }, quem: 'jorge', patientId: 'salsicha', pet: 'Prego', titulo: 'Prego inaugura a ponte', itens: [f(7), c(7), p(6)], premio: { energia: 50, bau: 1 } },
   // capítulo 9: as medalhas
-  { id: 'c9_quitanda', capitulo: 9, quando: { atendidos: 11 }, quem: 'raul', patientId: 'yorkshire', pet: 'Duquesa', titulo: 'Medalhas na quitanda', itens: [p(7), c(7), r(6)], premio: { energia: 40, presente: 1 } },
+  { id: 'c9_quitanda', capitulo: 9, quando: { atendidos: 11 }, quem: 'raul', patientId: 'yorkshire', pet: 'Duquesa', titulo: 'Medalhas na quitanda', itens: [p(7), f(7), r(6)], premio: { energia: 40, presente: 1 } },
   { id: 'c9_cheque', capitulo: 9, quando: { atendidos: 22 }, quem: 'marina', patientId: 'hamster', pet: 'Fubá', titulo: 'Fubá roeu um cheque', itens: [r(8), p(6), c(6)], premio: { energia: 45, figurinhas: 2 } },
   { id: 'c9_aovivo', capitulo: 9, quando: { atendidos: 34 }, quem: 'nina', patientId: 'gato', pet: 'Vinheta', titulo: 'Ao vivo com a Vinheta', itens: [p(8), r(7)], premio: { energia: 45, coringa: 1 } },
   { id: 'c9_carteiro', capitulo: 9, quando: { atendidos: 45 }, quem: 'ceci', patientId: 'cao', pet: 'Caramelo', titulo: 'O carteiro das medalhas', itens: [c(8), r(7), p(7)], premio: { energia: 50, bau: 1 } },
   // capítulo 10: a equipe, a votação e a festa
   { id: 'c10_chefia', capitulo: 10, quando: { atendidos: 10 }, quem: 'bia', patientId: 'coelho', pet: 'Nuvem', titulo: 'A primeira chefia da Bia', itens: [r(8), c(7)], premio: { energia: 45, presente: 2 } },
-  { id: 'c10_trinta', capitulo: 10, quando: { atendidos: 20 }, quem: 'vitor', patientId: 'cao', pet: 'Relâmpago', titulo: 'Consulta de trinta minutos', itens: [c(8), p(7), r(6)], premio: { energia: 45, tesoura: 1 } },
-  { id: 'c10_busca', capitulo: 10, quando: { atendidos: 30 }, quem: 'lurdes', patientId: 'salsicha', pet: 'Pingo', titulo: 'Pingo busca a doutora', itens: [p(8), c(8)], premio: { energia: 60, bau: 1 } },
+  { id: 'c10_trinta', capitulo: 10, quando: { atendidos: 20 }, quem: 'vitor', patientId: 'cao', pet: 'Relâmpago', titulo: 'Consulta de trinta minutos', itens: [f(8), c(7), r(6)], premio: { energia: 45, tesoura: 1 } },
+  { id: 'c10_busca', capitulo: 10, quando: { atendidos: 30 }, quem: 'lurdes', patientId: 'salsicha', pet: 'Pingo', titulo: 'Pingo busca a doutora', itens: [f(8), c(8)], premio: { energia: 60, bau: 1 } },
   { id: 'c10_remo', capitulo: 10, quando: { atendidos: 40 }, quem: 'zeca', patientId: 'cao', pet: 'Remo', titulo: 'Remo cruza a cidade', itens: [p(8), r(8)], premio: { energia: 60, figurinhas: 3 } },
   { id: 'c10_vespera', capitulo: 10, quando: { atendidos: 50 }, quem: 'helena', patientId: 'yorkshire', pet: 'Cláusula', titulo: 'A véspera da votação', itens: [r(8), c(8), p(7)], premio: { energia: 75, coringa: 2 } },
-  { id: 'c10_duque', capitulo: 10, quando: { atendidos: 60 }, quem: 'otavia', patientId: 'cao', pet: 'Duque Segundo', titulo: 'A primeira consulta da Otávia', itens: [r(8), c(8), p(8)], premio: { moedas: 5000, energia: 100, bau: 2 } },
+  { id: 'c10_duque', capitulo: 10, quando: { atendidos: 60 }, quem: 'otavia', patientId: 'cao', pet: 'Duque Segundo', titulo: 'A primeira consulta da Otávia', itens: [r(8), f(8), p(8)], premio: { moedas: 5000, energia: 100, bau: 2 } },
 ];
 
 export const ULTIMO_CAPITULO = 10;
