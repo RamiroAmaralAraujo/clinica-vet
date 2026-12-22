@@ -1903,11 +1903,12 @@ export class CombinaScene extends Phaser.Scene {
 
   private linhaObjetivos(c: Phaser.GameObjects.Container, y: number, falta: boolean) {
     const objs = this.fase.def.objetivos;
+    const doComeco = new Fase(this.fase.def); // a espuma que já está no tabuleiro conta: o número é o mesmo do placar
     const larg = Math.min(250, 560 / objs.length); // com 3 ou 4 objetivos, mais juntinhos
     const tam = objs.length > 3 ? 54 : 70;
     objs.forEach((o, k) => {
       const x = (k - (objs.length - 1) / 2) * larg;
-      const n = falta ? this.fase.falta(o) : o.tipo === 'pontos' ? o.valor : o.qtd;
+      const n = (falta ? this.fase : doComeco).falta(o);
       const ic = this.add.image(x - 35, y, this.iconeObjetivo(o)).setDisplaySize(tam, tam);
       const t = outlinedText(this, x + 8, y, n.toLocaleString('pt-BR'), 32, TXT.texto, '#ffffff').setOrigin(0, 0.5);
       c.add([ic, t]);

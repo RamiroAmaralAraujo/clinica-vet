@@ -43,3 +43,5 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Decisões do bairro | De tempos em tempos um vizinho espera na calçada com um pedido: 16 situações, dois caminhos em cada uma e nenhum errado. Alguns atendimentos depois ele volta para contar no que deu, com um presente que depende da escolha | No ar |
 | Salão da câmara | A votação do capítulo 10 ganhou o cenário próprio | No ar |
 | Vila à beira do rio | O capítulo 8 ganhou o cenário próprio, que também aparece no Combina Pet (fases 121 a 130). A câmara é o fundo das fases 131 a 135 | No ar |
+| Falas sempre inteiras | Nas conversas, uma fala comprida diminui a letra até caber na caixa: a confissão do Seu Antônio, no capítulo 7, passava da borda | No ar |
+| Espuma com o número certo | O painel de início da fase mostrava um número de espumas e o placar, outro. Agora os dois mostram quantas faltam | No ar |

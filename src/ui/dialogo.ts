@@ -187,6 +187,11 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
       scene.tweens.add({ targets: fita, scale: 1, duration: 220, ease: 'Back.Out' });
     }
     completo = f.texto;
+    // fala comprida (ou letra mais larga, como a do iPhone): diminui até caber na caixa
+    for (let tam = 29; tam >= 21; tam -= 2) {
+      texto.setFontSize(tam).setText(completo);
+      if (texto.height <= 172) break;
+    }
     texto.setText('');
     let n = 0;
     digitando = scene.time.addEvent({
