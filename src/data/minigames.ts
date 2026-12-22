@@ -1,7 +1,7 @@
 // Os minigames da cidade: cada um tem um ícone no mapa e uma tela própria (src/scenes/minigames).
 // As regras de prêmio e progresso ficam em src/core/minigames.ts; as de cada jogo, em src/core/<jogo>.ts.
 
-export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia';
+export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala';
 
 export interface MinigameDef {
   id: MinigameId;
@@ -42,6 +42,10 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'ambulancia', nome: 'Ambulância no trânsito', icone: 'mg-ambulancia', desdeCapitulo: 3, lugar: { x: 1330, y: 660 }, fundo: 'fundo-bairro',
     como: 'Cada carro só anda na própria rua. Deslize todos até abrir caminho para a ambulância!',
+  },
+  {
+    id: 'sala', nome: 'Sala de espera', icone: 'mg-sala', desdeCapitulo: 3, lugar: { x: 215, y: 620 }, fundo: 'fundo-espera',
+    como: 'Coração: vizinhos, do lado ou na frente. Placa vermelha: separados. Sol: na fileira da janela!',
   },
 ];
 

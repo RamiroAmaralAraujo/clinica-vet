@@ -85,6 +85,16 @@ def carros_do_transito():
     c.crop(c.getbbox()).save(os.path.join(DESTINO, 'clinica-chegada.webp'), quality=90, method=6)
 
 
+def icone_da_sala():
+    q = Image.new('RGBA', (620, 520))
+    pol = Image.open(os.path.join(ORIGEM, 'poltrona.png')).convert('RGBA')
+    pol = pol.crop(pol.getbbox()).resize((470, 490), Image.LANCZOS)
+    q.alpha_composite(pol, (75, 30))
+    g = Image.open(os.path.join(DESTINO, 'paciente-gato.webp')).convert('RGBA').resize((302, 390), Image.LANCZOS)
+    q.alpha_composite(g, (165, 0))
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'sala.webp'), quality=90, method=6)
+
+
 def main():
     so = set(sys.argv[1:])
     os.makedirs(DESTINO, exist_ok=True)
@@ -121,6 +131,8 @@ def main():
         mascote_na_bola()
     if not so or 'transito' in so:
         carros_do_transito()
+    if not so or 'sala' in so:
+        icone_da_sala()
     print('ok')
 
 

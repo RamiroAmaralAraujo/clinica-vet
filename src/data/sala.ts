@@ -1,0 +1,18 @@
+// Conteúdo da Sala de espera: quem são os pacientes e o tamanho do problema de cada fase.
+export const PACIENTES_DA_SALA = ['cachorro', 'gato', 'coelho', 'hamster', 'salsicha', 'yorkshire'];
+
+export interface CfgSala {
+  linhas: number;
+  colunas: number;
+  vasos: number; // lugares ocupados por plantas
+  pacientes: number;
+  pedidos: number;
+}
+
+export function faseDaSala(n: number): CfgSala {
+  if (n <= 2) return { linhas: 2, colunas: 2, vasos: 0, pacientes: 3 + (n > 1 ? 1 : 0), pedidos: 2 };
+  if (n <= 5) return { linhas: 2, colunas: 3, vasos: n > 3 ? 0 : 1, pacientes: 4, pedidos: 3 };
+  if (n <= 9) return { linhas: 2, colunas: 3, vasos: 0, pacientes: 5, pedidos: 4 };
+  if (n <= 14) return { linhas: 2, colunas: 3, vasos: 0, pacientes: 6, pedidos: 5 };
+  return { linhas: 3, colunas: 3, vasos: n % 2 ? 2 : 3, pacientes: 6, pedidos: 6 };
+}
