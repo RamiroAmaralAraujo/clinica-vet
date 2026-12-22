@@ -14,8 +14,8 @@ from otimizar_contorno import contornar
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 ORIGEM = os.path.join(RAIZ, 'arte', 'renders', 'minigames')
 DESTINO = os.path.join(RAIZ, 'public', 'assets', 'minigames')
-GRANDES = {'banheira': 1000}
-SEM_CONTORNO = {'banheira'}
+GRANDES = {'banheira': 1000, 'bola-fisio': 640}
+SEM_CONTORNO = {'banheira', 'bola-fisio'}
 PREVIAS = os.path.join(RAIZ, 'arte', 'meshy', 'previas', 'corrida')  # de arte/meshy/corrida.py
 PACIENTES = ['cachorro', 'coelho', 'gato', 'hamster', 'salsicha', 'yorkshire']
 
@@ -33,6 +33,26 @@ def mascote_de_lado():
     pe = max(c[3] for c in caixas[12:]) - y0
     print('mascote-lado: quadro', w, h, 'pé', pe, 'px por metro', 512 / 1.7)
     contornar(ims[0].crop(ims[0].getbbox()), 256).save(os.path.join(DESTINO, 'corrida.webp'), quality=90, method=6)
+
+
+def mascote_na_bola():
+    ims = [Image.open(os.path.join(PREVIAS, f'bola-{i:02d}.png')).convert('RGBA') for i in range(1, 10)]
+    caixas = [im.getbbox() for im in ims]
+    x0, y0, x1, y1 = min(c[0] for c in caixas) - 1, min(c[1] for c in caixas) - 1, max(c[2] for c in caixas) + 1, max(c[3] for c in caixas) + 1
+    w, h = x1 - x0, y1 - y0
+    folha = Image.new('RGBA', (w * 3, h * 3))
+    for i, im in enumerate(ims):
+        folha.alpha_composite(im.crop((x0, y0, x1, y1)), (i % 3 * w, i // 3 * h))
+    folha.save(os.path.join(DESTINO, 'mascote-equilibrio.webp'), quality=90, method=6)
+    print('mascote-equilibrio: quadro', w, h, 'pe', max(c[3] for c in caixas[:8]) - y0, 'meio', 320 - x0)
+    # icone: ele em cima da bola
+    bola = Image.open(os.path.join(ORIGEM, 'bola-fisio.png')).convert('RGBA')
+    bola = bola.crop(bola.getbbox()).resize((420, 420), Image.LANCZOS)
+    q = Image.new('RGBA', (560, 800))
+    cao = ims[0].crop(ims[0].getbbox())
+    q.alpha_composite(bola, (70, cao.height - 34))
+    q.alpha_composite(cao, ((560 - cao.width) // 2, 0))
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'fisio.webp'), quality=90, method=6)
 
 
 def main():
@@ -67,6 +87,8 @@ def main():
         im.save(os.path.join(DESTINO, arq[:-4] + '.webp'), quality=86, method=6)
     if os.path.isdir(PREVIAS) and (not so or 'mascote-lado' in so):
         mascote_de_lado()
+    if os.path.isdir(PREVIAS) and (not so or 'mascote-equilibrio' in so):
+        mascote_na_bola()
     print('ok')
 
 

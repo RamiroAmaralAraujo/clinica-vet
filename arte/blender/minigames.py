@@ -120,6 +120,22 @@ def caixas():
     return juntar('Caixas', p)
 
 
+# ======================= FISIOTERAPIA NA BOLA =======================
+
+def bola_fisio():
+    """A bola azul e roxa do mascote, com os frisos da borracha."""
+    azul, roxo = mat('BolaAzul', '#5cc4ee', rug=0.28, brilho=0.6), mat('BolaRoxa', '#8a52c4', rug=0.28, brilho=0.6)
+    b = esfera('Bola', (0, 0, 0), 1, material=azul)
+    b.data.materials.append(roxo)
+    for f in b.data.polygons:
+        f.material_index = 1 if f.center.z < -0.13 else 0
+    p = [b]
+    for k in range(9):
+        z = -0.8 + k * 0.2
+        p.append(toro('Friso', (0, 0, z), math.sqrt(1 - z * z), 0.014, mat('Friso1', '#3f9fd0', rug=0.4) if z > -0.13 else mat('Friso2', '#6a3aa4', rug=0.4)))
+    return juntar('BolaFisio', p)
+
+
 _FRENTE = {'giro': 0, 'elevacao': 8}
 MINIGAMES = {
     'banho': [
@@ -133,6 +149,7 @@ MINIGAMES = {
         ('banheira', banheira, {'giro': 0, 'elevacao': 12, 'res': 1024}),
     ],
     'corrida': [('cone', cone_de_rua, _FRENTE), ('hidrante', hidrante, _FRENTE), ('lixeira', lixeira, _FRENTE), ('caixas', caixas, _FRENTE)],
+    'fisio': [('bola-fisio', bola_fisio, {'giro': 0, 'elevacao': 10, 'res': 768})],
 }
 
 if __name__ == '__main__':

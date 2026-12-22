@@ -86,7 +86,7 @@ def girar(arm, osso, graus, eixo='Y'):
     bpy.context.view_layer.update()
 
 
-def mascote():
+def mascote(na_bola=False):
     """Eixo Y do modelo: positivo leva as patas para a frente. As poses são feitas com ele olhando para -x; o suporte vira depois."""
     sup = importar('mascote/mascote-parado.glb')
     arm = next(o for o in cena.objects if o.type == 'ARMATURE')
@@ -94,7 +94,7 @@ def mascote():
     cena.frame_set(0)
     ev = malha.evaluated_get(bpy.context.evaluated_depsgraph_get())
     base = min((ev.matrix_world @ v.co).z for v in ev.data.vertices)
-    preparar(1.7, 0.5, 512)
+    preparar(1.7, 0.5, 640 if na_bola else 512)
     arm.animation_data_clear()
     bpy.context.view_layer.update()
     inicial = {b.name: b.matrix_basis.copy() for b in arm.pose.bones}
@@ -118,6 +118,12 @@ def mascote():
         sup.rotation_euler.z = R(180 - 16)
         render(nome)
 
+    if na_bola:  # patas juntas, para caber em cima da bola de fisioterapia
+        for i in range(8):
+            f = 2 * math.pi * i / 8
+            quadro(f'bola-{i + 1:02d}', -24, 26, 1.2 * math.sin(f), -6 - 5 * math.sin(f), 14 + 24 * math.sin(2 * f), 0, dif=5)
+        quadro('bola-09', 26, -20, 14, -46, 40, 0, dif=14)  # escorregando
+        return
     n = 10
     for i in range(n):
         f = 2 * math.pi * i / n
@@ -168,6 +174,9 @@ quer = lambda n: not filtro or any(f in n for f in filtro)
 if quer('corre'):
     nova()
     mascote()
+if quer('bola'):
+    nova()
+    mascote(na_bola=True)
 for nome in RUA:
     if quer(nome):
         nova()

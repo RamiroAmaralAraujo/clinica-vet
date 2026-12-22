@@ -3,10 +3,12 @@ import type * as Phaser from 'phaser';
 import { cenaDoMinigame, type MinigameId } from '../../data/minigames';
 import { BanhoScene } from './BanhoScene';
 import { CorridaScene } from './CorridaScene';
+import { VacinaScene } from './VacinaScene';
 
 const TELAS: Record<MinigameId, new () => Phaser.Scene> = {
   banho: BanhoScene,
   corrida: CorridaScene,
+  vacina: VacinaScene,
 };
 
 export const CENAS_DE_MINIGAME: Record<string, new () => Phaser.Scene> = Object.fromEntries(

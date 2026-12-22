@@ -6,6 +6,7 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | --- | --- | --- | --- |
 | Banho e tosa | Esfregar, enxaguar, secar e pôr o laço que o bichinho pediu. A partir da fase 2 há pulgas para pegar; a partir da 4, ele se sacode. | banho pronto, laço certo, rapidez | capítulo 2 |
 | Corrida do mascote | Tocar pula, tocar de novo no ar pula mais alto. Ossinhos valem pontos; três tropeços terminam. Jogo de recorde. | metas de pontos em `CORRIDA.metas` | capítulo 2 |
+| Vacina na hora certa | Tocar na seringa quando o ponteiro passa no verde. O mimo do balão acalma; nervoso, o ponteiro corre e o verde encolhe. | três menos o número de sustos | capítulo 2 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
 
