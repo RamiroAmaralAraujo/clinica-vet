@@ -22,6 +22,7 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | Bandagem colorida | Puxar cada faixa entre as pontas da mesma cor, sem cruzar, até cobrir a pata inteira. Fases por semente, sempre com solução. | gestos além de um por faixa: `BANDAGEM.folga` | capítulo 4 |
 | Desfaz-nó | Arrastar os pontos do músculo até nenhum fio cruzar com outro; ponto com parafuso não anda. Fases por semente, sempre com solução. | movimentos perto do número de pontos; a dica custa 3 | capítulo 4 |
 | Onda certa | Ultrassom: arrastar altura, largura e (fase 6 em diante) posição até a onda encaixar na do paciente e segurar um instante. Nas fases altas a onda respira. | tempo por área: `ONDA.tempo` | capítulo 4 |
+| Quente e frio | Virar gel de um pote no outro até separar as cores; só junta com a mesma cor. Em algumas fases as camadas de baixo começam escondidas. Fases por semente, sempre com solução. | viradas perto da solução achada; a dica custa 3 | capítulo 5 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
 

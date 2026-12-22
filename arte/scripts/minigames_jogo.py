@@ -285,6 +285,27 @@ def icone_da_onda():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'onda.webp'), quality=90, method=6)
 
 
+def icone_do_gel():
+    """Dois potes de gel: um quente, outro frio."""
+    q = Image.new('RGBA', (600, 600))
+    d = ImageDraw.Draw(q)
+    esc = '#4a2a6a'
+    for x, cor, clara in ((40, '#f0384f', '#ff8a97'), (320, '#2f8bff', '#93c4ff')):
+        d.rounded_rectangle((x, 90, x + 240, 560), 66, fill=esc)
+        d.rounded_rectangle((x + 22, 112, x + 218, 538), 48, fill='#eaf6ff')
+        d.rounded_rectangle((x + 22, 230, x + 218, 538), 48, fill=cor)
+        d.rectangle((x + 22, 230, x + 218, 300), fill=cor)
+        d.ellipse((x + 22, 208, x + 218, 254), fill=clara)
+        d.rounded_rectangle((x - 18, 50, x + 258, 130), 30, fill=esc)
+        d.rounded_rectangle((x, 68, x + 240, 112), 18, fill='#ffffff')
+    # chama e floco
+    d.ellipse((104, 360, 216, 480), fill='#ffffff')
+    d.polygon([(108, 402), (212, 402), (170, 288)], fill='#ffffff')
+    for a, b in (((440, 310), (440, 480)), ((366, 352), (514, 438)), ((514, 352), (366, 438))):
+        d.line([a, b], fill='#ffffff', width=24)
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'gel.webp'), quality=90, method=6)
+
+
 def icone_da_trilha():
     """Aparelho de eletroterapia com um raio e o fio colorido."""
     q = Image.new('RGBA', (600, 600))
@@ -363,6 +384,8 @@ def main():
         icone_do_desfazno()
     if not so or 'onda' in so:
         icone_da_onda()
+    if not so or 'gel' in so:
+        icone_do_gel()
     print('ok')
 
 

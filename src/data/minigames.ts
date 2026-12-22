@@ -1,7 +1,7 @@
 // Os minigames da cidade: cada um tem um ícone no mapa e uma tela própria (src/scenes/minigames).
 // As regras de prêmio e progresso ficam em src/core/minigames.ts; as de cada jogo, em src/core/<jogo>.ts.
 
-export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura' | 'laser' | 'cavaletes' | 'bandagem' | 'desfazno' | 'onda';
+export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura' | 'laser' | 'cavaletes' | 'bandagem' | 'desfazno' | 'onda' | 'gel';
 
 export interface MinigameDef {
   id: MinigameId;
@@ -90,6 +90,10 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'onda', nome: 'Onda certa', icone: 'mg-onda', desdeCapitulo: 4, lugar: { x: 1510, y: 1190 }, fundo: 'fundo-consultorio',
     como: 'Arraste os controles até a sua onda encaixar na linha branca, e segure um pouquinho!',
+  },
+  {
+    id: 'gel', nome: 'Quente e frio', icone: 'mg-gel', desdeCapitulo: 5, lugar: { x: 1100, y: 830 }, fundo: 'fundo-consultorio',
+    como: 'Toque num pote e depois em outro para virar o gel. Só junta com a mesma cor. Deixe cada pote com uma cor só!',
   },
 ];
 
