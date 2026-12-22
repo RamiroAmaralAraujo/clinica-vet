@@ -2,6 +2,7 @@
 import * as Phaser from 'phaser';
 import { fundoReserva, PERSONAGENS, type CenaDef, type Fala, type FundoId } from '../data/historia';
 import { COR, TXT } from './paleta';
+import { comFundo } from './fundos';
 import { FONT, outlinedText, ribbon } from './kit';
 
 import { ALTURA, cobrir, FOLGA, W, H } from './tela';
@@ -32,7 +33,15 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
   const fundoLayer = scene.add.container(0, 0);
   layer.add(fundoLayer);
   let fundoAtual = '';
+  let querido = '';
+  // o cenário pode ainda estar chegando: a conversa segue e ele aparece quando ficar pronto
   const montarFundo = (pedido: FundoId) => {
+    querido = pedido;
+    comFundo(scene, pedido, () => {
+      if (querido === pedido && layer.active) pintarFundo(pedido);
+    });
+  };
+  const pintarFundo = (pedido: FundoId) => {
     // pintura que não carregou: entra outra parecida
     const fundo = pedido === 'fachada' || scene.textures.exists(pedido) ? pedido : fundoReserva(pedido);
     if (fundo === fundoAtual) return;
@@ -61,6 +70,7 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
     scene.tweens.add({ targets: novo, alpha: 1, duration: 400, onComplete: () => velhos.forEach((v) => v.destroy()) });
   };
   montarFundo(cena.fundo);
+  for (const f of cena.falas) if (f.fundo) comFundo(scene, f.fundo, () => {});
   const veu = scene.add.graphics();
   veu.fillGradientStyle(COR.noite, COR.noite, COR.noite, COR.noite, 0, 0, 0.85, 0.85).fillRect(0, 560, W, H + FOLGA - 560);
   const toque = scene.add.rectangle(W / 2, H / 2, W, ALTURA, 0, 0).setInteractive();

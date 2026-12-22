@@ -14,6 +14,7 @@ import {
 } from '../data/premios';
 import { boasVindas } from '../ui/boasVindas';
 import { FONT, closeButton, hudPill, outlinedText, plainText, popupFrame, ribbon, type Popup, mostrarMoedas } from '../ui/kit';
+import { pedirFundos } from '../ui/fundos';
 import { confettiFx } from '../ui/fx';
 import { COR, TXT } from '../ui/paleta';
 import { encaixada, fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
@@ -62,6 +63,10 @@ export class PremiosScene extends Phaser.Scene {
     this.de = d.de;
     this.painel = d.painel;
     this.pagina = 0;
+  }
+
+  preload() {
+    if (!this.painel) pedirFundos(this, ['fundo-praca-festa']);
   }
 
   create() {

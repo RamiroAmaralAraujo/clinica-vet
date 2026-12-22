@@ -4,10 +4,11 @@ import { CHAINS, MAX_LEVEL, itemSprite, type ChainId } from '../data/chains';
 import { GENERATORS } from '../data/generators';
 import { PATIENTS } from '../data/patients';
 import { NOVELO, PECAS } from '../data/combina';
-import { FUNDOS, HUMORES, PERSONAGENS } from '../data/historia';
+import { HUMORES, PERSONAGENS } from '../data/historia';
 import { FIGURINHAS, VALOR_MOEDA } from '../data/premios';
 import { COR, TXT } from './paleta';
 import { som } from './som';
+import { FUNDOS_FIXOS } from './fundos';
 import { FESTAS } from '../data/festas';
 import { ALTURA, W, H } from './tela';
 
@@ -31,7 +32,7 @@ export function preloadAssets(scene: Phaser.Scene) {
   for (const k of ['hud-moeda', 'hud-energia', 'hud-estrela', 'hud-maleta', 'hud-martelo', 'hud-chave', ...HUD_PREMIOS]) scene.load.image(k, `${base}hud/${k}.png`);
   for (const k of ['tile-caixa', 'tile-embalagem', 'tile-presente', 'tile-bau']) scene.load.image(k, `${base}tabuleiro/${k}.png`);
   scene.load.image('cena-clinica-venda', `${base}cenario/cena-clinica-venda.png`);
-  for (const k of FUNDOS) scene.load.image(k, `${base}cenario/${k}.jpg`);
+  for (const k of FUNDOS_FIXOS) scene.load.image(k, `${base}cenario/${k}.jpg`);
   for (const p of Object.values(PERSONAGENS)) {
     scene.load.image(p.sprite, `${base}personagens/${p.sprite}.png`);
     scene.load.image(`${p.sprite}-rosto`, `${base}personagens/${p.sprite}-rosto.png`);

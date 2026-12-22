@@ -26,6 +26,7 @@ import { MASCOTE_AJUDA } from '../data/diversao';
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { REFORCO_SEQUENCIA } from '../data/premios';
 import { FONT, button, closeButton, goTo, ribbon, hudPill, iconButton, outlinedText, panel, mostrarMoedas } from '../ui/kit';
+import { pedirFundos, soltarFundos } from '../ui/fundos';
 import { COR, TXT } from '../ui/paleta';
 import { encaixada, mostrarGanho } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
@@ -118,6 +119,15 @@ export class CombinaScene extends Phaser.Scene {
     this.emJogo = false;
   }
 
+  private lugarDaFase() {
+    return LUGARES[Math.min(LUGARES.length - 1, Math.floor((this.numero - 1) / 10))];
+  }
+
+  preload() {
+    soltarFundos(this, [this.lugarDaFase()]);
+    pedirFundos(this, [this.lugarDaFase()]);
+  }
+
   create() {
     prepararCamera(this);
     this.cameras.main.fadeIn(220, 243, 231, 254);
@@ -195,7 +205,7 @@ export class CombinaScene extends Phaser.Scene {
 
   /** Cenário da sessão: a cada dez fases muda o lugar. Um véu claro deixa as peças em destaque. */
   private porFundo(depth: number, altura = H + FOLGA) {
-    const lugar = LUGARES[Math.min(LUGARES.length - 1, Math.floor((this.numero - 1) / 10))];
+    const lugar = this.lugarDaFase();
     if (!this.textures.exists(lugar)) {
       this.add.image(0, -FOLGA, 'combina-fundo').setOrigin(0).setCrop(0, 0, W, altura + FOLGA).setDepth(depth);
       return;

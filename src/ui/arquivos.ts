@@ -5,6 +5,8 @@ import * as Phaser from 'phaser';
 const lista = (typeof window !== 'undefined' && (window as unknown as { ARQUIVOS?: Record<string, string> }).ARQUIVOS) || {};
 const publicado = Object.keys(lista).length > 0;
 export const endereco = (url: string) => lista[url] ?? url;
+/** Falso só quando o jogo publicado sabe que essa arte ainda não chegou. */
+export const existe = (url: string) => !publicado || !!lista[url];
 
 /** Faz todo carregamento do Phaser passar pela lista. Chamar uma vez, antes de criar o jogo. */
 export function usarImagensLeves() {
