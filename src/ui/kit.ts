@@ -22,7 +22,7 @@ export function preloadAssets(scene: Phaser.Scene) {
   }
   for (const k of ['item-tesoura', 'item-coringa']) scene.load.image(k, `${base}itens/${k}.png`);
   for (let lv = 1; lv <= VALOR_MOEDA.length; lv++) scene.load.image(`moedas-${lv}`, `${base}itens/moedas-${lv}.png`);
-  for (const k of ['ingresso', 'foto', 'livro', 'paleta', 'bingo', 'pa', 'pergunta', 'memoria', 'carta', 'plantao', 'prontuario', ...FESTAS.flatMap((f) => (f.peca ? [f.icone, f.peca] : [f.icone]))]) scene.load.image(k, `${base}diversao/${k}.png`);
+  for (const k of ['ingresso', 'foto', 'livro', 'paleta', 'bingo', 'pa', 'pergunta', 'memoria', 'carta', 'plantao', 'prontuario', 'guia', ...FESTAS.flatMap((f) => (f.peca ? [f.icone, f.peca] : [f.icone]))]) scene.load.image(k, `${base}diversao/${k}.png`);
   scene.load.image('pulga', `${base}combina/pulga.png`);
   scene.load.image('gerador-cesta', `${base}geradores/gerador-cesta.png`);
   for (const f of FIGURINHAS) if (f.textura.startsWith('fig-')) scene.load.image(f.textura, `${base}figurinhas/${f.textura}.webp`);
