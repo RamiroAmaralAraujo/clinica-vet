@@ -48,7 +48,7 @@ const COR_GELATINA = 0xff6fae;
 /** Número de fase que não vale para a ladeira (a fase do dia não é do mapa). */
 const FORA_DO_MAPA = -Infinity;
 
-const LUGARES = ['fundo-fisio', 'fundo-parque', 'fundo-hidro', 'fundo-petshop', 'fundo-sitio', 'fundo-praca-festa', 'fundo-hidro', 'fundo-parque', 'fundo-estrada', 'fundo-padaria', 'fundo-quitanda', 'fundo-rede', 'fundo-praca-festa', 'fundo-hidro']; // um lugar a cada 10 fases
+const LUGARES = ['fundo-fisio', 'fundo-parque', 'fundo-hidro', 'fundo-petshop', 'fundo-sitio', 'fundo-praca-festa', 'fundo-hidro', 'fundo-parque', 'fundo-estrada', 'fundo-padaria', 'fundo-quitanda', 'fundo-rede', 'fundo-rio', 'fundo-camara']; // um lugar a cada 10 fases
 
 type Vista = Phaser.GameObjects.Container;
 const espera = (cena: Phaser.Scene, ms: number) => new Promise<void>((ok) => cena.time.delayedCall(ms, () => ok()));
@@ -213,7 +213,7 @@ export class CombinaScene extends Phaser.Scene {
     const img = this.add.image(0, -FOLGA, lugar).setOrigin(0).setDepth(depth);
     const esc = Math.max(W / img.width, ALTURA / img.height);
     img.setScale(esc).setX((W - img.width * esc) / 2).setCrop(0, 0, img.width, (altura + FOLGA) / esc);
-    this.add.rectangle(0, 0, W, altura, 0xf3e7fe, 0.42).setOrigin(0).setDepth(depth);
+    this.add.rectangle(0, -FOLGA, W, altura + FOLGA, 0xf3e7fe, 0.42).setOrigin(0).setDepth(depth);
   }
 
   // ================================================================ texturas desenhadas na hora

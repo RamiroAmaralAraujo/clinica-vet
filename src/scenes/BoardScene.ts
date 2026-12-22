@@ -18,7 +18,7 @@ import { COR, TXT } from '../ui/paleta';
 import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel, plainText, popupFrame, ribbon, mostrarMoedas } from '../ui/kit';
 import { confettiFx, floatText, flyArc, heartsFx, punch, smokeFx } from '../ui/fx';
 import { tocarCena } from '../ui/dialogo';
-import { comFundo, guardarFundos, pedirFundos, soltarFundos } from '../ui/fundos';
+import { comPintura, guardarFundos, pedirFundos, soltarFundos } from '../ui/fundos';
 import { fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
 import { abrirDiversao } from './DiversaoScene';
@@ -1150,7 +1150,7 @@ export class BoardScene extends Phaser.Scene {
     tocarCena(this, cena, this.storyFacade(), () => {
       const lugar = this.lugarAtual();
       this.g.markSceneSeen(cena.id);
-      comFundo(this, lugarDoTabuleiro(this.g.state.seenChapters), () => {
+      comPintura(this, lugarDoTabuleiro(this.g.state.seenChapters), () => {
         if (this.sys.isActive() && this.lugarAtual() !== lugar) this.drawBackground();
       });
       this.save();

@@ -2,7 +2,7 @@
 import * as Phaser from 'phaser';
 import { fundoReserva, PERSONAGENS, type CenaDef, type Fala, type FundoId } from '../data/historia';
 import { COR, TXT } from './paleta';
-import { comFundo } from './fundos';
+import { comPintura } from './fundos';
 import { FONT, outlinedText, ribbon } from './kit';
 
 import { ALTURA, cobrir, FOLGA, W, H } from './tela';
@@ -37,7 +37,7 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
   // o cenário pode ainda estar chegando: a conversa segue e ele aparece quando ficar pronto
   const montarFundo = (pedido: FundoId) => {
     querido = pedido;
-    comFundo(scene, pedido, () => {
+    comPintura(scene, pedido, () => {
       if (querido === pedido && layer.active) pintarFundo(pedido);
     });
   };
@@ -70,7 +70,6 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
     scene.tweens.add({ targets: novo, alpha: 1, duration: 400, onComplete: () => velhos.forEach((v) => v.destroy()) });
   };
   montarFundo(cena.fundo);
-  for (const f of cena.falas) if (f.fundo) comFundo(scene, f.fundo, () => {});
   const veu = scene.add.graphics();
   veu.fillGradientStyle(COR.noite, COR.noite, COR.noite, COR.noite, 0, 0, 0.85, 0.85).fillRect(0, 560, W, H + FOLGA - 560);
   const toque = scene.add.rectangle(W / 2, H / 2, W, ALTURA, 0, 0).setInteractive();
@@ -116,7 +115,14 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
     scene.tweens.add({ targets: layer, alpha: 0, duration: 250, onComplete: () => { layer.destroy(); onFim(); } });
   };
 
+  const retratoDe = (f: Fala) => (f.quem === 'narrador' ? '' : `${PERSONAGENS[f.quem].sprite}${f.quem === 'fabrine' && f.humor ? `-${f.humor}` : ''}`);
+  // enquanto o retrato chega, fica o anterior; se a conversa já andou, vale o da fala nova
   const mostrarRetrato = (f: Fala) => {
+    comPintura(scene, retratoDe(f), () => {
+      if (cena.falas[i] === f && layer.active && !fim) pintarRetrato(f);
+    });
+  };
+  const pintarRetrato = (f: Fala) => {
     if (f.quem === 'narrador') {
       if (retratoAtual) {
         const velho = retratoAtual;
@@ -193,6 +199,8 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, fachada: string, o
     });
   };
 
+  // o resto da conversa já vai chegando
+  for (const f of cena.falas) for (const id of [f.fundo ?? '', retratoDe(f)]) comPintura(scene, id, () => {});
   toque.on('pointerup', proxima);
   pular.on('pointerup', terminar);
   proxima();
