@@ -56,6 +56,7 @@ export interface SaveData {
   mundoVisto: number; // quantas tarefas de reforma o mini mundo já mostrou acontecendo
   turbo: boolean; // geradores no modo turbo (2 de energia, item um nível acima)
   proximoRelampago: number; // epoch ms a partir de quando pode surgir outro presente-relâmpago
+  ajudantes: Record<string, number>; // nível de cada ajudante (src/core/ajudantes.ts)
   historia: ProgressoHistoria; // capítulo, atendimentos nele e casos especiais
   pedidosNaAbertura: number; // pedidos atendidos quando a clínica foi inaugurada (a loja do modo construção conta daí)
   teste?: { moedas: number; patinhas: number }; // saldo de antes do dinheiro de teste (src/core/teste.ts)

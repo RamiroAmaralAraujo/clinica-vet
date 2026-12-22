@@ -20,6 +20,7 @@ import { confettiFx, floatText, flyArc, heartsFx, punch, smokeFx } from '../ui/f
 import { tocarCena } from '../ui/dialogo';
 import { fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
+import { abrirDiversao } from './DiversaoScene';
 import { abrirPremios } from './PremiosScene';
 
 import { ALTURA, cobrir, FOLGA, H, prepararCamera, toque, W } from '../ui/tela';
@@ -101,6 +102,7 @@ export class BoardScene extends Phaser.Scene {
     pawIcon: Phaser.GameObjects.Image;
     taskAlert: Phaser.GameObjects.Container;
     premiosAlert: Phaser.GameObjects.Container;
+    ajudantesAlert: Phaser.GameObjects.Container;
     premiosBtn: Phaser.GameObjects.Container;
     taskBtn: Phaser.GameObjects.Container;
     level: Phaser.GameObjects.Text;
@@ -357,6 +359,13 @@ export class BoardScene extends Phaser.Scene {
     hudPill(this, 394, y, 100);
     const pawIcon = this.add.image(396, y, 'combina-patinha').setDisplaySize(56, 56);
     const paws = outlinedText(this, 456, y, '0', 28, TXT.texto, '#ffffff');
+    // depois da reforma, as patinhas são dos ajudantes: tocar abre a lista
+    const ajudantesAlert = this.alertBadge(486, y - 24);
+    this.add.rectangle(440, y, 112, 64, 0, 0).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+      if (this.busy || this.popupOpen) return;
+      if (this.g.ajudantes.abertos()) abrirDiversao(this, 'ajudantes');
+      else this.toast('As patinhas são para a reforma da clínica!', 1800);
+    });
     // central de prêmios (presente diário, tarefas do dia, roleta, cofrinho...)
     const premiosBtn = this.squareButton(536, y, 0xff7aa8, 0xc23a6e, () => abrirPremios(this));
     premiosBtn.add(this.add.image(0, -4, 'tile-presente').setDisplaySize(52, 52));
@@ -370,7 +379,7 @@ export class BoardScene extends Phaser.Scene {
       if (this.busy || this.popupOpen) return;
       goTo(this, telaInicial(this.g.chapter()));
     });
-    this.hud = { level, badge, xpRing, energy, energyTimer, energyIcon, coins, coinIcon, paws, pawIcon, taskAlert, taskBtn, premiosAlert, premiosBtn };
+    this.hud = { level, badge, xpRing, energy, energyTimer, energyIcon, coins, coinIcon, paws, pawIcon, taskAlert, taskBtn, premiosAlert, premiosBtn, ajudantesAlert };
   }
 
   /** Botão quadrado do topo (60 px) com volume; o desenho de dentro é colocado por quem chama. */
@@ -430,6 +439,7 @@ export class BoardScene extends Phaser.Scene {
     mostrarMoedas(this.hud.coins, s.coins, 88);
     this.hud.paws.setText(String(s.patinhas));
     this.hud.taskAlert.setVisible(this.g.canRenovate() || this.g.canBuyClinic());
+    this.hud.ajudantesAlert.setVisible(this.g.ajudantes.algumPode());
     this.hud.premiosAlert.setVisible(this.g.premios.pendentes().length > 0);
     this.info.bookAlert.setVisible(this.g.unclaimedCollection() > 0);
     this.hud.energy.setText(String(s.energy));
@@ -1504,7 +1514,7 @@ export class BoardScene extends Phaser.Scene {
     const secs = this.g.secondsToNextEnergy();
     card.add([glow, ic]);
     card.add(outlinedText(this, 0, 6, `+${BALANCE.energyPack} de energia`, 40, '#ffffff', TXT.roxoEscuro));
-    card.add(plainText(this, 0, 76, secs > 0 ? `A Fabrine recupera 1 de energia por minuto.\nA próxima chega em ${relogio(secs)}.` : 'A energia está cheia, mas um lanche extra nunca é demais.', 23, TXT.suave, 520));
+    card.add(plainText(this, 0, 76, secs > 0 ? `A Fabrine recupera 1 de energia a cada ${this.g.segundosPorEnergia()} segundos, até ${this.g.energiaMax()}.\nA próxima chega em ${relogio(secs)}.` : 'A energia está cheia, mas um lanche extra nunca é demais.', 23, TXT.suave, 520));
     const pode = this.g.state.coins >= BALANCE.energyPackPrice;
     const btn = button(this, 0, 210, 360, 92, `Lanche   ${BALANCE.energyPackPrice}`, pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3, () => {
       if (!this.g.buyEnergy()) {
