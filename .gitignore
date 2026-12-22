@@ -13,3 +13,10 @@ arte/renders/mascote/quadros/
 
 # cenas do mini mundo com os GLB da Meshy embutidos (quase 100 MB): refazer com arte/blender/mundo_meshy.py
 arte/blender/modelos/mundo/meshy-*.blend
+
+# renders 2x das camadas do mapa e quadros da cidade (refazer com arte/blender/mundo_camadas.py e cidade_sprites.py;
+# o jogo usa os WebP de public/assets/mundo)
+arte/renders/mundo/camadas/*.png
+arte/meshy/previas/cidade/*-0[1-8].png
+arte/meshy/previas/cidade/carro-*-desce.png
+arte/meshy/previas/cidade/carro-*-sobe.png
