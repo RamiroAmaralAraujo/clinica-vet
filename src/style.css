@@ -101,6 +101,7 @@ html, body {
 #menu fieldset { display: flex; flex-direction: column; gap: 11px; margin: 0; padding: 8px 12px 14px; border: 2px dashed #c3a8e0; border-radius: 16px; }
 #menu legend { padding: 0 8px; color: #7a6a92; font: 600 14px system-ui, sans-serif; }
 #menu-status:empty { display: none; }
+#versao { margin: 0; text-align: center; color: #7a6a92; font: 600 13px system-ui, sans-serif; }
 
 /* capa de abertura (.capa) e tela de carregamento (.espera). Medidas na tela do jogo, de 720 de largura: --u é uma unidade. */
 #carga { --v: 0; --u: min(calc(100vw / 720), calc(100vh / 1450)); --baixo: max(calc(16 * var(--u)), env(safe-area-inset-bottom)); position: fixed; inset: 0; z-index: 15; overflow: hidden; background: #6b4fa0; transition: opacity 0.3s; animation: carga-entra 0.18s; }

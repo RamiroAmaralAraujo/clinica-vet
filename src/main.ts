@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { Game } from './core/Game';
 import { clearSave, exportSave, importSave, loadSave, lockSaves, nomeDaCopia, writeSave } from './core/save';
 import { avisar } from './ui/aviso';
-import { dinheiroDeTeste, pularParaCapitulo } from './core/teste';
+import { dinheiroDeTeste } from './core/teste';
 import { BoardScene } from './scenes/BoardScene';
 import { usarImagensLeves } from './ui/arquivos';
 import { ligarCarregamento } from './ui/carregamento';
@@ -13,7 +13,6 @@ import { DomicilioScene } from './scenes/DomicilioScene';
 import { CENAS_DE_MINIGAME } from './scenes/minigames';
 import { MundoScene } from './scenes/MundoScene';
 import { telaInicial } from './core/mundo';
-import { CAPITULOS } from './data/historia';
 import { PremiosScene } from './scenes/PremiosScene';
 import { temaDaTela } from './core/musica';
 import { ligarMusica } from './ui/musica';
@@ -90,7 +89,6 @@ const status = document.getElementById('menu-status')!;
 window.addEventListener('open-menu', () => {
   status.textContent = '';
   saveBox.value = '';
-  opcoesDeCapitulo();
   menu.hidden = false;
 });
 document.getElementById('btn-novidades')!.onclick = () => {
@@ -163,33 +161,8 @@ document.getElementById('btn-export')!.onclick = async () => {
   }
 };
 document.getElementById('btn-import')!.onclick = () => usarCopia(saveBox.value, 'Código inválido. Cole o código completo na caixa.');
-document.getElementById('btn-energy')!.onclick = () => {
-  game.state.energy += 50;
-  writeSave(game.state);
-  status.textContent = '+50 de energia (teste).';
-};
-// pular a história (teste): só para a frente
-const selCapitulo = document.getElementById('sel-capitulo') as HTMLSelectElement;
-const btnCapitulo = document.getElementById('btn-capitulo') as HTMLButtonElement;
-function opcoesDeCapitulo() {
-  const adiante = CAPITULOS.filter((c) => c.numero > game.chapter());
-  selCapitulo.replaceChildren(...adiante.map((c) => new Option(`${c.numero}. ${c.titulo}`, String(c.numero))));
-  selCapitulo.hidden = btnCapitulo.hidden = !adiante.length;
-}
-btnCapitulo.onclick = () => {
-  if (!pularParaCapitulo(game, Number(selCapitulo.value))) return;
-  lockSaves();
-  writeSave(game.state, true);
-  location.reload();
-};
-// fuga do cachorro (teste): a cidade abre com um deles pronto para escapar
-document.getElementById('btn-fuga')!.onclick = () => {
-  if (game.chapter() < 2) return void (status.textContent = 'Os cães moram na cidade: compre a clínica primeiro.');
-  game.state.fuga.proxima = 1;
-  lockSaves();
-  writeSave(game.state, true);
-  location.reload();
-};
+// atalhos de quem desenvolve: não entram na versão publicada
+if (import.meta.env.DEV) void import('./ui/ferramentasDeTeste').then((f) => f.ligarFerramentasDeTeste(game, (t) => (status.textContent = t)));
 const resetBtn = document.getElementById('btn-reset')!;
 resetBtn.onclick = () => {
   if (resetBtn.dataset.confirm !== '1') {

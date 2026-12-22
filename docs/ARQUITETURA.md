@@ -126,8 +126,8 @@ O terreno da clínica é uma grade de 18 x 16 casas que começa vazia. O botão 
 ## Atalhos de teste
 
 - `DINHEIRO_DE_TESTE` em `src/core/teste.ts` está desligado: quem recebeu devolve o que sobrou ao abrir o jogo.
-- No menu, "Pular para este capítulo" (`pularParaCapitulo`) avança a história como se os capítulos anteriores tivessem sido jogados. Não volta.
-- No menu, "Fazer um cachorro fugir agora" abre a cidade com a fuga marcada para dali a instantes.
+- **Ferramentas de teste** (`src/ui/ferramentasDeTeste.ts`): só aparecem no menu com `npm run dev`; a versão publicada nem carrega o arquivo. São: +50 de energia; "Pular para este capítulo" (`pularParaCapitulo`), que avança a história como se os capítulos anteriores tivessem sido jogados e não volta; e "Fazer um cachorro fugir agora", que abre a cidade com a fuga marcada para dali a instantes.
+- **Versão do jogo:** fica em `package.json`, aparece no fim do menu e ganha uma etiqueta no git (`v1.0.0`). É diferente do número do cache em `public/sw.js`, que sobe a cada publicação.
 
 ## Progressão por nível
 

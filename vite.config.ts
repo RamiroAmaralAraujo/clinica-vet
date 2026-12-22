@@ -61,11 +61,15 @@ function imagensLeves(): Plugin {
   };
 }
 
+/** A versão do jogo (package.json) aparece no fim do menu. */
+const { version } = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as { version: string };
+const versaoNoMenu: Plugin = { name: 'versao-no-menu', transformIndexHtml: (html) => html.replace('%VERSAO%', version) };
+
 // "base" relativo para funcionar no GitHub Pages (https://usuario.github.io/repositorio/).
 // Duas páginas: o jogo (index.html) e o protótipo visual 2.5D (prototipo/index.html).
 export default defineConfig({
   base: './',
-  plugins: [imagensLeves()],
+  plugins: [imagensLeves(), versaoNoMenu],
   build: {
     chunkSizeWarningLimit: 2000,
     rollupOptions: {
