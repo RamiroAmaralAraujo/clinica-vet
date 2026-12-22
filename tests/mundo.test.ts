@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
-import { afastarIcones, camadasVisiveis, figurantes, limitarCamera, mudancaDaTarefa, pontosDeInteresse, sentido } from '../src/core/mundo';
+import { afastarIcones, camadasVisiveis, caminhoDoCarro, figurantes, limitarCamera, mudancaDaTarefa, paradaAtual, pontosDeInteresse, sentido, telaInicial } from '../src/core/mundo';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
+import { casosDoCapitulo } from '../src/data/casos';
+import { ESQUINAS, PARADAS } from '../src/data/domicilio';
 import { CHAO } from '../src/data/construcaoArte';
 import { OBRA_DA_TAREFA } from '../src/data/construcao';
 import { AREA_CAMERA, CAMADAS, PONTOS, TAMANHO_MAPA } from '../src/data/mundoCamadas';
@@ -128,5 +130,29 @@ describe('trânsito do mini mundo', () => {
   it('só usa figurantes com os dois sentidos renderizados', () => {
     const tem = new Set(['carro-1-desce', 'carro-1-sobe', 'carro-2-desce']);
     expect(figurantes(['carro-1', 'carro-2', 'carro-3'], (n) => tem.has(n))).toEqual(['carro-1']);
+  });
+});
+
+describe('Capítulo 1: visitas de carro', () => {
+  it('o jogo abre nas visitas e só passa para a cidade no capítulo 2', () => {
+    expect(telaInicial(1)).toBe('domicilio');
+    for (let c = 2; c <= 10; c++) expect(telaInicial(c)).toBe('mundo');
+  });
+
+  it('tem uma parada para cada caso do capítulo, e a última não sai do lugar', () => {
+    const casas = casosDoCapitulo(1).length;
+    expect(Object.keys(PARADAS)).toHaveLength(casas);
+    expect([0, 3, 6].map((n) => paradaAtual(n, casas))).toEqual([0, 3, casas - 1]);
+  });
+
+  it('o carro segue a estrada: um trecho emenda no outro e termina na porta da parada', () => {
+    const paradas = Object.values(PARADAS).map((p) => p.carro);
+    expect(caminhoDoCarro(null, paradas[0])[0].de).toEqual(ESQUINAS[0]);
+    paradas.slice(1).forEach((para, k) => {
+      const t = caminhoDoCarro(paradas[k], para);
+      expect(t[0].de).toEqual(paradas[k]);
+      expect(t.at(-1)!.para).toEqual(para);
+      for (let i = 1; i < t.length; i++) expect(t[i].de).toEqual(t[i - 1].para);
+    });
   });
 });

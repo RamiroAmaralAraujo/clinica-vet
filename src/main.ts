@@ -1,11 +1,14 @@
 import * as Phaser from 'phaser';
 import { Game } from './core/Game';
 import { clearSave, exportSave, importSave, loadSave, lockSaves, writeSave } from './core/save';
-import { dinheiroDeTeste } from './core/teste';
+import { dinheiroDeTeste, pularParaCapitulo } from './core/teste';
 import { BoardScene } from './scenes/BoardScene';
 import { H, NITIDEZ, W, textosNitidos } from './ui/tela';
 import { CombinaScene } from './scenes/CombinaScene';
+import { DomicilioScene } from './scenes/DomicilioScene';
 import { MundoScene } from './scenes/MundoScene';
+import { telaInicial } from './core/mundo';
+import { CAPITULOS } from './data/historia';
 import { PremiosScene } from './scenes/PremiosScene';
 import { ajustes, mudarAjuste, som, temVibracao } from './ui/som';
 import './style.css';
@@ -39,7 +42,9 @@ const phaserGame = new Phaser.Game({
       pg.registry.set('game', game);
       pg.scene.add('board', BoardScene, false);
       pg.scene.add('combina', CombinaScene, false);
-      pg.scene.add('mundo', MundoScene, true);
+      const inicio = telaInicial(game.chapter());
+      pg.scene.add('domicilio', DomicilioScene, inicio === 'domicilio');
+      pg.scene.add('mundo', MundoScene, inicio === 'mundo');
       pg.scene.add('premios', PremiosScene, false); // por último: abre por cima das outras
     },
   },
@@ -56,6 +61,7 @@ const status = document.getElementById('menu-status')!;
 window.addEventListener('open-menu', () => {
   status.textContent = '';
   saveBox.value = '';
+  opcoesDeCapitulo();
   menu.hidden = false;
 });
 document.getElementById('menu-close')!.onclick = () => (menu.hidden = true);
@@ -99,6 +105,20 @@ document.getElementById('btn-energy')!.onclick = () => {
   game.state.energy += 50;
   writeSave(game.state);
   status.textContent = '+50 de energia (teste).';
+};
+// pular a história (teste): só para a frente
+const selCapitulo = document.getElementById('sel-capitulo') as HTMLSelectElement;
+const btnCapitulo = document.getElementById('btn-capitulo') as HTMLButtonElement;
+function opcoesDeCapitulo() {
+  const adiante = CAPITULOS.filter((c) => c.numero > game.chapter());
+  selCapitulo.replaceChildren(...adiante.map((c) => new Option(`${c.numero}. ${c.titulo}`, String(c.numero))));
+  selCapitulo.hidden = btnCapitulo.hidden = !adiante.length;
+}
+btnCapitulo.onclick = () => {
+  if (!pularParaCapitulo(game, Number(selCapitulo.value))) return;
+  lockSaves();
+  writeSave(game.state, true);
+  location.reload();
 };
 const resetBtn = document.getElementById('btn-reset')!;
 resetBtn.onclick = () => {

@@ -45,7 +45,7 @@ PARADAS = [
     ('marina', ('padaria', 13.4, 18.6, 6.6, True), (20, 17.6)),
     ('ceci', ('predio', 27.6, 34.6, 6.0, False), (28.0, 28)),
     ('raul', ('lojinha', 33.2, 20.6, 6.2, False), (33.6, 28)),
-    ('antonio', ('casa-amarela', 46.6, 40.4, 7.2, True), (40, 40.4)),
+    ('nina', ('casa-amarela', 46.6, 40.4, 7.2, True), (40, 40.4)),
 ]
 CARRO = 4.3  # comprimento
 

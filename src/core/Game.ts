@@ -645,6 +645,11 @@ export class Game {
     return chegou ? c : null;
   }
 
+  /** Próximo caso especial do capítulo, mesmo que ainda não tenha chegado. */
+  proximoCaso(): CasoDef | null {
+    return casosDoCapitulo(this.chapter()).find((x) => !this.state.historia.casos.includes(x.id)) ?? null;
+  }
+
   /** O caso especial entra no primeiro cartão. Se os cartões estiverem cheios, toma o lugar do último pedido comum. */
   private chamarCaso() {
     const c = this.casoPendente();

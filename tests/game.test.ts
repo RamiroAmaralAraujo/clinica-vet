@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '../src/core/Game';
-import { BALANCE } from '../src/data/balance';
+import { BALANCE, PULGAS } from '../src/data/balance';
 
 const fixedRng = (v = 0) => () => v; // 0 => sempre o primeiro sorteio (nível 1)
 
@@ -124,5 +124,43 @@ describe('Game', () => {
     g.addXp(10_000); // sobe de nível: dispara eventos
     expect(ouvindo).toBeGreaterThan(0);
     expect(parou).toBe(0);
+  });
+});
+
+describe('Pulguinhas no tabuleiro', () => {
+  it('chega depois de um atendimento, prende o item e sai com uma junção ao lado', () => {
+    const g = new Game(undefined, () => 0.99, 0);
+    g.state.board.fill(null);
+    g.state.level = PULGAS.desdeNivel;
+    const [a, b, c] = [8, 9, 15]; // c fica embaixo de a
+    const item = (level: number) => ({ kind: 'item' as const, chain: 'curativos' as const, level });
+    g.state.board[c] = { ...item(5), pulga: true };
+    g.state.board[a] = item(1);
+    g.state.board[b] = item(1);
+    expect(g.move(c, 40, 0)).toBe('invalid');
+    expect(g.sell(c)).toBe(0);
+    const idos: number[] = [];
+    g.on((e) => e.type === 'fleasGone' && idos.push(...e.cells));
+    expect(g.move(b, a, 0)).toBe('merged');
+    expect(idos).toEqual([c]);
+    expect(g.state.board[c]).toEqual(item(5));
+  });
+
+  it('nunca passa do limite e não aparece antes do nível combinado', () => {
+    for (const nivel of [PULGAS.desdeNivel - 1, PULGAS.desdeNivel]) {
+      const g = new Game(undefined, () => 0.99, 0);
+      g.state.level = nivel;
+      for (let k = 0; k < 12; k++) {
+        const livres = g.emptyCells();
+        g.state.board[livres[0]] = { kind: 'item', chain: 'remedios', level: 1 };
+        g.state.board[livres[1]] = { kind: 'item', chain: 'curativos', level: 1 };
+        g.state.orders[0].items = [{ chain: 'curativos', level: 1 }];
+        delete g.state.orders[0].caso;
+        g.state.xp = -9999;
+        g.completeOrder(g.state.orders[0].id, 0);
+      }
+      const n = g.state.board.filter((x) => x?.kind === 'item' && x.pulga).length;
+      expect(n).toBe(nivel < PULGAS.desdeNivel ? 0 : PULGAS.max);
+    }
   });
 });

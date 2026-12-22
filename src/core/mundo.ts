@@ -1,6 +1,36 @@
 // Regras do mini mundo (sem Phaser): o que aparece no mapa, os ícones que dá para tocar e o caminho da Fabrine.
 import { REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
+import { ESQUINAS } from '../data/domicilio';
 import { TAREFAS_REFORMA } from '../data/reforma';
+
+/** Tela que abre o jogo: no capítulo 1, as visitas a domicílio; do 2 em diante, a cidade. */
+export const telaInicial = (capitulo: number): 'domicilio' | 'mundo' => (capitulo <= 1 ? 'domicilio' : 'mundo');
+
+/** Casa da vez nas visitas: cada caso resolvido leva o carro para a próxima. */
+export const paradaAtual = (casosFeitos: number, casas: number) => Math.min(casosFeitos, casas - 1);
+
+export interface Trecho {
+  de: { x: number; y: number };
+  para: { x: number; y: number };
+}
+
+/** Trechos retos do carro pela estrada, de um ponto dela até outro mais à frente (sem começo: vem da entrada). */
+export function caminhoDoCarro(de: { x: number; y: number } | null, para: { x: number; y: number }): Trecho[] {
+  // em que pedaço da estrada (entre a esquina i e a i + 1) o ponto está: o de menor desvio
+  const pedaco = (p: { x: number; y: number }) => {
+    let melhor = 0;
+    let menor = Infinity;
+    for (let i = 0; i + 1 < ESQUINAS.length; i++) {
+      const [a, b] = [ESQUINAS[i], ESQUINAS[i + 1]];
+      const desvio = Math.hypot(p.x - a.x, p.y - a.y) + Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(b.x - a.x, b.y - a.y);
+      if (desvio < menor) [melhor, menor] = [i, desvio];
+    }
+    return melhor;
+  };
+  const ini = de ? pedaco(de) : 0;
+  const pontos = [de ?? ESQUINAS[0], ...ESQUINAS.slice(ini + 1, pedaco(para) + 1), para];
+  return pontos.slice(1).map((p, i) => ({ de: pontos[i], para: p })).filter((t) => t.de.x !== t.para.x || t.de.y !== t.para.y);
+}
 
 /** Camadas visíveis com `feitas` tarefas de reforma concluídas. */
 export function camadasVisiveis(feitas: number): string[] {
@@ -36,6 +66,7 @@ export function pontosDeInteresse(e: EstadoMundo): PontoDeInteresse[] {
     objeto: 'parquinho',
     ancora: 'icone-lote',
     destino: 'parquinho',
+    trancado: e.capitulo <= 2, // abre com a compra da clínica
   });
   if (e.feitas >= 5) p.push({ id: 'piscina', acao: 'em-breve', icone: 'combina-peixe', rotulo: 'Em breve', objeto: 'piscina', ancora: 'icone-piscina', destino: 'piscina', trancado: true });
   // sem clínica, a Fabrine atende de casa em casa: a maleta fica no banco da calçada

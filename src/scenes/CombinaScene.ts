@@ -21,7 +21,7 @@ import {
 import { SEGUNDOS_EXTRAS } from '../data/combina';
 import type { Game } from '../core/Game';
 import { writeSave } from '../core/save';
-import { COLUNAS, ELOGIOS, FASES, FERRAMENTAS, LINHAS, MAIS_JOGADAS, NOVELO, PECAS, REFORCOS, moedasDaFase, type FerramentaId } from '../data/combina';
+import { COLUNAS, ELOGIOS, FASES, FERRAMENTAS, LINHAS, MAIS_JOGADAS, NOVELO, PECAS, REFORCOS, moedasDaFase, patinhasDaFase, type FerramentaId } from '../data/combina';
 import { PATIENTS, PET_NAMES } from '../data/patients';
 import { REFORCO_SEQUENCIA } from '../data/premios';
 import { FONT, button, closeButton, goTo, ribbon, hudPill, iconButton, outlinedText, panel, mostrarMoedas } from '../ui/kit';
@@ -613,11 +613,43 @@ export class CombinaScene extends Phaser.Scene {
     v.setData('img', img);
     if (peca.trava) this.colocarTrava(v, peca);
     if (peca.relogio !== undefined) this.colocarRelogio(v, peca.relogio);
+    if (peca.pulga) this.colocarPulga(v);
     this.vistas.set(peca.id, v);
     return v;
   }
 
   /** Selo da bomba-relógio: um despertador com quantas jogadas faltam. */
+  /** A pulguinha fica no alto da peça, dando pulinhos. */
+  private colocarPulga(v: Vista) {
+    const img = this.add.image(20, -20, 'pulga').setDisplaySize(46, 46);
+    v.add(img);
+    v.setData('pulga', img);
+    this.tweens.add({ targets: img, y: -29, duration: 190, yoyo: true, repeat: 1, loop: -1, loopDelay: Phaser.Math.Between(900, 1600), ease: 'Quad.Out' });
+  }
+
+  /** Depois da jogada, cada pulguinha que sobrou salta para a peça vizinha. */
+  private async animarPulos(pulos: NonNullable<ResultadoTroca['pulos']>) {
+    await Promise.all(
+      pulos.map(async (p) => {
+        const de = this.xy(p.de);
+        const para = this.xy(p.para);
+        (this.vistas.get(p.sai.id)?.getData('pulga') as Phaser.GameObjects.Image | undefined)?.destroy();
+        const img = this.add.image(de.x + 20, de.y - 20, 'pulga').setDisplaySize(50, 50).setDepth(18);
+        const t = { v: 0 };
+        await this.tween({
+          targets: t,
+          v: 1,
+          duration: 280,
+          onUpdate: () => img.setPosition(de.x + 20 + (para.x - de.x) * t.v, de.y - 20 + (para.y - de.y) * t.v - Math.sin(t.v * Math.PI) * 60),
+        });
+        img.destroy();
+        const v = this.vistas.get(p.entra.id);
+        if (v) this.colocarPulga(v);
+      }),
+    );
+    this.dizerUmaVez('pulga', 'As pulguinhas pulam para o vizinho depois de cada jogada. Combine a peça em que elas estão!');
+  }
+
   private colocarRelogio(v: Vista, restam: number) {
     let selo = v.getData('relogio') as Phaser.GameObjects.Container | undefined;
     if (!selo) {
@@ -804,6 +836,8 @@ export class CombinaScene extends Phaser.Scene {
         return this.fase.def.mapa?.join('').includes('#') && !this.fase.def.mapa?.join('').match(/[iI]/) ? 'combina-grade' : 'combina-gelo';
       case 'lama':
         return 'combina-lama';
+      case 'pulgas':
+        return 'pulga';
     }
   }
 
@@ -998,6 +1032,8 @@ export class CombinaScene extends Phaser.Scene {
       caixas: f.caixas,
       remedios: f.remedios,
       travas: f.travas,
+      lama: f.lama,
+      pulgas: f.pulgas,
       jogadas: f.jogadas,
     });
   }
@@ -1203,6 +1239,7 @@ export class CombinaScene extends Phaser.Scene {
       if (k === 0) vibrar();
       await this.animarPasso(passo);
     }
+    if (res.pulos?.length) await this.animarPulos(res.pulos);
     if (res.embaralho) await this.animarEmbaralho(res.embaralho);
   }
 
@@ -1840,6 +1877,13 @@ export class CombinaScene extends Phaser.Scene {
         }
       }
       const def = FASES[f.numero - 1];
+      if (def.dificil) {
+        // fase difícil: plaquinha vermelha (paga em dobro)
+        const pg = this.add.graphics();
+        pg.fillStyle(0x8a1020, 1).fillRoundedRect(-48, 27, 96, 30, 14).fillStyle(0xe5405e, 1).fillRoundedRect(-48, 25, 96, 28, 14);
+        if (f.liberada && !f.atual) pg.setY(-88);
+        no.add([pg, outlinedText(this, 0, 39 + pg.y, 'Difícil', 20, '#ffffff', '#8a1020')]);
+      }
       if (def.tempo || def.relogio) no.add(this.add.text(38, -38, def.tempo ? '⏱️' : '💣', { fontSize: '26px' }).setOrigin(0.5));
       if (f.atual) {
         this.tweens.add({ targets: no, scale: 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -1946,6 +1990,11 @@ export class CombinaScene extends Phaser.Scene {
     const obj = this.add.text(0, 78, 'Objetivo', { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5);
     c.add([...estrelas, pet, sub, obj]);
     this.seloDaSequencia(c, -322);
+    if (def.dificil) {
+      const dg = this.add.graphics();
+      dg.fillStyle(0x8a1020, 1).fillRoundedRect(-300, -178, 170, 66, 18).fillStyle(0xe5405e, 1).fillRoundedRect(-300, -182, 170, 64, 18);
+      c.add([dg, outlinedText(this, -215, -162, 'Fase difícil', 23, '#ffffff', '#8a1020'), outlinedText(this, -215, -136, 'moedas em dobro', 17, '#ffe14d', '#8a1020')]);
+    }
     this.linhaObjetivos(c, 135, false);
     const jog = this.add.text(0, 196, `em ${def.jogadas} jogadas`, { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5);
     c.add(jog);
@@ -2081,7 +2130,8 @@ export class CombinaScene extends Phaser.Scene {
       this.dizer(`Contra o relógio! Você tem ${def.tempo} segundos. Jogue rápido e faça cascatas!`);
       return;
     }
-    if (tipos.includes('lama')) this.dizer('Limpe toda a lama! Ela cresce quando uma jogada não limpa nenhuma.');
+    if (tipos.includes('pulgas')) this.dizer('Pulguinhas! Combine a peça em que elas estão antes que pulem para outra.');
+    else if (tipos.includes('lama')) this.dizer('Limpe toda a lama! Ela cresce quando uma jogada não limpa nenhuma.');
     else if (def.relogio) this.dizer('Bombas-relógio! Combine cada uma antes que o número chegue a zero.');
     else if (def.portais?.length) this.dizer('Portais mágicos levam os petiscos de uma coluna para outra.');
     else if (this.motor.esteira.size) this.dizer('Tem esteira! Depois de cada jogada, os petiscos em cima dela andam uma casa.');
@@ -2152,16 +2202,20 @@ export class CombinaScene extends Phaser.Scene {
     await espera(this, 500);
     const estrelas = this.fase.estrelasDaVitoria();
     const pontos = this.fase.pontos;
-    const moedas = moedasDaFase(estrelas);
     const s = this.g.state;
+    const { numero, dificil } = this.fase.def;
+    const primeira = !(s.combina.estrelas[numero - 1] > 0);
+    const moedas = moedasDaFase(estrelas, dificil, primeira);
+    const patinhas = primeira ? patinhasDaFase(dificil) : 0;
     s.combina = progressoAposVitoria(s.combina, this.fase.def.numero, estrelas, FASES.length);
     s.coins += moedas;
+    s.patinhas += patinhas;
     this.g.premios.aoJogarFase(true);
     writeSave(s);
-    this.popupVitoria(estrelas, pontos, moedas);
+    this.popupVitoria(estrelas, pontos, moedas, patinhas);
   }
 
-  private popupVitoria(estrelas: number, pontos: number, moedas: number) {
+  private popupVitoria(estrelas: number, pontos: number, moedas: number, patinhas: number) {
     const layer = this.camada();
     const raios = this.add.image(W / 2, 470, 'raios').setDisplaySize(900, 900).setAlpha(0.8);
     layer.add(raios);
@@ -2189,9 +2243,12 @@ export class CombinaScene extends Phaser.Scene {
       }
     });
     c.add(outlinedText(this, 0, -30, `${pontos.toLocaleString('pt-BR')} pontos`, 40, TXT.texto, '#ffffff'));
-    const moeda = this.add.image(-50, 50, 'hud-moeda').setDisplaySize(70, 70);
-    c.add([moeda, outlinedText(this, 30, 50, `+${moedas}`, 44, TXT.dourado, TXT.contorno)]);
-    this.voarMoedas(W / 2 - 50, 680 + 50, moedas, 400 + estrelas * 350 + 300);
+    const mx = patinhas ? -150 : -50;
+    const moeda = this.add.image(mx, 50, 'hud-moeda').setDisplaySize(70, 70);
+    c.add([moeda, outlinedText(this, mx + 85, 50, `+${moedas}`, 44, TXT.dourado, TXT.contorno)]);
+    // patinhas da reforma: só na primeira vitória
+    if (patinhas) c.add([this.add.image(75, 50, 'combina-patinha').setDisplaySize(66, 66), outlinedText(this, 145, 50, `+${patinhas}`, 44, TXT.dourado, TXT.contorno)]);
+    this.voarMoedas(W / 2 + mx, 680 + 50, moedas, 400 + estrelas * 350 + 300);
     const proxima = this.fase.def.numero < FASES.length;
     c.add(
       button(this, proxima ? -140 : 0, 210, 250, 84, 'Mapa', COR.roxo, COR.roxoEscuro, () => goTo(this, 'combina', { mapa: true }), 32),

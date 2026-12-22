@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
-import { CASOS, ULTIMO_CAPITULO, casosDoCapitulo, metaDeAtendimentos } from '../src/data/casos';
+import { CASOS, caso, ULTIMO_CAPITULO, casosDoCapitulo, metaDeAtendimentos } from '../src/data/casos';
 import { MAX_LEVEL } from '../src/data/chains';
 import { PATIENTS } from '../src/data/patients';
 import { CAPITULOS, CENAS, PERSONAGENS } from '../src/data/historia';
@@ -177,7 +177,7 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     atender(g);
     expect(g.chapterProgress().done).toBe(5);
     expect(g.state.historia.casos).toEqual(['c1_pingo']);
-    expect(g.state.energy).toBe(energia + 20);
+    expect(g.state.energy).toBe(energia + caso('c1_pingo')!.premio.energia!);
   });
 
   it('a história inteira dá para terminar, do capítulo 1 ao 10, com todas as cenas', () => {
@@ -443,8 +443,8 @@ describe('Geradores melhorados e sequência de dias', () => {
     expect(r.ok).toBe(true);
     if (r.ok) expect(g.state.board[r.index]).toMatchObject({ level: 3 });
     g.state.level = 99;
-    g.state.coins = 99999;
-    expect(g.upgradeGenerator(gen)).toBe(true);
+    g.state.coins = 999999;
+    for (let nivel = 3; nivel <= 5; nivel++) expect(g.upgradeGenerator(gen)).toBe(true);
     expect(g.nextGeneratorUpgrade(gen)).toBeNull();
     expect(g.upgradeGenerator(gen)).toBe(false);
   });

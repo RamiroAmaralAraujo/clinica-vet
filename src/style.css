@@ -64,5 +64,6 @@ html, body {
 }
 #menu button.secondary { background: #e2e8f0; color: #334155; }
 #menu button.danger { background: #ef4444; }
+#menu select { font-size: 15px; padding: 9px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; }
 #menu textarea { font-size: 14px; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; user-select: text; -webkit-user-select: text; }
 #menu-status { margin: 0; color: #16a34a; min-height: 1.2em; font-size: 15px; }

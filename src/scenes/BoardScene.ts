@@ -3,7 +3,9 @@ import { BALANCE } from '../data/balance';
 import { BAUS } from '../data/baus';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { IMAGEM_DA_TAREFA } from '../data/mundo';
-import { CAPITULOS, lugarDoTabuleiro } from '../data/historia';
+import { telaInicial } from '../core/mundo';
+import { caso, type CasoDef } from '../data/casos';
+import { CAPITULOS, lugarDoTabuleiro, PERSONAGENS } from '../data/historia';
 import { CESTA, CORRIDA, ELOGIO, TURBO, VALOR_MOEDA } from '../data/premios';
 import { CHAINS, MAX_LEVEL, itemDef, itemSprite, type ChainId } from '../data/chains';
 import { GENERATORS } from '../data/generators';
@@ -16,7 +18,7 @@ import { COR, TXT } from '../ui/paleta';
 import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel, plainText, popupFrame, ribbon, mostrarMoedas } from '../ui/kit';
 import { confettiFx, floatText, flyArc, heartsFx, punch, smokeFx } from '../ui/fx';
 import { tocarCena } from '../ui/dialogo';
-import { mostrarGanho } from '../ui/premio';
+import { mostrarGanho, partesDoPremio } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
 import { abrirPremios } from './PremiosScene';
 
@@ -39,6 +41,12 @@ const BOTAO_TURBO = { x: W - 62, y: BAR_Y + 42, w: 92, h: 84 };
 const BARRA_FIM = BOTAO_TURBO.x - BOTAO_TURBO.w / 2 - 10; // onde termina o painel da dica
 const SEGURAR_MS = 380; // tempo com o dedo no gerador até ele soltar vários
 const SEGURAR_PASSO_MS = 200;
+
+/** O que abre em cada capítulo, mostrado na faixa. */
+const NOVIDADES: Record<number, string> = {
+  2: 'Novidade: a cidade abriu! Toque na casinha lá no alto para passear.',
+  3: 'Novidade: o Combina Pet abriu na cidade! São 45 fases.',
+};
 
 type CellView = Phaser.GameObjects.Container;
 
@@ -257,9 +265,9 @@ export class BoardScene extends Phaser.Scene {
     const sky = this.add.graphics();
     sky.fillGradientStyle(0xffd9a0, 0xffd9a0, 0xb48fe0, 0xb48fe0, 1).fillRect(0, 0, W, 340);
     this.bgLayer.add(sky);
-    // capítulos 1 e 2: rua do bairro; 3: a fachada em obra; 4: o lugar da última conversa (recepção, sítio, parque...)
+    // capítulos 1 e 2: rua do bairro; 3: a fachada em obra; 4 em diante: o lugar da última conversa (recepção, sítio, parque...)
     if (cap <= 2 && this.textures.exists('fundo-bairro')) this.bgLayer.add(this.add.image(W / 2, H / 2, 'fundo-bairro').setDisplaySize(W, H));
-    if (cap === 4) this.bgLayer.add(this.add.image(W / 2, H / 2 - 60, this.lugarAtual()).setDisplaySize(W, H));
+    if (cap >= 4) this.bgLayer.add(this.add.image(W / 2, H / 2 - 60, this.lugarAtual()).setDisplaySize(W, H));
     else if (cap === 2) this.bgLayer.add(this.add.image(W / 2, 150, 'cena-clinica-venda').setDisplaySize(700, 700));
     else if (cap === 3) this.bgLayer.add(this.encaixar(this.add.image(W / 2, 170, this.clinicTexture()), 460));
     for (let i = 0; i < 3; i++) {
@@ -346,7 +354,7 @@ export class BoardScene extends Phaser.Scene {
     // volta ao menu principal (onde ficam os outros minigames e os ajustes)
     iconButton(this, 672, y, 'casa', () => {
       if (this.busy || this.popupOpen) return;
-      goTo(this, 'mundo');
+      goTo(this, telaInicial(this.g.chapter()));
     });
     this.hud = { level, badge, xpRing, energy, energyTimer, energyIcon, coins, coinIcon, paws, pawIcon, taskAlert, taskBtn, premiosAlert, premiosBtn };
   }
@@ -435,6 +443,7 @@ export class BoardScene extends Phaser.Scene {
     const ready = this.g.canComplete(order);
     const match = this.g.matchOrder(order);
     const patient = PATIENTS.find((p) => p.id === order.patientId)!;
+    const especial = caso(order.caso); // o caso da história: cartão roxo, com a etiqueta e quem trouxe o paciente
     const vip = !!order.vip;
     const relampago = order.relampagoAte !== undefined;
 
@@ -443,14 +452,14 @@ export class BoardScene extends Phaser.Scene {
     const tw = w - tx;
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.28).fillRoundedRect(tx, 36, tw, 150, 24);
-    g.fillStyle(ready ? 0x5fa52c : vip ? 0xc98a12 : relampago ? 0xc23a6e : 0xcdb8e6, 1).fillRoundedRect(tx, 30, tw, 152, 24);
-    g.fillStyle(ready ? 0xe6f9a8 : vip ? 0xfff1c2 : relampago ? 0xffe3ee : 0xfff8ec, 1).fillRoundedRect(tx, 28, tw, 148, 24);
-    g.fillStyle(ready ? 0xcdee7a : vip ? 0xffe08a : relampago ? 0xffbcd4 : 0xf1e4d2, 1).fillRoundedRect(tx, 140, tw, 36, { tl: 0, tr: 0, bl: 24, br: 24 });
+    g.fillStyle(ready ? 0x5fa52c : especial ? 0x6a3fa0 : vip ? 0xc98a12 : relampago ? 0xc23a6e : 0xcdb8e6, 1).fillRoundedRect(tx, 30, tw, 152, 24);
+    g.fillStyle(ready ? 0xe6f9a8 : especial ? 0xf0e0ff : vip ? 0xfff1c2 : relampago ? 0xffe3ee : 0xfff8ec, 1).fillRoundedRect(tx, 28, tw, 148, 24);
+    g.fillStyle(ready ? 0xcdee7a : especial ? 0xcfaef2 : vip ? 0xffe08a : relampago ? 0xffbcd4 : 0xf1e4d2, 1).fillRoundedRect(tx, 140, tw, 36, { tl: 0, tr: 0, bl: 24, br: 24 });
     c.add(g);
 
     // retrato: o pet grande, saindo da bandeja, respirando
-    if (vip) {
-      const aura = this.add.image(60, 96, 'brilho').setDisplaySize(210, 210).setTint(0xffd23f).setAlpha(0.8);
+    if (vip || especial) {
+      const aura = this.add.image(60, 96, 'brilho').setDisplaySize(210, 210).setTint(especial ? 0xe0b0ff : 0xffd23f).setAlpha(0.8);
       c.add(aura);
       this.tweens.add({ targets: aura, alpha: 0.35, duration: 800, yoyo: true, repeat: -1 });
     }
@@ -496,7 +505,7 @@ export class BoardScene extends Phaser.Scene {
       this.add.image(tx + 128, ry, 'combina-patinha').setDisplaySize(24, 24),
       outlinedText(this, tx + 150, ry, String(reward.patinhas), 19, '#7a4a12', '#ffffff'),
     ]);
-    if (reward.gift) c.add(this.add.image(w - 14, 38, 'tile-presente').setDisplaySize(38, 38));
+    if (reward.gift && !especial) c.add(this.add.image(w - 14, 38, 'tile-presente').setDisplaySize(38, 38));
 
     if (order.elogio) {
       // paciente que deixa um elogio no mural
@@ -522,6 +531,32 @@ export class BoardScene extends Phaser.Scene {
       c.add(tag);
       this.tweens.add({ targets: tag, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       this.prazoNoCartao(c, tx + 112, 15, order.expiresAt ?? 0);
+    }
+
+    if (especial) {
+      const tag = this.add.container(38, 30);
+      const tg = this.add.graphics();
+      tg.fillStyle(COR.roxoEscuro, 1).fillRoundedRect(-40, -13, 80, 30, 14);
+      tg.fillStyle(COR.roxo, 1).fillRoundedRect(-40, -15, 80, 28, 14);
+      tag.add([tg, outlinedText(this, 0, -1, 'CASO', 18, '#ffffff', TXT.contorno)]);
+      c.add(tag);
+      this.tweens.add({ targets: tag, angle: { from: -5, to: 5 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      const rosto = `${PERSONAGENS[especial.quem].sprite}-rosto`;
+      if (this.textures.exists(rosto)) {
+        const rg = this.add.graphics();
+        rg.fillStyle(0xffffff, 1).fillCircle(w - 22, 32, 27).fillStyle(PERSONAGENS[especial.quem].cor, 1).fillCircle(w - 22, 32, 24);
+        c.add([rg, this.add.image(w - 22, 32, rosto).setDisplaySize(46, 46)]);
+      }
+      if (!ready) {
+        // tocar no paciente conta de quem é o caso e o que ele rende
+        const zona = this.add.rectangle(56, 100, 112, 170, 0, 0).setInteractive({ useHandCursor: true });
+        zona.on('pointerup', () => {
+          if (this.busy || this.popupOpen || this.drag) return;
+          som('toque');
+          this.queuePopup(() => this.showCase(especial));
+        });
+        c.add(zona);
+      }
     }
 
     if (ready) {
@@ -814,6 +849,13 @@ export class BoardScene extends Phaser.Scene {
         this.tweens.add({ targets: glow, alpha: 0.25, duration: 900, yoyo: true, repeat: -1 });
       }
       if (needed) c.add(this.checkMark(0, CELL / 2 - 13, 11)); // este item serve a um pedido
+      if (cell.pulga) {
+        // a pulguinha dá uns pulinhos em cima do item preso
+        const pulga = this.add.image(20, -20, 'pulga').setDisplaySize(44, 44);
+        c.add(pulga);
+        c.setData('pulga', pulga);
+        this.tweens.add({ targets: pulga, y: -30, duration: 200, yoyo: true, repeat: 1, repeatDelay: 40, loop: -1, loopDelay: 1100 + (i % 5) * 130, ease: 'Quad.Out' });
+      }
     }
     return c;
   }
@@ -1052,8 +1094,7 @@ export class BoardScene extends Phaser.Scene {
 
   /** Cena da história da vez, desde que os fundos pintados dela tenham carregado. */
   private cenaPendente() {
-    const temFundo = (f?: string) => !f?.startsWith('fundo-') || this.textures.exists(f);
-    return this.g.pendingScene((c) => temFundo(c.fundo) && c.falas.every((f) => temFundo(f.fundo)));
+    return this.g.pendingScene();
   }
 
   /** Abre o próximo pop-up da fila. Com a fila vazia, toca a cena de conversa da história que estiver pendente. */
@@ -1209,13 +1250,22 @@ export class BoardScene extends Phaser.Scene {
     this.drawBackground();
     this.celebration((layer) => {
       this.titleRibbon(layer, `Capítulo ${numero}`, 330, COR.ciano, COR.cianoEscuro);
-      layer.add(outlinedText(this, W / 2, 520, cap.titulo, 58, '#ffffff', TXT.contorno));
+      layer.add(outlinedText(this, W / 2, 520, cap.titulo, Math.min(58, 1250 / cap.titulo.length), '#ffffff', TXT.contorno));
       const txt = this.add.text(W / 2, 640, cap.resumo, { fontFamily: FONT, fontSize: '28px', color: '#ffffff', fontStyle: 'bold', align: 'center', wordWrap: { width: 560 }, lineSpacing: 8 }).setOrigin(0.5).setStroke(TXT.contorno, 6);
       const meta = this.add.container(W / 2, 800);
       const mg = this.add.graphics();
       mg.fillStyle(COR.noite, 0.6).fillRoundedRect(-290, -44, 580, 88, 30);
       meta.add([mg, outlinedText(this, 0, -2, cap.meta, 26, '#ffe14d', TXT.contorno)]);
       layer.add([txt, meta]);
+      const novidade = NOVIDADES[numero];
+      if (novidade) {
+        const nv = this.add.container(W / 2, 920);
+        const ng = this.add.graphics();
+        ng.fillStyle(COR.verdeEscuro, 1).fillRoundedRect(-300, -46, 600, 96, 30).fillStyle(COR.verde, 1).fillRoundedRect(-300, -50, 600, 92, 30);
+        nv.add([ng, this.add.text(0, -4, novidade, { fontFamily: FONT, fontSize: '25px', color: '#ffffff', fontStyle: 'bold', align: 'center', wordWrap: { width: 560 } }).setOrigin(0.5).setStroke(TXT.verdeEscuro, 5)]);
+        layer.add(nv);
+        this.tweens.add({ targets: nv, scale: 1.04, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
       confettiFx(this, W / 2, 380, 60);
     }, 520);
   }
@@ -1228,7 +1278,7 @@ export class BoardScene extends Phaser.Scene {
     const def = CAPITULOS[cap - 1];
     const p = popupFrame(this, `Capítulo ${cap}`, 660, 1000, () => this.nextPopup(), { cy: 650 });
     const { card, layer } = p;
-    card.add(outlinedText(this, 0, -405, def.titulo, 44, '#ffffff', TXT.roxoEscuro));
+    card.add(outlinedText(this, 0, -405, def.titulo, Math.min(44, 1150 / def.titulo.length), '#ffffff', TXT.roxoEscuro));
     // janela com a imagem do capítulo
     const jg = this.add.graphics();
     jg.fillStyle(0xcdb8e6, 1).fillRoundedRect(-270, -362, 540, 430, 30);
@@ -1252,21 +1302,26 @@ export class BoardScene extends Phaser.Scene {
     bar.fillStyle(0xe3d0f7, 1).fillRoundedRect(-240, 166, 480, 30, 15);
     if (prog.done > 0) bar.fillStyle(COR.verde, 1).fillRoundedRect(-240, 166, Math.max(30, (480 * Math.min(prog.done, prog.goal)) / prog.goal), 30, 15);
     bar.fillStyle(0xffffff, 0.35).fillRoundedRect(-232, 170, 464, 8, 4);
-    card.add([bar, outlinedText(this, 0, 181, cap === 4 ? 'Concluído' : `${prog.done} / ${prog.goal}`, 22, '#ffffff', TXT.contorno)]);
+    card.add([bar, outlinedText(this, 0, 181, `${prog.done.toLocaleString('pt-BR')} / ${prog.goal.toLocaleString('pt-BR')}`, 22, '#ffffff', TXT.contorno)]);
 
     if (cap === 1) {
-      card.add(plainText(this, 0, 262, def.meta, 26, TXT.roxoEscuro, 560));
-      card.add(button(this, 0, 390, 320, 88, 'Atender', COR.verde, COR.verdeEscuro, p.close, 34));
+      this.linhaDoCaso(card, 276);
+      card.add(button(this, 0, 400, 320, 88, 'Atender', COR.verde, COR.verdeEscuro, p.close, 34));
     } else if (cap === 2) {
-      card.add(plainText(this, 0, 258, 'Preço combinado com o Seu Antônio:', 24, TXT.roxoEscuro, 560));
+      const casos = this.g.casosFeitos();
+      const faltamCasos = casos.done < casos.goal;
+      if (faltamCasos) this.linhaDoCaso(card, 272);
+      else card.add(plainText(this, 0, 258, 'Todos os casos resolvidos! Preço combinado com o Seu Antônio:', 24, TXT.roxoEscuro, 520));
       const pode = this.g.canBuyClinic();
+      const faltaMoeda = BALANCE.clinicPrice - this.g.state.coins;
+      const soCasos = faltamCasos && faltaMoeda <= 0;
       const btn = button(
-        this, 0, 380, 400, 96,
-        pode ? `Comprar   ${BALANCE.clinicPrice}` : `Faltam ${BALANCE.clinicPrice - this.g.state.coins}`,
+        this, 0, 400, 400, 92,
+        pode ? `Comprar   ${BALANCE.clinicPrice}` : soCasos ? `Casos: ${casos.done} de ${casos.goal}` : `Faltam ${faltaMoeda}`,
         pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3,
         () => {
           if (!this.g.canBuyClinic()) {
-            this.toast('Atenda pacientes para juntar moedas!');
+            this.toast(soCasos ? 'O Seu Antônio quer ver os casos difíceis resolvidos primeiro!' : 'Atenda pacientes para juntar moedas!', 1900);
             return;
           }
           btn.disableInteractive();
@@ -1274,7 +1329,7 @@ export class BoardScene extends Phaser.Scene {
         },
         34,
       );
-      btn.add(this.add.image(pode ? 158 : 150, -3, 'hud-moeda').setDisplaySize(48, 48));
+      if (!soCasos) btn.add(this.add.image(pode ? 158 : 150, -3, 'hud-moeda').setDisplaySize(48, 48));
       card.add(btn);
     } else if (cap === 3) {
       const task = this.g.nextRenovation()!;
@@ -1282,20 +1337,23 @@ export class BoardScene extends Phaser.Scene {
       tc.add(panel(this, -280, -78, 560, 156, 0xf3e7fe, 0xcdb8e6, 24));
       tc.add(outlinedText(this, 0, -50, task.nome, 30, '#ffffff', TXT.roxo));
       tc.add(plainText(this, 0, -4, task.descricao, 20, TXT.texto, 520));
-      tc.add(this.add.image(-96, 50, 'hud-moeda').setDisplaySize(32, 32));
-      tc.add(outlinedText(this, -54, 50, `+${task.moedas}`, 22, '#7a4a12', '#ffffff'));
-      tc.add(this.add.image(30, 50, 'hud-estrela').setDisplaySize(32, 32));
-      tc.add(outlinedText(this, 84, 50, `+${task.xp} XP`, 22, '#7a4a12', '#ffffff'));
+      // o que a obra devolve: energia e experiência
+      tc.add(plainText(this, -170, 50, 'Você ganha:', 20, TXT.suave, 200));
+      tc.add(this.add.image(-64, 50, 'hud-energia').setDisplaySize(36, 36));
+      tc.add(outlinedText(this, -14, 50, `+${task.energia}`, 22, '#7a4a12', '#ffffff'));
+      tc.add(this.add.image(70, 50, 'hud-estrela').setDisplaySize(32, 32));
+      tc.add(outlinedText(this, 130, 50, `+${task.xp} XP`, 22, '#7a4a12', '#ffffff'));
       card.add(tc);
       const pode = this.g.canRenovate();
-      const falta = task.patinhas - this.g.state.patinhas;
+      const esperando = this.g.casoPendente();
+      const faltaPata = task.patinhas - this.g.state.patinhas;
+      const faltaMoeda = task.custo - this.g.state.coins;
       const btn = button(
-        this, 0, 428, 380, 84,
-        pode ? `Reformar   ${task.patinhas}` : `Faltam ${falta}`,
+        this, 0, 432, 460, 84, '',
         pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3,
         () => {
           if (!this.g.canRenovate()) {
-            this.toast('Atenda pedidos para ganhar patinhas!');
+            this.toast(esperando ? `Primeiro resolva o caso especial: ${esperando.titulo}.` : faltaPata > 0 ? 'Atenda pedidos para ganhar patinhas!' : 'Atenda pacientes para juntar moedas!', 1900);
             return;
           }
           btn.disableInteractive();
@@ -1303,13 +1361,42 @@ export class BoardScene extends Phaser.Scene {
         },
         32,
       );
-      btn.add(this.add.image(pode ? 150 : 124, -3, 'combina-patinha').setDisplaySize(44, 44));
+      if (esperando) btn.add(outlinedText(this, 0, -3, 'Tem um caso esperando!', 30, '#ffffff', TXT.contorno));
+      else {
+        // o preço da obra, com o que falta em vermelho
+        btn.add(outlinedText(this, -122, -3, pode ? 'Reformar' : 'Custa', 32, '#ffffff', TXT.contorno));
+        btn.add(this.add.image(-22, -3, 'combina-patinha').setDisplaySize(42, 42));
+        btn.add(outlinedText(this, 24, -3, String(task.patinhas), 30, faltaPata > 0 ? '#ffd0d8' : '#ffffff', faltaPata > 0 ? '#8a1020' : TXT.contorno));
+        btn.add(this.add.image(82, -3, 'hud-moeda').setDisplaySize(44, 44));
+        btn.add(outlinedText(this, 148, -3, String(task.custo), 30, faltaMoeda > 0 ? '#ffd0d8' : '#ffffff', faltaMoeda > 0 ? '#8a1020' : TXT.contorno));
+      }
       card.add(btn);
     } else {
-      card.add(outlinedText(this, 0, 280, 'Clínica inaugurada!', 40, TXT.dourado, TXT.roxoEscuro));
-      card.add(plainText(this, 0, 340, 'Novas áreas da clínica chegam nos próximos capítulos.', 24, TXT.suave, 540));
-      card.add(button(this, 0, 420, 320, 80, 'Continuar', COR.verde, COR.verdeEscuro, p.close, 32));
+      this.linhaDoCaso(card, 280);
+      card.add(button(this, 0, 410, 320, 84, this.g.historiaCompleta() ? 'Continuar' : 'Atender', COR.verde, COR.verdeEscuro, p.close, 32));
     }
+  }
+
+  /** Quadro do caso especial: o que está esperando, ou quanto falta para o próximo chegar. */
+  private linhaDoCaso(card: Phaser.GameObjects.Container, y: number) {
+    const espera = this.g.casoPendente();
+    const proximo = espera ?? this.g.proximoCaso();
+    const c = this.add.container(0, y);
+    c.add(panel(this, -280, -62, 560, 124, espera ? 0xf0e0ff : 0xf3e7fe, espera ? COR.roxo : 0xcdb8e6, 24));
+    card.add(c);
+    if (!proximo) {
+      c.add(outlinedText(this, 0, -22, 'História completa!', 34, TXT.dourado, TXT.roxoEscuro));
+      c.add(plainText(this, 0, 26, 'O bairro inteiro agradece. A clínica continua aberta!', 22, TXT.suave, 520));
+      return;
+    }
+    const pac = PATIENTS.find((x) => x.id === proximo.patientId)!;
+    const img = this.add.image(-215, 52, pac.sprite).setOrigin(0.5, 1).setDisplaySize(116, 116);
+    c.add(img);
+    if (!espera) img.setTint(0x5a4a78).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45);
+    const { done, goal } = this.g.casosFeitos();
+    c.add(outlinedText(this, 60, -34, espera ? 'Caso especial esperando!' : `Caso especial ${done + 1} de ${goal}`, 26, '#ffffff', TXT.roxo));
+    const faltam = 'atendidos' in proximo.quando ? proximo.quando.atendidos - 1 - this.g.state.historia.atendidos : 0;
+    c.add(plainText(this, 60, 18, espera ? `${proximo.titulo}\nEle está no primeiro cartão de pedido.` : `Chega depois de mais ${faltam} atendimento${faltam === 1 ? '' : 's'}.`, 21, TXT.texto, 410));
   }
 
   /** Compra da clínica: a chave chega, a placa de vende-se sai e chove confete. Depois vem a conversa. */
@@ -1366,7 +1453,7 @@ export class BoardScene extends Phaser.Scene {
       this.tweens.add({ targets: nova, scale: nova.scale / 0.92, duration: 600, ease: 'Elastic.Out' });
       this.time.delayedCall(450, () => {
         confettiFx(this, cx, cy - 100, 70);
-        floatText(this, cx, cy - 40, `+${t.moedas}`, '#ffd23f', 250);
+        floatText(this, cx, cy - 40, `+${t.energia} de energia`, '#bff3ff', 250);
         this.drawBackground();
         this.updateHud();
         this.save();
@@ -2069,7 +2156,8 @@ export class BoardScene extends Phaser.Scene {
         kind = 'buy';
         label = `Comprar ${this.g.bubblePrice(this.selected!)}`;
         run = () => this.buySelectedBubble();
-      } else if (cell.wrapped) hint = 'Embalado: junte um igual em cima';
+      } else if (cell.pulga) hint = 'Pulguinha! Junte dois itens aqui do lado e ela vai embora';
+      else if (cell.wrapped) hint = 'Embalado: junte um igual em cima';
       else {
         if (cell.level < MAX_LEVEL) {
           hint = 'Junte para criar: ';
@@ -2103,6 +2191,80 @@ export class BoardScene extends Phaser.Scene {
       ht.setPosition(146, BAR_Y + 50);
       hn.setPosition(146 + ht.width, BAR_Y + 50);
     }
+  }
+
+  /** A pulguinha entra pulando pelo lado. Na primeira vez, um aviso conta como espantar. */
+  private pulgaChegou(index: number) {
+    const img = this.cellViews[index]?.getData('pulga') as Phaser.GameObjects.Image | undefined;
+    if (!img) return;
+    const { x, y } = this.cellXY(index);
+    img.setVisible(false);
+    const p = this.add.image(-40, y - 60, 'pulga').setDisplaySize(52, 52).setDepth(58);
+    const t = { v: 0 };
+    this.tweens.add({
+      targets: t,
+      v: 1,
+      duration: 900,
+      onUpdate: () => p.setPosition(-40 + (x + 60) * t.v, y - 20 - Math.abs(Math.sin(t.v * Math.PI * 3)) * 90 * (1.2 - t.v)),
+      onComplete: () => {
+        p.destroy();
+        if (img.active) img.setVisible(true);
+      },
+    });
+    const s = this.g.state;
+    if (s.seenChapters.includes('dica_pulga')) {
+      floatText(this, x, y - 40, 'Pulguinha!', '#ffb38a');
+      return;
+    }
+    s.seenChapters.push('dica_pulga');
+    this.time.delayedCall(1000, () => this.queuePopup(() => this.showFleaHint()));
+  }
+
+  /** Espantadas por uma junção: saltam para fora da tela. */
+  private pulgasForam(cells: number[]) {
+    for (const i of cells) {
+      const { x, y } = this.cellXY(i);
+      const p = this.add.image(x + 20, y - 20, 'pulga').setDisplaySize(48, 48).setDepth(58);
+      const dir = x < W / 2 ? -1 : 1;
+      this.tweens.add({ targets: p, x: x + dir * 420, angle: dir * 540, duration: 800, ease: 'Sine.In', onComplete: () => p.destroy() });
+      this.tweens.add({ targets: p, y: y - 220, duration: 380, yoyo: true, ease: 'Quad.Out' });
+      floatText(this, x, y - 30, 'Xô, pulga!', '#c8f7a0');
+    }
+  }
+
+  private showFleaHint() {
+    const { card, close } = popupFrame(this, 'Pulguinha!', 600, 620, () => this.nextPopup(), { cy: 620 });
+    const img = this.add.image(0, -120, 'pulga').setDisplaySize(190, 190);
+    this.tweens.add({ targets: img, y: -160, duration: 260, yoyo: true, repeat: -1, repeatDelay: 500, ease: 'Quad.Out' });
+    card.add([this.add.ellipse(0, -28, 150, 26, 0x2b1250, 0.18), img]);
+    card.add(plainText(this, 0, 70, 'Uma pulguinha pulou num item e prendeu ele no lugar.\nJunte dois itens numa casa vizinha e ela vai embora!', 25, TXT.texto, 500));
+    card.add(button(this, 0, 215, 300, 84, 'Entendi', COR.verde, COR.verdeEscuro, close, 32));
+  }
+
+  /** Ficha do caso especial: quem trouxe, o que pede e o prêmio. */
+  private showCase(c: CasoDef) {
+    const { card, close } = popupFrame(this, 'Caso especial', 640, 780, () => this.nextPopup(), { cy: 630 });
+    const quem = PERSONAGENS[c.quem];
+    const pac = PATIENTS.find((x) => x.id === c.patientId)!;
+    card.add(outlinedText(this, 0, -285, c.titulo, Math.min(36, 1000 / c.titulo.length), '#ffffff', TXT.roxoEscuro));
+    const pet = this.add.image(0, -50, pac.sprite).setOrigin(0.5, 1).setDisplaySize(200, 200);
+    this.tweens.add({ targets: pet, scaleY: pet.scaleY * 1.04, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    card.add([this.add.ellipse(0, -52, 200, 34, 0xcdb8e6, 1), pet]);
+    const rosto = `${quem.sprite}-rosto`;
+    if (this.textures.exists(rosto)) {
+      pet.setX(80);
+      const rg = this.add.graphics();
+      rg.fillStyle(quem.cor, 1).fillCircle(-110, -140, 70);
+      card.add([rg, this.add.image(-110, -140, rosto).setDisplaySize(128, 128)]);
+    }
+    card.add(plainText(this, 0, 0, `${c.pet} veio com ${quem.nome}.\nEnquanto este caso espera, a história não anda.`, 23, TXT.texto, 540));
+    card.add(plainText(this, 0, 72, 'Prêmio', 22, TXT.suave, 540));
+    const partes = partesDoPremio(c.premio);
+    partes.forEach(([tex, txt], k) => {
+      const x = (k - (partes.length - 1) / 2) * 150;
+      card.add([this.encaixar(this.add.image(x, 140, tex), 84), outlinedText(this, x, 194, txt, 24, '#ffffff', TXT.contorno)]);
+    });
+    card.add(button(this, 0, 300, 300, 84, 'Vamos lá!', COR.verde, COR.verdeEscuro, close, 32));
   }
 
   /** O elogio sai do cartão como estrela e voa até o botão de prêmios. */
@@ -2149,6 +2311,12 @@ export class BoardScene extends Phaser.Scene {
     } else if (e.type === 'praised') {
       this.voarElogio();
       if (e.muralCheio) this.time.delayedCall(900, () => this.queuePopup(() => mostrarGanho(this, ELOGIO.premio, 'Mural cheio!', () => this.nextPopup())));
+    } else if (e.type === 'caseSolved') {
+      this.time.delayedCall(800, () => this.queuePopup(() => mostrarGanho(this, e.caso.premio, 'Caso resolvido!', () => this.nextPopup())));
+    } else if (e.type === 'fleaJumped') {
+      this.time.delayedCall(80, () => this.pulgaChegou(e.index));
+    } else if (e.type === 'fleasGone') {
+      this.pulgasForam(e.cells);
     } else if (e.type === 'raceFinished') {
       som('festa');
       this.time.delayedCall(600, () => this.toast(`Corrida do bairro: ${e.lugar}º lugar! Pegue o prêmio.`, 2200));
