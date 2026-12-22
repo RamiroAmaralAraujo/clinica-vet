@@ -3,6 +3,7 @@ import { Game } from './core/Game';
 import { clearSave, exportSave, importSave, loadSave, lockSaves, writeSave } from './core/save';
 import { dinheiroDeTeste, pularParaCapitulo } from './core/teste';
 import { BoardScene } from './scenes/BoardScene';
+import { usarImagensLeves } from './ui/arquivos';
 import { ALTURA, NITIDEZ, W, textosNitidos } from './ui/tela';
 import { CombinaScene } from './scenes/CombinaScene';
 import { DiversaoScene } from './scenes/DiversaoScene';
@@ -21,6 +22,7 @@ dinheiroDeTeste(game.state);
 writeSave(game.state);
 
 textosNitidos();
+usarImagensLeves();
 
 // presença: com o app aberto o relógio anda; ficou fora um tempo, a clínica rende (ver Premios.marcarPresenca)
 game.premios.marcarPresenca();
@@ -144,6 +146,9 @@ resetBtn.onclick = () => {
   clearSave();
   location.reload();
 };
+
+// pede ao aparelho para não apagar o progresso quando faltar espaço
+void navigator.storage?.persist?.();
 
 // ---------- PWA: funciona offline depois da primeira abertura ----------
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

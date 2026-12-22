@@ -11,3 +11,5 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | 15 fases novas | O Combina Pet foi de 45 para 60 fases, com três cenários a mais | No ar |
 | Carteirinha da doutora | Tocar no retrato da Dra. Fabrine mostra título, nível e números da carreira | No ar |
 | Objetivos no Combina Pet | Fases com 3 ou 4 objetivos agora cabem no cartão do alto (antes vazavam para o tabuleiro) | No ar |
+| Jogo mais leve | De 23 MB para 14 MB na primeira vez. Depois disso as imagens ficam guardadas no aparelho e cada atualização só baixa o que mudou | No ar |
+| Progresso protegido | O jogo pede ao iPhone para não apagar o progresso quando faltar espaço | No ar |

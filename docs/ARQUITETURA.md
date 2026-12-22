@@ -141,3 +141,7 @@ Pedido atendido ──► moedas + XP + patinhas ──► sobe de nível ──
 ## Tamanho da tela
 
 As posições usam 720 x 1280 (`W` e `H` em `src/ui/tela.ts`). Celular mais alto ganha `FOLGA` em cima e embaixo: a área de 1280 fica no meio e os fundos cobrem `ALTURA`. A cidade é a exceção e usa a altura toda, com o topo em 0.
+
+## Imagens na publicação
+
+`vite.config.ts` converte os PNG e JPG de `public/assets` para WebP e põe um carimbo do conteúdo em cada endereço (`src/ui/arquivos.ts` faz o Phaser usar essa lista). No repositório continue salvando em PNG ou JPG. O `public/sw.js` guarda as imagens com carimbo de uma versão para a outra e só baixa as que mudaram.
