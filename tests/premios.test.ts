@@ -278,6 +278,20 @@ describe('Prêmios: diário, roleta, cofre, passe, álbum, conquistas e ausênci
   });
 });
 
+describe('Ficha do item', () => {
+  it('conta em peças de nível 1 o que o tabuleiro já tem, sem passar do que o item pede', () => {
+    const g = jogo();
+    const [a, b, c, d] = g.emptyCells();
+    g.state.board[a] = { kind: 'item', chain: 'curativos', level: 1 };
+    g.state.board[b] = { kind: 'item', chain: 'curativos', level: 2 };
+    g.state.board[c] = { kind: 'item', chain: 'curativos', level: 2, wrapped: true }; // embalado não conta
+    expect(g.pecasPara('curativos', 3)).toBe(3);
+    expect(g.pecasPara('remedios', 3)).toBe(0);
+    g.state.board[d] = { kind: 'item', chain: 'curativos', level: 3 };
+    expect(g.pecasPara('curativos', 3)).toBe(4);
+  });
+});
+
 describe('Save v8 e cenas novas', () => {
   it('save da versão 7 ganha os prêmios, conta o que já fez e não revê cenas de capítulos passados', () => {
     const v7: any = { ...Game.newState(T0), version: 7, ordersCompleted: 33, clinicaComprada: true, reforma: TAREFAS_REFORMA.map((t) => t.id), level: 5 };

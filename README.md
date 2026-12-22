@@ -2,6 +2,7 @@
 
 Coleção de minigames com tema de clínica veterinária, feita para rodar no iPhone como web app (PWA), sem App Store. O menu principal tem um ícone para cada minigame:
 
+- **Prêmios** (o presente no canto): presente diário, roleta, cofrinho, passe, álbum e mais. A lista completa está em [docs/FUNCIONALIDADES-NOVAS.md](docs/FUNCIONALIDADES-NOVAS.md).
 - **Clínica**: jogo de merge (gerar itens, juntar iguais e atender os pacientes).
 - **Combina Pet**: combinar 3 petiscos iguais, com 10 fases (cada fase é uma sessão de fisioterapia de um paciente).
 

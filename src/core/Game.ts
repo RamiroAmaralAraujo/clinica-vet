@@ -696,6 +696,15 @@ export class Game {
     });
   }
 
+  /** Quanto do tabuleiro já serve para montar um item, em peças de nível 1 (no máximo o que ele pede). */
+  pecasPara(chain: ChainId, level: number): number {
+    let n = 0;
+    for (const c of this.state.board) {
+      if (c?.kind === 'item' && !c.wrapped && !c.bubbleUntil && c.chain === chain && c.level <= level) n += 2 ** (c.level - 1);
+    }
+    return Math.min(n, 2 ** (level - 1));
+  }
+
   canComplete(order: Order): boolean {
     return this.matchOrder(order).every((i) => i !== null);
   }

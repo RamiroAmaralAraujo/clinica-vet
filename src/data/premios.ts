@@ -176,7 +176,7 @@ export const CONQUISTAS: ConquistaDef[] = [
   { id: 'elogio', nome: 'Cinco estrelas', descricao: 'Receba {n} elogios', conta: 'elogios', metas: [3, 15, 60], icone: 'hud-estrela' },
   { id: 'rapida', nome: 'Num piscar de olhos', descricao: 'Pegue {n} presentes-relâmpago', conta: 'relampagos', metas: [2, 10, 40], icone: 'tile-presente' },
   { id: 'fisio', nome: 'Fisio em dia', descricao: 'Vença {n} fases do Combina Pet', conta: 'fases', metas: [3, 15, 50], icone: 'combina-novelo' },
-  { id: 'corrida', nome: 'Pé na estrada', descricao: 'Vença {n} corridas do bairro', conta: 'corridas', metas: [1, 5, 20], icone: 'hud-bandeira' },
+  { id: 'corrida', nome: 'Pé na estrada', descricao: 'Corridas do bairro vencidas: {n}', conta: 'corridas', metas: [1, 5, 20], icone: 'hud-bandeira' },
   { id: 'album', nome: 'Colecionadora', descricao: 'Tenha {n} figurinhas diferentes', conta: 'figurinhas', metas: [6, 14, 24], icone: 'hud-figurinhas' },
   { id: 'fiel', nome: 'De casa', descricao: 'Jogue em {n} dias', conta: 'dias', metas: [3, 10, 30], icone: 'hud-calendario' },
   { id: 'mealheiro', nome: 'De grão em grão', descricao: 'Recolha {n} moedas do tabuleiro', conta: 'moedasTab', metas: [50, 400, 2000], icone: 'moedas-3' },

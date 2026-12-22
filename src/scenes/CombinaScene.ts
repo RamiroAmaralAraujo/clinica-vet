@@ -23,8 +23,10 @@ import type { Game } from '../core/Game';
 import { writeSave } from '../core/save';
 import { COLUNAS, ELOGIOS, FASES, FERRAMENTAS, LINHAS, MAIS_JOGADAS, NOVELO, PECAS, REFORCOS, moedasDaFase, type FerramentaId } from '../data/combina';
 import { PATIENTS, PET_NAMES } from '../data/patients';
+import { REFORCO_SEQUENCIA } from '../data/premios';
 import { FONT, button, closeButton, goTo, ribbon, hudPill, iconButton, outlinedText, panel } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
+import { som, vibrar } from '../ui/som';
 
 import { W, H, prepararCamera, toque } from '../ui/tela';
 const CELL = 80;
@@ -39,6 +41,8 @@ const BARRA_W = 500; // barra de pontos
 
 const REMEDIO_SPRITE = 'remedios-4'; // o xarope da clínica é o "remédio" que desce até o paciente
 const COR_GELATINA = 0xff6fae;
+
+const LUGARES = ['fundo-fisio', 'fundo-parque', 'fundo-hidro'];
 
 type Vista = Phaser.GameObjects.Container;
 const espera = (cena: Phaser.Scene, ms: number) => new Promise<void>((ok) => cena.time.delayedCall(ms, () => ok()));
@@ -65,6 +69,7 @@ export class CombinaScene extends Phaser.Scene {
   private reforcos = new Set<Especial>();
   private dicasDitas = new Set<string>();
   private abrirComMapa = false;
+  private emJogo = false; // já fez uma jogada e ainda não venceu: sair agora conta como derrota
   /** Relógio das fases com tempo: só corre durante o jogo (não nos cartões). */
   private cronometro = false;
   private hud!: {
@@ -99,6 +104,7 @@ export class CombinaScene extends Phaser.Scene {
     this.modo = null;
     this.botoesFerramenta = new Map();
     this.reforcos = new Set();
+    this.emJogo = false;
   }
 
   create() {
@@ -120,12 +126,12 @@ export class CombinaScene extends Phaser.Scene {
     this.mostrado = new Fase(def);
 
     this.criarTexturas();
-    this.add.image(0, 0, 'combina-fundo').setOrigin(0).setDepth(0);
+    this.porFundo(0);
     this.criarTabuleiro();
     this.gelatinaG = this.add.graphics().setDepth(6);
     this.desenharGelatina();
     // capa: o mesmo fundo por cima da grade, escondendo as peças novas enquanto descem do alto
-    this.add.image(0, 0, 'combina-fundo').setOrigin(0).setCrop(0, 0, W, BY - BORDA).setDepth(20);
+    this.porFundo(20, BY - BORDA);
     this.criarHud();
 
     this.anelSel = this.add.image(0, 0, 'combina-selecao').setDepth(12).setVisible(false);
@@ -141,6 +147,13 @@ export class CombinaScene extends Phaser.Scene {
         emitting: false,
       })
       .setDepth(16);
+
+    // saiu no meio da fase ou depois de perder: a sequência de vitórias volta a zero
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      if (!this.emJogo) return;
+      this.g.premios.aoJogarFase(false);
+      writeSave(this.g.state);
+    });
 
     this.input.on('pointerdown', this.aoTocar, this);
     this.input.on('pointermove', this.aoMover, this);
@@ -166,6 +179,18 @@ export class CombinaScene extends Phaser.Scene {
         },
       });
     }
+  }
+
+  /** Cenário da sessão: a cada dez fases muda o lugar. Um véu claro deixa as peças em destaque. */
+  private porFundo(depth: number, altura = H) {
+    const lugar = LUGARES[Math.min(LUGARES.length - 1, Math.floor((this.numero - 1) / 10))];
+    if (!this.textures.exists(lugar)) {
+      this.add.image(0, 0, 'combina-fundo').setOrigin(0).setCrop(0, 0, W, altura).setDepth(depth);
+      return;
+    }
+    const img = this.add.image(0, 0, lugar).setOrigin(0).setDisplaySize(W, H).setDepth(depth);
+    img.setCrop(0, 0, img.width, (img.height * altura) / H);
+    this.add.rectangle(0, 0, W, altura, 0xf3e7fe, 0.42).setOrigin(0).setDepth(depth);
   }
 
   // ================================================================ texturas desenhadas na hora
@@ -1115,10 +1140,12 @@ export class CombinaScene extends Phaser.Scene {
         this.tween({ targets: va, x: xa.x, y: xa.y, duration: 200, ease: 'Back.Out' }),
         this.tween({ targets: vb, x: xb.x, y: xb.y, duration: 200, ease: 'Back.Out' }),
       ]);
+      som('erro');
       this.dizerUmaVez('invalida', 'Ops! A troca só vale se formar 3 ou mais iguais em linha.');
       this.liberar();
       return;
     }
+    this.emJogo = true;
     this.fase.registrar(res);
     this.atualizarHud();
     this.tweens.add({ targets: this.hud.jogadas, scale: 1.25, duration: 100, yoyo: true });
@@ -1170,7 +1197,11 @@ export class CombinaScene extends Phaser.Scene {
   }
 
   private async animarResultado(res: ResultadoTroca) {
-    for (const passo of res.passos) await this.animarPasso(passo);
+    for (const [k, passo] of res.passos.entries()) {
+      som('estouro', k);
+      if (k === 0) vibrar();
+      await this.animarPasso(passo);
+    }
     if (res.embaralho) await this.animarEmbaralho(res.embaralho);
   }
 
@@ -1913,6 +1944,7 @@ export class CombinaScene extends Phaser.Scene {
       .setOrigin(0.5);
     const obj = this.add.text(0, 78, 'Objetivo', { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5);
     c.add([...estrelas, pet, sub, obj]);
+    this.seloDaSequencia(c, -322);
     this.linhaObjetivos(c, 135, false);
     const jog = this.add.text(0, 196, `em ${def.jogadas} jogadas`, { fontFamily: FONT, fontSize: '24px', color: TXT.suave, fontStyle: 'bold' }).setOrigin(0.5);
     c.add(jog);
@@ -1987,12 +2019,37 @@ export class CombinaScene extends Phaser.Scene {
     seta(1);
   }
 
-  /** Coloca no tabuleiro os reforços comprados antes da fase. */
+  /** Especiais de graça pela sequência de vitórias. */
+  private gratis(): Especial[] {
+    const n = this.g.state.combina.sequencia ?? 0;
+    return REFORCO_SEQUENCIA[Math.min(n, REFORCO_SEQUENCIA.length - 1)];
+  }
+
+  /** Quantas vitórias seguidas e o que elas dão de graça no começo da fase. */
+  private seloDaSequencia(c: Phaser.GameObjects.Container, y: number) {
+    const n = this.g.state.combina.sequencia ?? 0;
+    const gratis = this.gratis();
+    const g = this.add.graphics();
+    const lw = 400;
+    g.fillStyle(n ? 0xc98a12 : COR.lavandaBorda, 1).fillRoundedRect(-lw / 2, y - 31, lw, 66, 24);
+    g.fillStyle(n ? 0xfff1c2 : COR.lavanda, 1).fillRoundedRect(-lw / 2, y - 34, lw, 64, 24);
+    c.add(g);
+    const txt = n ? `${n} ${n === 1 ? 'vitória' : 'vitórias seguidas'}! De graça:` : 'Vença fases seguidas e comece com petiscos especiais';
+    c.add(this.add.text(n ? -lw / 2 + 24 : 0, y - 2, txt, { fontFamily: FONT, fontSize: n ? '21px' : '18px', color: TXT.texto, fontStyle: 'bold', align: 'center', wordWrap: { width: n ? 230 : 350 } }).setOrigin(n ? 0 : 0.5, 0.5));
+    gratis.forEach((tipo, k) => {
+      const amostra: Peca = { id: -10 - k, cor: tipo === 'arcoiris' ? -1 : 2, especial: tipo };
+      const v = this.criarVista(amostra, lw / 2 - 34 - (gratis.length - 1 - k) * 50, y - 2);
+      this.vistas.delete(amostra.id);
+      c.add(v.setScale(0.6).setDepth(0));
+    });
+  }
+
+  /** Coloca no tabuleiro os reforços comprados antes da fase e os da sequência de vitórias. */
   private async aplicarReforcos() {
-    if (!this.reforcos.size) return;
-    const tipos = REFORCOS.filter((rf) => this.reforcos.has(rf.tipo)).map((rf) => rf.tipo);
-    const custo = REFORCOS.filter((rf) => this.reforcos.has(rf.tipo)).reduce((s2, rf) => s2 + rf.custo, 0);
-    if (custo > this.g.state.coins) return;
+    const comprados = REFORCOS.filter((rf) => this.reforcos.has(rf.tipo));
+    const tipos = [...this.gratis(), ...comprados.map((rf) => rf.tipo)];
+    if (!tipos.length) return;
+    const custo = comprados.reduce((s2, rf) => s2 + rf.custo, 0);
     this.g.state.coins -= custo;
     writeSave(this.g.state);
     this.atualizarFerramentas();
@@ -2010,7 +2067,7 @@ export class CombinaScene extends Phaser.Scene {
       this.tweens.add({ targets: flash, alpha: 0, scale: flash.scale * 1.6, duration: 450, onComplete: () => flash.destroy() });
       await espera(this, 160);
     }
-    this.dizer('Seus reforços já estão no tabuleiro. Use bem!');
+    this.dizer('Seus petiscos especiais já estão no tabuleiro. Use bem!');
     await espera(this, 300);
   }
 
@@ -2037,6 +2094,9 @@ export class CombinaScene extends Phaser.Scene {
     this.pararDica();
     this.ocupado = true;
     this.dizer(`Sessão concluída! ${PET_NAMES[(this.fase.def.numero - 1) % PET_NAMES.length]} já está bem melhor.`);
+    this.emJogo = false;
+    som('festa');
+    vibrar(40);
     this.elogio('Fase concluída!');
     await espera(this, 900);
     this.cronometro = false;
@@ -2082,7 +2142,10 @@ export class CombinaScene extends Phaser.Scene {
     }
     this.fase.jogadas = 0;
     this.fase.contar(festa.passos);
-    for (const passo of festa.passos) await this.animarPasso(passo);
+    for (const [k, passo] of festa.passos.entries()) {
+      som('estouro', k);
+      await this.animarPasso(passo);
+    }
     this.sincronizarMostrado();
     this.atualizarHud();
     await espera(this, 500);
@@ -2092,6 +2155,7 @@ export class CombinaScene extends Phaser.Scene {
     const s = this.g.state;
     s.combina = progressoAposVitoria(s.combina, this.fase.def.numero, estrelas, FASES.length);
     s.coins += moedas;
+    this.g.premios.aoJogarFase(true);
     writeSave(s);
     this.popupVitoria(estrelas, pontos, moedas);
   }
@@ -2177,6 +2241,7 @@ export class CombinaScene extends Phaser.Scene {
     this.pararDica();
     this.ocupado = true;
     this.cronometro = false;
+    som('erro');
     const estourou = this.fase.estourou;
     const tempo = this.fase.porTempo;
     this.dizer(estourou ? 'A bomba-relógio estourou! Vamos tentar de novo?' : 'Quase! Vamos tentar de novo?');
