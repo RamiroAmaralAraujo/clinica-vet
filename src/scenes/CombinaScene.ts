@@ -213,7 +213,7 @@ export class CombinaScene extends Phaser.Scene {
     const img = this.add.image(0, -FOLGA, lugar).setOrigin(0).setDepth(depth);
     const esc = Math.max(W / img.width, ALTURA / img.height);
     img.setScale(esc).setX((W - img.width * esc) / 2).setCrop(0, 0, img.width, (altura + FOLGA) / esc);
-    this.add.rectangle(0, 0, W, altura, 0xf3e7fe, 0.42).setOrigin(0).setDepth(depth);
+    this.add.rectangle(0, -FOLGA, W, altura + FOLGA, 0xf3e7fe, 0.42).setOrigin(0).setDepth(depth);
   }
 
   // ================================================================ texturas desenhadas na hora
