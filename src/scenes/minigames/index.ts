@@ -5,12 +5,14 @@ import { BanhoScene } from './BanhoScene';
 import { CorridaScene } from './CorridaScene';
 import { VacinaScene } from './VacinaScene';
 import { FisioScene } from './FisioScene';
+import { RaioXScene } from './RaioXScene';
 
 const TELAS: Record<MinigameId, new () => Phaser.Scene> = {
   banho: BanhoScene,
   corrida: CorridaScene,
   vacina: VacinaScene,
   fisio: FisioScene,
+  raiox: RaioXScene,
 };
 
 export const CENAS_DE_MINIGAME: Record<string, new () => Phaser.Scene> = Object.fromEntries(

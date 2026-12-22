@@ -136,6 +136,73 @@ def bola_fisio():
     return juntar('BolaFisio', p)
 
 
+# ======================= RAIO-X MISTERIOSO =======================
+
+def chave():
+    m = mat('Ouro', DOURADO, metal=0.35, rug=0.25, brilho=0.6)
+    p = [toro('Argola', (-1.0, 0, 0), 0.55, 0.19, m, rot=(R(90), 0, 0)), cilindro('Haste', (0.55, 0, 0), 0.15, 2.2, m, rot=(0, R(90), 0), bevel=0.05),
+         cilindro('Anel', (-0.3, 0, 0), 0.24, 0.16, m, rot=(0, R(90), 0), bevel=0.04)]
+    for x, h in [(1.5, 0.62), (1.1, 0.44)]:
+        p.append(caixa('Dente', (x, 0, -h / 2), (0.24, 0.24, h), m, bevel=0.05))
+    return juntar('Chave', p)
+
+
+def patinho():
+    a, b, c = mat('Pato', '#ffd23f', rug=0.3, brilho=0.6, sss=0.1), mat('Bico', '#ff8a2b', rug=0.3), mat('Olho', '#2b1e38', rug=0.1)
+    return juntar('Patinho', [
+        esfera('Corpo', (0, 0, 0), 1, (1.25, 0.85, 0.78), a), esfera('Cabeca', (-0.62, 0, 0.98), 0.62, material=a),
+        cone('Rabo', (1.2, 0, 0.42), 0.36, 0.04, 0.7, a, rot=(0, R(48), 0), bevel=0.03),
+        esfera('Asa', (0.25, -0.76, 0.08), 0.5, (1.1, 0.35, 0.62), mat('Asa', '#f5b81e', rug=0.35)),
+        esfera('Bico', (-1.27, 0, 0.9), 0.3, (1.15, 0.9, 0.5), b), esfera('Olho', (-0.86, -0.5, 1.14), 0.11, material=c)])
+
+
+def colher():
+    m = mat('Prata', '#d5dde8', metal=0.5, rug=0.2, brilho=0.6)
+    r = juntar('Colher', [esfera('Concha', (0, 0, 1.25), 0.62, (0.85, 0.28, 1.15), m), esfera('Fundo', (0, -0.13, 1.27), 0.5, (0.8, 0.2, 1.1), mat('Prata2', '#aab6c6', metal=0.5, rug=0.25)),
+                          tubo_curva('Cabo', [(0, 0, 0.7), (0, 0, 0), (0, 0, -1.2)], 0.12, m), esfera('Ponta', (0, 0, -1.25), 0.24, (0.9, 0.5, 1.5), m)])
+    r.rotation_euler = (0, R(32), 0)
+    return r
+
+
+def anel():
+    m = mat('Ouro', DOURADO, metal=0.35, rug=0.2, brilho=0.6)
+    return juntar('Anel', [toro('Aro', (0, 0, 0), 0.9, 0.17, m, rot=(R(90), 0, 0)), caixa('Base', (0, 0, 0.98), (0.5, 0.4, 0.22), m, bevel=0.06),
+                           cone('Pedra', (0, 0, 1.36), 0.12, 0.56, 0.46, mat('Pedra', '#5fdcf2', rug=0.08, brilho=0.9), bevel=0.03)])
+
+
+def dado():
+    b, c = mat('Dado', '#ff5f73', rug=0.25, brilho=0.6), mat('Ponto', '#ffffff', rug=0.3)
+    p = [caixa('Cubo', (0, 0, 0), (1.6, 1.6, 1.6), b, bevel=0.26, segs=6)]
+    p += [esfera('P', (x, -0.8, z), 0.17, (1, 0.3, 1), c) for x, z in [(-0.42, 0.42), (0.42, 0.42), (0, 0), (-0.42, -0.42), (0.42, -0.42)]]
+    p += [esfera('P', (x, y, 0.8), 0.17, (1, 1, 0.3), c) for x, y in [(-0.4, 0.4), (0.4, -0.4)]]
+    p += [esfera('P', (0.8, y, z), 0.17, (0.3, 1, 1), c) for y, z in [(-0.4, 0.4), (0, 0), (0.4, -0.4)]]
+    return juntar('Dado', p)
+
+
+def sino():
+    m = mat('Ouro', DOURADO, metal=0.35, rug=0.22, brilho=0.6)
+    e = mat('Badalo', '#b9791a', metal=0.3, rug=0.3)
+    return juntar('Sino', [cone('Saia', (0, 0, -0.25), 1.0, 0.5, 1.2, m, bevel=0.12), esfera('Topo', (0, 0, 0.35), 0.52, (1, 1, 0.8), m),
+                           toro('Boca', (0, 0, -0.84), 1.0, 0.12, m, rot=(0, 0, 0)), esfera('Badalo', (0, 0, -1.02), 0.27, material=e),
+                           toro('Alca', (0, 0, 0.93), 0.24, 0.09, e, rot=(R(90), 0, 0))])
+
+
+def botao():
+    m, f = mat('Botao', '#a45ee8', rug=0.25, brilho=0.7), mat('Furo', '#4b2780', rug=0.6)
+    p = [cilindro('Disco', (0, 0, 0), 1.1, 0.3, m, rot=(R(90), 0, 0), bevel=0.1), toro('Borda', (0, -0.16, 0), 0.95, 0.13, mat('Borda', '#8743cf', rug=0.25), rot=(R(90), 0, 0))]
+    p += [cilindro('Furo', (x, -0.13, z), 0.15, 0.12, f, rot=(R(90), 0, 0)) for x in (-0.28, 0.28) for z in (-0.28, 0.28)]
+    return juntar('Botao', p)
+
+
+def carrinho():
+    a, v, r = mat('Lata', '#3f9be8', rug=0.2, brilho=0.8), mat('Vidro', '#d9f4ff', rug=0.1), mat('Pneu', '#352a4a', rug=0.6)
+    p = [caixa('Base', (0, 0, 0), (2.6, 1.1, 0.7), a, bevel=0.24, segs=6), caixa('Cabine', (0.1, 0, 0.6), (1.4, 0.95, 0.75), a, bevel=0.26, segs=6)]
+    p += [caixa('Janela', (x, -0.47, 0.62), (0.48, 0.08, 0.42), v, bevel=0.08) for x in (-0.2, 0.42)]
+    for x in (-0.75, 0.75):
+        p += [cilindro('Roda', (x, -0.5, -0.35), 0.4, 0.3, r, rot=(R(90), 0, 0), bevel=0.07), cilindro('Calota', (x, -0.67, -0.35), 0.2, 0.06, mat('Calota', '#e8edf5', rug=0.2), rot=(R(90), 0, 0), bevel=0.02)]
+    return juntar('Carrinho', p)
+
+
 _FRENTE = {'giro': 0, 'elevacao': 8}
 MINIGAMES = {
     'banho': [
@@ -150,6 +217,11 @@ MINIGAMES = {
     ],
     'corrida': [('cone', cone_de_rua, _FRENTE), ('hidrante', hidrante, _FRENTE), ('lixeira', lixeira, _FRENTE), ('caixas', caixas, _FRENTE)],
     'fisio': [('bola-fisio', bola_fisio, {'giro': 0, 'elevacao': 10, 'res': 768})],
+    'raiox': [
+        ('engoliu-chave', chave, {**_FRENTE, 'elevacao': 0}), ('engoliu-patinho', patinho, _FRENTE), ('engoliu-colher', colher, {**_FRENTE, 'elevacao': 0}),
+        ('engoliu-anel', anel, _FRENTE), ('engoliu-dado', dado, {'giro': -28, 'elevacao': 24}), ('engoliu-sino', sino, _FRENTE),
+        ('engoliu-botao', botao, {**_FRENTE, 'elevacao': 0}), ('engoliu-carrinho', carrinho, _FRENTE),
+    ],
 }
 
 if __name__ == '__main__':

@@ -202,4 +202,5 @@ def main():
     print('pronto', nome, 'quadros', ini, fim)
 
 
-main()
+if __name__ == '__main__':
+    main()

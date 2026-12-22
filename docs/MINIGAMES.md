@@ -8,6 +8,7 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 | Corrida do mascote | Tocar pula, tocar de novo no ar pula mais alto. Ossinhos valem pontos; três tropeços terminam. Jogo de recorde. | metas de pontos em `CORRIDA.metas` | capítulo 2 |
 | Vacina na hora certa | Tocar na seringa quando o ponteiro passa no verde. O mimo do balão acalma; nervoso, o ponteiro corre e o verde encolhe. | três menos o número de sustos | capítulo 2 |
 | Fisioterapia na bola | Arrastar (ou inclinar o celular) equilibra o mascote; o vento avisa antes de empurrar, e os petiscos pedem que ele se incline. | terminar, não cair, pegar 60% dos petiscos | capítulo 2 |
+| Raio-X misterioso | Arrastar troca as peças da radiografia (da fase 7 em diante, tocar também gira); no fim, dizer o que o bichinho engoliu. | poucos movimentos; palpite errado custa uma | capítulo 3 |
 
 **Prêmio** (`PAGA` em `src/data/minigames.ts`): a primeira vitória em cada fase paga bem, repetir paga pouco. A primeira vitória do dia em cada minigame rende também patinhas e um ingresso.
 
