@@ -12,7 +12,7 @@ import {
   ALBUM, COLA_POR_TROCA, CONQUISTAS, CORACOES, CORRIDA, ELOGIO, FATIAS_ROLETA, FICHAS, FIGURINHAS, PASSE, PREMIO_ALBUM, PREMIOS_AMIZADE,
   PREMIOS_CONQUISTA, PRESENTES_DIARIOS, type Premio,
 } from '../data/premios';
-import { FONT, button, closeButton, hudPill, outlinedText, plainText, popupFrame, ribbon, type Popup } from '../ui/kit';
+import { FONT, button, closeButton, hudPill, outlinedText, plainText, popupFrame, ribbon, type Popup, mostrarMoedas } from '../ui/kit';
 import { confettiFx } from '../ui/fx';
 import { COR, TXT } from '../ui/paleta';
 import { encaixada, fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
@@ -106,7 +106,7 @@ export class PremiosScene extends Phaser.Scene {
   }
 
   private atualizar() {
-    this.moedas.setText(String(this.g.state.coins));
+    mostrarMoedas(this.moedas, this.g.state.coins, 88);
     this.energia.setText(String(this.g.state.energy));
   }
 

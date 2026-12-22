@@ -108,6 +108,10 @@ O terreno da clínica é uma grade de 18 x 16 casas que começa vazia. O botão 
 - **Objeto novo:** uma função em `arte/blender/construcao_sprites.py` (roda também sem o Blender instalado, com `pip install bpy`), `python3 arte/scripts/construcao_jogo.py` e uma linha em `OBJETOS`.
 - Save versão 9: entra `construcao`. Quem já tinha reformado mantém no terreno o que o mapa antigo mostrava.
 
+## Dinheiro de teste (temporário)
+
+`DINHEIRO_DE_TESTE` em `src/core/teste.ts` dá 100.000.000 de moedas e 100 patinhas, uma vez por save, para validar as compras. Para encerrar, mude `ligado` para `false`: na próxima abertura o que sobrou do dinheiro de teste sai da carteira, sem deixar o jogador com menos do que tinha antes.
+
 ## Progressão por nível
 
 ```

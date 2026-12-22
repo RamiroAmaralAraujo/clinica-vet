@@ -6,7 +6,7 @@ import { dentro, encaixar, gradeDaTela, pegada, telaDaGrade, type Lugar } from '
 import { writeSave } from '../core/save';
 import { CATEGORIAS, COLUNAS, LINHAS, objeto, type Categoria, type ObjetoDef } from '../data/construcao';
 import { floatText } from '../ui/fx';
-import { button, hudPill, outlinedText, panel, plainText, ribbon } from '../ui/kit';
+import { button, hudPill, outlinedText, panel, plainText, ribbon, mostrarMoedas } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
 import { som } from '../ui/som';
 import { losango, Terreno } from '../ui/terreno';
@@ -243,7 +243,7 @@ export class EdicaoTerreno {
   }
 
   private atualizar() {
-    this.moedas.setText(String(this.g.state.coins));
+    mostrarMoedas(this.moedas, this.g.state.coins, 126);
     this.desfazer.setVisible(this.g.construcao.podeDesfazer() && !this.escolha);
     this.desenharPegada();
     this.montarBarra();

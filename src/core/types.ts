@@ -56,6 +56,7 @@ export interface SaveData {
   turbo: boolean; // geradores no modo turbo (2 de energia, item um nível acima)
   proximoRelampago: number; // epoch ms a partir de quando pode surgir outro presente-relâmpago
   pedidosNaAbertura: number; // pedidos atendidos quando a clínica foi inaugurada (as cenas do capítulo 4 contam daí)
+  teste?: { moedas: number; patinhas: number }; // saldo de antes do dinheiro de teste (src/core/teste.ts)
   construcao: SaveConstrucao; // terreno da clínica: objetos na grade e guardados (src/core/construcao.ts)
   premios: SavePremios; // ciclo de recompensas (src/core/Premios.ts)
 }

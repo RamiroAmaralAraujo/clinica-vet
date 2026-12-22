@@ -13,7 +13,7 @@ import { AREA_CAMERA, CAMADAS, ESCALA_ARTE, FOLHAS, GUIA, ORIGEM, PONTOS, TAMANH
 import { CAPITULOS } from '../data/historia';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
-import { FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon } from '../ui/kit';
+import { FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
 import { COR, TXT } from '../ui/paleta';
 import { diaDe } from '../core/dia';
 import { som } from '../ui/som';
@@ -193,7 +193,7 @@ export class MundoScene extends Phaser.Scene {
   }
 
   private atualizarHud() {
-    this.carteira.moedas.setText(String(this.g.state.coins));
+    mostrarMoedas(this.carteira.moedas, this.g.state.coins, 126);
     this.carteira.patinhas?.setText(String(this.g.state.patinhas));
     this.carteira.alerta.setVisible(this.g.premios.pendentes().length > 0);
   }

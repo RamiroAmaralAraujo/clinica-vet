@@ -116,6 +116,12 @@ export function outlinedText(scene: Phaser.Scene, x: number, y: number, text: st
     .setShadow(0, 3, 'rgba(0,0,0,0.25)', 0, true, true);
 }
 
+/** Saldo de moedas com pontos nos milhares, encolhido para caber na pílula do topo. */
+export function mostrarMoedas(t: Phaser.GameObjects.Text, moedas: number, largura: number) {
+  t.setText(String(moedas).replace(/\B(?=(\d{3})+$)/g, '.'));
+  t.setScale(Math.min(1, largura / t.width));
+}
+
 /** Painel arredondado com "borda de baixo" mais escura, dando volume. */
 export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, fill: number, edge: number, r = 20) {
   const g = scene.add.graphics();
