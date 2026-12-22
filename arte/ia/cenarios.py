@@ -25,6 +25,8 @@ ESTILO = ('(stylized 3d cartoon environment:1.3), painted mobile game background
 NEGATIVO = ('(photo, photograph, photorealistic, realistic, hyperrealistic:1.5), dslr, film grain, (people, person, character, human, '
             'animal, dog, puppy, cat, pet, creature:1.7), (text, letters, words, sign, signage, logo, watermark, signature:1.5), frame, border, blurry, '
             'low quality, jpeg artifacts, deformed, scary, horror, dark gloomy')
+# Coisas a evitar só em alguns cenários.
+NEGATIVO_EXTRA = {'fundo-consultorio': '(hospital bed, dentist chair, recliner, armchair, massage table, headrest, pillow:1.4), (kitchen, stove, oven, fridge, food, fruit, dishes, pans:1.5)'}
 CENARIOS = {
     'fundo-bairro': 'cozy residential street of a small brazilian town at late afternoon, colorful little houses with red clay tile roofs, '
                     'green trees, sidewalk, warm orange and lilac sunset sky, the lower third calm, simple and darker, empty street',
@@ -37,11 +39,13 @@ CENARIOS = {
     # --- capítulos e telas novas ---
     'fundo-sitio': 'brazilian countryside farm at golden morning, small white farmhouse with red clay tile roof, wooden fence, lush green pasture, '
                    'winding dirt path, one big leafy mango tree, rolling hills, soft golden sky, the lower third calm and simple grass, empty scene',
-    'fundo-praca-festa': 'small brazilian town square at night during a festival, (strings of warm glowing light bulbs:1.2), colorful triangular bunting flags, '
-                         'little wooden market stalls with striped awnings, round stone fountain, starry purple night sky, '
-                         'the lower third calm empty cobblestone plaza, empty scene',
-    'fundo-consultorio': 'bright exam room of a veterinary clinic, (one stainless steel exam table with a purple mat on top:1.3), white cabinets with bottles and '
-                         'bandage supplies, lavender walls, cyan accents, big window with daylight, light clean floor, the lower third calm empty floor',
+    'fundo-praca-festa': 'wide open round town square at night during a small town festival, (many strings of colorful triangular bunting flags across the sky:1.4), '
+                         'strings of warm glowing light bulbs, (a small low round stone fountain far away in the background:1.1), '
+                         '(little wooden market stalls with striped awnings on both sides:1.2), low colorful brazilian colonial houses with clay roofs, trees, '
+                         'starry purple night sky, the lower third calm empty stone plaza floor, empty scene',
+    'fundo-consultorio': '(veterinary clinic exam room:1.4), (stainless steel veterinary examination table with a flat purple rubber mat:1.3), '
+                         'medical supply cabinets with medicine bottles, rolled bandages and cotton jars, stethoscope hanging on the wall, medical lamp, '
+                         'lavender walls, cyan accents, big window with daylight, light clean tile floor, the lower third calm empty floor',
     'fundo-hidro': 'indoor hydrotherapy room, (small turquoise swimming pool with clear water:1.3), gentle entry ramp with handrail, a few colorful floating toy balls, '
                    'big bright windows, green potted plants, lavender and cyan tiles, sunny and fresh, the lower third calm',
     'fundo-fisio': 'colorful physiotherapy gym room, big round exercise balls, soft foam floor mats, small foam ramps, little orange training cones, '
@@ -90,13 +94,14 @@ def main():
         return
     for nome in nomes:
         pos = ESTILO + ', ' + CENARIOS[nome]
+        neg = ', '.join(x for x in (NEGATIVO, NEGATIVO_EXTRA.get(nome)) if x)
         sementes = a.sementes or [random.randint(1, 2**31) for _ in range(a.n)]
         pasta = os.path.join(AQUI, 'saida', nome)
         os.makedirs(pasta, exist_ok=True)
         feitos = []
         for s in sementes:
             t = time.time()
-            img = gerar_uma(fluxo(pos, NEGATIVO, s, LARGURA, ALTURA, a.passos, a.cfg, f'clinica/{nome}'))
+            img = gerar_uma(fluxo(pos, neg, s, LARGURA, ALTURA, a.passos, a.cfg, f'clinica/{nome}'))
             cam = os.path.join(pasta, f'{nome}-{s}.png')
             img.save(cam)
             feitos.append((s, cam))
