@@ -41,6 +41,9 @@ describe('pular para um capítulo', () => {
       expect(g.state.clinicaComprada).toBe(cap >= 3);
       expect(g.pendingScene()?.quando.capitulo).toBe(cap);
       expect(pularParaCapitulo(g, cap)).toBe(false);
+      // sobra espaço para jogar
+      expect(g.state.board.filter((c) => c?.kind === 'chest' || c?.kind === 'tool').length).toBeLessThanOrEqual(3);
+      expect(g.emptyCells().length).toBeGreaterThan(20);
     }
   });
 });
