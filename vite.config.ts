@@ -34,6 +34,13 @@ function imagensLeves(): Plugin {
               final = nome.replace(/\.(png|jpg)$/, '.webp');
             }
           }
+          // as peças grandes da cidade vêm em 2x, mas o iPhone usa no máximo 1,75x: menores, gastam bem menos memória
+          if (/^assets\/mundo\/(cidade-|chao-|entulho)/.test(nome)) {
+            const img = sharp(dados);
+            const { width } = await img.metadata();
+            dados = await img.resize({ width: Math.round(width! * 0.86) }).webp({ quality: 88, alphaQuality: 95, effort: 5 }).toBuffer();
+            leves.set(nome, dados);
+          }
           lista[nome] = `${final}?v=${createHash('md5').update(dados).digest('hex').slice(0, 8)}`;
         }),
       );
@@ -42,7 +49,7 @@ function imagensLeves(): Plugin {
     closeBundle() {
       for (const [nome, dados] of leves) {
         writeFileSync(join(saida, nome.replace(/\.(png|jpg)$/, '.webp')), dados);
-        rmSync(join(saida, nome));
+        if (!nome.endsWith('.webp')) rmSync(join(saida, nome));
       }
       const galeria = join(saida, 'galeria/index.html');
       writeFileSync(galeria, readFileSync(galeria, 'utf8').replace(/\.\.\/(assets\/[^"]+)/g, (tudo, nome) => (lista[nome] ? `../${lista[nome]}` : tudo)));

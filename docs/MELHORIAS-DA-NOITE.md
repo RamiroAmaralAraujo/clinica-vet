@@ -19,7 +19,7 @@ Lista do que entrou por conta própria, para o jogo ficar mais gostoso de jogar.
 | Família Fisioterapia | Quarta família de itens, com oito itens desenhados para ela e o Armário da fisioterapia, que chega no nível 12 | No ar |
 | Sete objetos no modo construção | Gangorra e pipoqueira (capítulo 5), horta e som da rádio (6), barco do Zeca (8), medalhão (9) e coreto (10) | No ar |
 | Prêmio de fim de capítulo | Terminar um capítulo rende moedas, energia e um extra. O capítulo 10 tem o prêmio maior, no fim da história | No ar |
-| Menos memória no celular | O que a reforma já tirou da cidade não é mais carregado, e o mapa do capítulo 1 sai da memória | No ar |
+| Menos memória no celular | O que a reforma já tirou da cidade não é mais carregado, o mapa do capítulo 1 sai da memória e as peças grandes da cidade ficaram no tamanho que o iPhone usa: de 482 para perto de 390 MB na cidade | No ar |
 | Fundo da obra | Quem comprava a clínica sem passar pela cidade via um quadrado quebrado atrás dos pedidos; corrigido | No ar |
 | Semanas do bairro | Depois do final da história, o jogo segue com uma meta por semana, cada uma com uma família de itens valendo o dobro e um prêmio no fim. As metas crescem devagar | No ar |
 | Economia de bateria | Opção no menu que deixa o jogo em 30 quadros por segundo, para esquentar e gastar menos | No ar |

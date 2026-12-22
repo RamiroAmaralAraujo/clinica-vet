@@ -440,16 +440,18 @@ export class MundoScene extends Phaser.Scene {
   private porCamada(nome: string, aparecer = false) {
     const c: { x: number; y: number; w: number; h: number; base?: number } | undefined = CAMADAS[nome] ?? CHAO[nome];
     if (!c || this.camadas.has(nome)) return;
-    const img = this.add.image(c.x + c.w / 2, MAPA_Y + c.y + c.h, `mundo-${nome}`).setOrigin(0.5, 1).setScale(1 / ESCALA);
+    const img = this.add.image(c.x + c.w / 2, MAPA_Y + c.y + c.h, `mundo-${nome}`).setOrigin(0.5, 1);
+    const cheia = c.w / img.width; // na publicação as peças da cidade ficam menores que 2x
+    img.setScale(cheia);
     // o chão da cidade fica embaixo de tudo, depois o terreno da clínica, depois o resto pela base
     img.setDepth(nome === 'cidade-chao' ? 0.5 : nome.startsWith('chao-') ? 1 : profundidade(c.base));
     if (nome === 'entulho') img.setDepth(2);
     this.camadas.set(nome, img);
     if (nome === 'van') this.tweens.add({ targets: img, y: img.y - 2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     if (aparecer) {
-      img.setAlpha(0).setScale(0.6 / ESCALA);
+      img.setAlpha(0).setScale(0.6 * cheia);
       this.tweens.add({ targets: img, alpha: 1, duration: 300 });
-      this.tweens.add({ targets: img, scale: 1 / ESCALA, duration: 700, ease: 'Back.Out' });
+      this.tweens.add({ targets: img, scale: cheia, duration: 700, ease: 'Back.Out' });
     }
   }
 
@@ -458,7 +460,7 @@ export class MundoScene extends Phaser.Scene {
     if (!img) return;
     this.camadas.delete(nome);
     this.tweens.killTweensOf(img);
-    this.tweens.add({ targets: img, alpha: 0, scale: 0.9 / ESCALA, duration: 450, onComplete: () => img.destroy() });
+    this.tweens.add({ targets: img, alpha: 0, scale: img.scale * 0.9, duration: 450, onComplete: () => img.destroy() });
   }
 
   /** Vida no mapa: folhas caindo das árvores, brilho na piscina e borboletas nos canteiros. */
