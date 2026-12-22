@@ -69,6 +69,10 @@ python ../scripts/personagens_folhas.py
 
 `previas/quadros/` não vai para o repositório (são uns 27 MB e dá para refazer).
 
+### Peças da história na cidade
+
+`rede.py` modela com formas simples e renderiza o prédio da Rede (`aberta`, `fechada`, `duque`), a tenda (`toldo`) e o `reboque`; `../scripts/historia_cidade.py` põe no tamanho e no lugar do mapa.
+
 ## Objetos do mapa (`mapa/`) — rodada 2
 
 Créditos: 1019 antes, 721 depois (298 gastos, teto era 450).

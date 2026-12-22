@@ -36,7 +36,7 @@ ESCALA = 2              # os PNG saem com 2 px por px lógico (nítido em tela r
 PPU = 36.5              # px lógicos por unidade do mundo (o mesmo tamanho de antes)
 CENTRO = (0.0, 3.0)     # ponto do chão no meio do mapa
 # região que a câmera do jogo pode mostrar (px lógicos); a cidade continua além dela por todos os lados
-AREA_CAMERA = {'x': 120, 'y': 0, 'w': 1600, 'h': 1420}
+AREA_CAMERA = {'x': 120, 'y': 0, 'w': 1712, 'h': 1420}
 AMOSTRAS = int(os.environ.get('CAMADAS_AMOSTRAS', '48'))
 
 
