@@ -5,10 +5,11 @@ interface Ajustes {
   som: boolean;
   musica: boolean;
   vibrar: boolean;
+  economia: boolean; // metade dos quadros por segundo: gasta menos bateria e esquenta menos
 }
 const CHAVE = 'clinica-vet-ajustes';
 export const ajustes: Ajustes = (() => {
-  const padrao = { som: true, musica: true, vibrar: true };
+  const padrao = { som: true, musica: true, vibrar: true, economia: false };
   try {
     return { ...padrao, ...JSON.parse(localStorage.getItem(CHAVE) ?? '{}') };
   } catch {

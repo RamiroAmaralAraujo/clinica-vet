@@ -18,7 +18,7 @@ import { COR, TXT } from '../ui/paleta';
 import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel, plainText, popupFrame, ribbon, mostrarMoedas } from '../ui/kit';
 import { confettiFx, floatText, flyArc, heartsFx, punch, smokeFx } from '../ui/fx';
 import { tocarCena } from '../ui/dialogo';
-import { mostrarGanho, partesDoPremio } from '../ui/premio';
+import { fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
 import { abrirPremios } from './PremiosScene';
 
@@ -1283,8 +1283,10 @@ export class BoardScene extends Phaser.Scene {
   /** Painel do capítulo: o que fazer agora, a compra da clínica ou a próxima tarefa da reforma. */
   private showStory() {
     const cap = this.g.chapter();
-    const def = CAPITULOS[cap - 1];
-    const p = popupFrame(this, `Capítulo ${cap}`, 660, 1000, () => this.nextPopup(), { cy: 650 });
+    // depois do final, o painel passa a contar a semana do bairro
+    const semana = this.g.semana();
+    const def = semana ? { titulo: semana.def.nome, resumo: semana.def.texto } : CAPITULOS[cap - 1];
+    const p = popupFrame(this, semana ? `Semana ${semana.numero}` : `Capítulo ${cap}`, 660, 1000, () => this.nextPopup(), { cy: 650 });
     const { card, layer } = p;
     card.add(outlinedText(this, 0, -405, def.titulo, Math.min(44, 1150 / def.titulo.length), '#ffffff', TXT.roxoEscuro));
     // janela com a imagem do capítulo
@@ -1303,9 +1305,9 @@ export class BoardScene extends Phaser.Scene {
       if (cap === 3 && proxima && proxima.id !== 'terreno') img.setTint(0x5a4a78).setTintMode(Phaser.TintModes.FILL).setAlpha(0.5);
       card.add(img);
     }
-    card.add(plainText(this, 0, 110, def.resumo, 23, TXT.texto, 560));
+    card.add(plainText(this, 0, 112, def.resumo, def.resumo.length > 84 ? 20 : 23, TXT.texto, 590));
     // meta com barra de progresso
-    const prog = this.g.chapterProgress();
+    const prog = semana ?? this.g.chapterProgress();
     const bar = this.add.graphics();
     bar.fillStyle(0xe3d0f7, 1).fillRoundedRect(-240, 166, 480, 30, 15);
     if (prog.done > 0) bar.fillStyle(COR.verde, 1).fillRoundedRect(-240, 166, Math.max(30, (480 * Math.min(prog.done, prog.goal)) / prog.goal), 30, 15);
@@ -1381,7 +1383,7 @@ export class BoardScene extends Phaser.Scene {
       card.add(btn);
     } else {
       this.linhaDoCaso(card, 280);
-      card.add(button(this, 0, 410, 320, 84, this.g.historiaCompleta() ? 'Continuar' : 'Atender', COR.verde, COR.verdeEscuro, p.close, 32));
+      card.add(button(this, 0, 410, 320, 84, 'Atender', COR.verde, COR.verdeEscuro, p.close, 32));
     }
   }
 
@@ -1392,6 +1394,13 @@ export class BoardScene extends Phaser.Scene {
     const c = this.add.container(0, y);
     c.add(panel(this, -280, -62, 560, 124, espera ? 0xf0e0ff : 0xf3e7fe, espera ? COR.roxo : 0xcdb8e6, 24));
     card.add(c);
+    const semana = this.g.semana();
+    if (!proximo && semana) {
+      c.add(outlinedText(this, -120, -22, 'Prêmio da semana', 26, '#ffffff', TXT.roxo));
+      c.add(plainText(this, -120, 22, `Pedidos com ${semana.def.destaque} valem 2.`, 20, TXT.texto, 290));
+      c.add(fileiraDePremio(this, 150, -12, semana.def.premio, 54, 84));
+      return;
+    }
     if (!proximo) {
       c.add(outlinedText(this, 0, -22, 'História completa!', 34, TXT.dourado, TXT.roxoEscuro));
       c.add(plainText(this, 0, 26, 'O bairro inteiro agradece. A clínica continua aberta!', 22, TXT.suave, 520));
@@ -2095,6 +2104,11 @@ export class BoardScene extends Phaser.Scene {
     const cap = CAPITULOS[this.g.chapter() - 1];
     let title = `Capítulo ${cap.numero}: ${cap.titulo}`;
     let hint = cap.meta;
+    const semana = this.g.semana();
+    if (semana) {
+      title = semana.def.nome;
+      hint = `${semana.done} de ${semana.goal} pontos. Pedidos com ${semana.def.destaque} valem 2!`;
+    }
     let name = '';
     let kind: AcaoDaBarra = 'none';
     let label = '';
@@ -2304,6 +2318,8 @@ export class BoardScene extends Phaser.Scene {
       });
     } else if (e.type === 'storyFinished') {
       this.time.delayedCall(1300, () => this.queuePopup(() => mostrarGanho(this, e.premio, 'Fim da história!', () => this.nextPopup())));
+    } else if (e.type === 'weekFinished') {
+      this.time.delayedCall(1300, () => this.queuePopup(() => mostrarGanho(this, e.premio, 'Semana cumprida!', () => this.nextPopup())));
     } else if (e.type === 'bubbleSpawned') {
       // aparece depois do redesenho do merge
       this.time.delayedCall(60, () => {

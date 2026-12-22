@@ -111,7 +111,7 @@ export function migrate(data: any): SaveData | undefined {
     const feitas = out.reforma.length;
     const cap = !out.clinicaComprada ? (out.ordersCompleted < 5 ? 1 : 2) : feitas < TAREFAS_REFORMA.length ? 3 : 4;
     const casos = CASOS.filter((c) => c.capitulo < cap || (c.capitulo === cap && 'reforma' in c.quando && c.quando.reforma < feitas)).map((c) => c.id);
-    out.historia = { capitulo: cap, atendidos: cap === 1 ? out.ordersCompleted : cap === 4 ? Math.min(30, out.ordersCompleted - (out.pedidosNaAbertura ?? 0)) : 0, casos };
+    out.historia = { capitulo: cap, atendidos: cap === 1 ? out.ordersCompleted : cap === 4 ? Math.min(30, out.ordersCompleted - (out.pedidosNaAbertura ?? 0)) : 0, casos, semanas: 0, naSemana: 0 };
     const vistas = CENAS.filter((c) => c.quando.capitulo < cap || (c.quando.capitulo === cap && (c.quando.reforma ?? feitas) < feitas)).map((c) => c.id);
     out.seenChapters = [...new Set([...(out.seenChapters ?? []), ...vistas])];
     const antes = Math.min(Math.max(1, out.level), NIVEL_ANTIGO.length - 1);
@@ -124,6 +124,8 @@ export function migrate(data: any): SaveData | undefined {
   // v10 -> v11: entra a segunda leva de novidades (jogos rápidos, bingo, van...)
   // v11 -> v12: as festas do bairro (entra com o começo de diversaoNova)
   // v12 -> v13: as cartas do bairro já lidas (também de diversaoNova)
+  // v13 -> v14: as semanas do bairro, depois do final da história
+  out.historia = { ...fresh.historia, ...out.historia };
   out.diversao = { ...diversaoNova(), ...out.diversao };
   out.premios = { ...premiosNovos(Date.now()), ...out.premios };
   return out;
