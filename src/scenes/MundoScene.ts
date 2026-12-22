@@ -6,13 +6,14 @@ import type { Game } from '../core/Game';
 import { gradeDaTela, profundidadeDeQuemAnda, telaDaGrade, type Ponto } from '../core/construcao';
 import { afastarIcones, camadasVisiveis, choveAgora, cidadeDaHistoria, figurantes, luzDaHora, limitarCamera, mudancaDaTarefa, pontosDeInteresse, profundidade, sentido } from '../core/mundo';
 import { etapaAtual, guiaPronto } from '../core/guia';
+import { decisaoNaRua } from '../core/decisoes';
 import { acharMedalha, medalhaEscondida, medalhasAbertas, medalhasAchadas, medalhasDoBairro } from '../core/medalhas';
 import { writeSave } from '../core/save';
 import { COLUNAS } from '../data/construcao';
 import { ARTE_OBJETOS, CHAO } from '../data/construcaoArte';
 import { FOCO_DA_TAREFA, REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
 import { AREA_CAMERA, CAMADAS, ESCALA_ARTE, FOLHAS, GUIA, ORIGEM, PONTOS, TAMANHO_MAPA } from '../data/mundoCamadas';
-import { CAPITULOS } from '../data/historia';
+import { CAPITULOS, PERSONAGENS } from '../data/historia';
 import { PECAS_DA_HISTORIA, type PecaDaHistoria } from '../data/historiaCidade';
 import { TAREFAS_REFORMA } from '../data/reforma';
 import { confettiFx, floatText, heartsFx } from '../ui/fx';
@@ -20,6 +21,7 @@ import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, r
 import { guardarFundos, soltarFundos } from '../ui/fundos';
 import { alertaVermelho, balaoDoMapa, botaoDiversao, botaoCartas, botaoFesta, botaoGuia, botaoPremios, retratoDaDoutora } from '../ui/botoes';
 import { COR, TXT } from '../ui/paleta';
+import { encaixada } from '../ui/premio';
 import { diaDe } from '../core/dia';
 import { som } from '../ui/som';
 import { Terreno } from '../ui/terreno';
@@ -65,6 +67,7 @@ const ESCONDERIJOS = [
   { x: 1690, y: 615 }, // jardim das flores
   { x: 1355, y: 500 }, // cerca da casa amarela
 ];
+const CALCADA_DO_VIZINHO = { x: 800, y: 1090 };
 const CARRO = { x: 640, y: 985 };
 const LADO_CARRO = 297; // px na tela; o meio da imagem é o chão embaixo do carro
 
@@ -102,6 +105,7 @@ export class MundoScene extends Phaser.Scene {
   private indo = false; // a caminho de um minigame, do toque no ícone até a tela trocar
   private balaoAberto = false;
   private guia?: Phaser.GameObjects.Container;
+  private vizinho?: Phaser.GameObjects.Container;
   private contaMedalhas?: Phaser.GameObjects.Text;
   private conversa?: Phaser.GameObjects.Container;
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
@@ -181,6 +185,7 @@ export class MundoScene extends Phaser.Scene {
     this.criarHud();
     this.bichinhoPerdido();
     this.medalhaNaRua();
+    this.vizinhoNaCalcada();
     // sem setBounds: com a câmera ampliada pela nitidez, a rolagem é limitada à mão (limitarCamera)
     // começa mostrando a Fabrine e os ícones do capítulo juntos, se couberem na tela
     const alvos = [casaNaTela(this.fabCasa), ...pontosDeInteresse(this.g.estadoMundo()).map((p) => this.ancora(p))];
@@ -198,7 +203,10 @@ export class MundoScene extends Phaser.Scene {
       this.falar(FALAS[this.g.chapter() - 1]);
     }
     this.time.addEvent({ delay: 1000, loop: true, callback: () => this.oferecerPremio() });
-    const aoVoltar = () => this.atualizarHud();
+    const aoVoltar = () => {
+      this.atualizarHud();
+      this.vizinhoNaCalcada();
+    };
     this.events.on(Phaser.Scenes.Events.RESUME, aoVoltar);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME, aoVoltar));
   }
@@ -421,6 +429,32 @@ export class MundoScene extends Phaser.Scene {
     if (this.registry.get('avisoPerdido') === k) return;
     this.registry.set('avisoPerdido', k);
     this.time.delayedCall(6500, () => !this.revelando && !this.indo && this.aviso('Um bichinho se perdeu na cidade! Passeie pelo mapa e procure.'));
+  }
+
+  /** Um vizinho espera na calçada: com "?" quer uma decisão, com o coração veio contar no que ela deu. */
+  private vizinhoNaCalcada() {
+    this.vizinho?.destroy();
+    this.vizinho = undefined;
+    const d = decisaoNaRua(this.g);
+    if (!d) return;
+    const def = PERSONAGENS[d.decisao.quem];
+    const { x, y } = CALCADA_DO_VIZINHO;
+    const c = this.add.container(x, MAPA_Y + y).setDepth(ICONES - 2);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.2).fillEllipse(0, 66, 64, 18);
+    g.fillStyle(def.cor, 1).fillTriangle(-20, 34, 20, 34, 0, 64).fillCircle(0, 0, 50);
+    g.fillStyle(0xffffff, 1).fillCircle(0, 0, 44);
+    const selo = this.add.circle(38, -36, 21, d.tipo === 'pedido' ? 0xffa62b : 0xff5b7f).setStrokeStyle(4, 0xffffff);
+    c.add([g, encaixada(this, 0, 0, `${def.sprite}-rosto`, 86), selo]);
+    c.add(d.tipo === 'pedido' ? outlinedText(this, 38, -37, '?', 28, '#ffffff', '#00000055') : encaixada(this, 38, -36, 'combina-coracao', 30));
+    this.tweens.add({ targets: c, y: c.y - 8, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    c.setSize(120, 130).setInteractive({ useHandCursor: true }).on('pointerup', () => {
+      if (this.arrasto?.moveu || this.indo || this.revelando) return;
+      this.arrasto = null;
+      som('toque');
+      abrirDiversao(this, 'decisao');
+    });
+    this.vizinho = c;
   }
 
   /** Capítulos 9 e 10: uma medalha azul brilha em algum canto da cidade. */
