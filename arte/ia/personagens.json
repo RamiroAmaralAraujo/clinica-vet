@@ -95,9 +95,8 @@
     "otavia": {
       "largura": 896,
       "altura": 1152,
-      "prompt": "half body portrait from the waist up, looking at the viewer, (elegant wealthy elderly lady of about 65 years:1.4), (mature aged face with soft wrinkles around the eyes and mouth:1.3), owner of a big veterinary clinic chain, light skin, (short silver white bob hair:1.4), lilac long coat with a high collar, pearl earrings, chin slightly raised, serious cold composed look, closed mouth, gray eyes",
-      "permitir": [", wrinkles"],
-      "negativo": "man, young, girl, teenager, (purple hair, lilac hair, pink hair:1.5), smile, hat, scrubs, multiple characters, extra fingers, deformed hands, text"
+      "prompt": "half body portrait from the waist up, looking at the viewer, an elegant wealthy older lady of about 60 years, owner of a big veterinary clinic chain, light skin, (short silver gray bob hair:1.3), silver eyebrows, (lilac long coat with a high collar:1.3), pearl earrings, chin slightly raised, serious cold composed look, closed mouth, gray eyes",
+      "negativo": "man, young, girl, teenager, (purple hair, lilac hair:1.3), smile, hat, scrubs, multiple characters, extra fingers, deformed hands, text"
     },
     "nina": {
       "largura": 896,
