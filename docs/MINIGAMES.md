@@ -35,9 +35,9 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 4. Peças 3D em `arte/blender/minigames.py`, levadas para o jogo por `arte/scripts/minigames_jogo.py`. Fundos pintados em `arte/ia/cenarios.py`.
 5. A folha do mascote de lado e as casas da rua vêm de `arte/meshy/corrida.py` (modelos da Meshy).
 
-## Próximos (fisioterapia animal)
+## Os dez de fisioterapia animal
 
-Lista aprovada em 22/12/2026, na ordem de construção. A mecânica pode lembrar jogos conhecidos; arte, nomes e fases são nossos.
+Aprovados e publicados em 22/12/2026; ficam na aba Fisioterapia da lista de minigames (`fisio: true`). A mecânica pode lembrar jogos conhecidos; arte, nomes e fases são nossos.
 
 1. **Trilha de voltagem** (eletroterapia): montar a trilha do aparelho até o músculo com peças que somam ou tiram volts, até o valor exato.
 2. **Esteira aquática**: velocidade e nível da água para o paciente andar no ritmo certo, sem cansar.

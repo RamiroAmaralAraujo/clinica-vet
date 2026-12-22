@@ -8,11 +8,12 @@ export interface NovidadeDef {
   desdeCapitulo: number;
 }
 
-export const EDICAO = 4;
+export const EDICAO = 5;
 
 export const NOVIDADES: NovidadeDef[] = [
-  { icone: 'pet-corgi', nome: 'Raças novas', texto: 'Corgi, husky, border collie e mais. Conheça em Prêmios, Pacientes amigos.', desdeCapitulo: 1 },
-  { icone: 'mg-corrida', nome: 'Minigames da cidade', texto: '10 jogos novos! Procure os ícones no mapa: os primeiros já estão abertos.', desdeCapitulo: 2 },
+  { icone: 'pet-corgi', nome: '30 raças novas', texto: 'Corgi, husky, shih tzu e muito mais. Conheça em Prêmios, Pacientes amigos.', desdeCapitulo: 1 },
+  { icone: 'mg-esteira', nome: 'Fisioterapia animal', texto: '10 jogos novos: esteira aquática, laser, massagem... No mapa ou em Diversão, Minigames.', desdeCapitulo: 2 },
+  { icone: 'mg-corrida', nome: 'Minigames da cidade', texto: 'Banho, corrida, raio-X e mais. Procure os ícones no mapa: os primeiros já estão abertos.', desdeCapitulo: 2 },
   { icone: 'livro', nome: 'História em 10 capítulos', texto: 'Personagens, casos e lugares novos até o final.', desdeCapitulo: 1 },
   { icone: 'hud-calendario', nome: 'Prêmios todo dia', texto: 'Presente, roleta e tarefas: botão Prêmios.', desdeCapitulo: 1 },
   { icone: 'guia', nome: 'Guia da clínica', texto: 'Toque na bússola da cidade para conhecer tudo.', desdeCapitulo: 2 },

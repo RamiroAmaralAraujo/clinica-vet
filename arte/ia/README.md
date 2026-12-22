@@ -14,6 +14,6 @@ C:\Users\RAMIRO\ComfyUI\venv\Scripts\python arte\ia\gerar.py fabrine -n 4
 
 As imagens ficam em `arte/ia/saida/` (fora do git). A escolhida de cada personagem é copiada para `arte/renders/` e depois `arte/scripts/otimizar.py` gera a versão do jogo.
 
-As raças de cachorro (`raca-<id>` em `personagens.json`, nomes e fichas em `src/data/racas.ts`) vão para o jogo por `racas.py`, que guarda a versão escolhida de cada uma em `escolhidas/racas/`.
+As raças de cachorro (`raca-<id>` em `personagens.json`, nomes e fichas em `src/data/racas.ts`) vão para o jogo por `racas.py`, que guarda a versão escolhida de cada uma em `escolhidas/racas/`. Algumas foram retocadas à mão (rabo sobrando, manchas na barriga): a versão certa é sempre a de `escolhidas/racas/`, então rode `racas.py` sem argumentos para refazer os arquivos do jogo. Ele também gera `paciente-<id>.webp`, o tamanho grande usado nos minigames.
 
 Os personagens são originais: as descrições não citam nem imitam personagens de outros jogos.

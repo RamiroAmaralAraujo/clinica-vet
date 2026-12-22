@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../src/core/rng';
 import { PATIENTS, sortearPaciente } from '../src/data/patients';
-import { RACAS, TODAS_AS_RACAS } from '../src/data/racas';
+import { RACAS } from '../src/data/racas';
 
 const IMAGENS = import.meta.glob('../public/assets/pets/*.webp');
 
 describe('Portfólio de raças', () => {
   it('tem pelo menos 30 raças, sem repetir, cada uma com a sua imagem', () => {
-    expect(TODAS_AS_RACAS.length).toBeGreaterThanOrEqual(30);
+    expect(RACAS.length).toBeGreaterThanOrEqual(30);
     expect(new Set(PATIENTS.map((p) => p.id)).size).toBe(PATIENTS.length);
     expect(new Set(PATIENTS.map((p) => p.species)).size).toBe(PATIENTS.length);
     for (const r of RACAS) expect(IMAGENS, r.id).toHaveProperty([`../public/assets/pets/pet-${r.id}.webp`]);

@@ -78,6 +78,8 @@ export function abrirDiversao(de: Phaser.Scene, painel?: PainelDiversao, achado?
 }
 
 export class DiversaoScene extends Phaser.Scene {
+  /** Aba aberta na lista de minigames. */
+  private abaFisio = false;
   private g!: Game;
   private de = 'mundo';
   private painel?: PainelDiversao;
@@ -324,14 +326,23 @@ export class DiversaoScene extends Phaser.Scene {
 
   /** Todos os minigames numa tela só, para quem não quer procurar no mapa. */
   private telaMinigames() {
-    const linhas = Math.ceil(MINIGAMES.length / 3);
-    const alto = 190 + linhas * 200;
+    const lista = MINIGAMES.filter((m) => !!m.fisio === this.abaFisio);
+    const linhas = Math.ceil(lista.length / 3);
+    const alto = 270 + linhas * 200;
     const p = this.quadro('Minigames', alto);
     p.card.add(plainText(this, 0, -alto / 2 + 78, 'A primeira vitória do dia em cada um rende um extra.', 22, TXT.roxoEscuro, 600));
-    MINIGAMES.forEach((m, k) => {
+    for (const [x, nome, fisio] of [[-154, 'Pela cidade', false], [154, 'Fisioterapia', true]] as const) {
+      const aqui = fisio === this.abaFisio;
+      p.card.add(button(this, x, -alto / 2 + 138, 292, 66, nome, aqui ? COR.roxo : 0xb9a8cf, aqui ? COR.roxoEscuro : 0x8e7ca3, () => {
+        if (aqui) return;
+        this.abaFisio = fisio;
+        this.refazer(p, () => this.telaMinigames());
+      }, 25));
+    }
+    lista.forEach((m, k) => {
       const aberto = this.g.minigames.aberto(m);
       const s = this.g.minigames.progresso(m.id);
-      const c = this.add.container(((k % 3) - 1) * 206, -alto / 2 + 206 + Math.floor(k / 3) * 200);
+      const c = this.add.container(((k % 3) - 1) * 206, -alto / 2 + 282 + Math.floor(k / 3) * 200);
       c.add(caixa(this, 0, 0, 194, 188, aberto ? 0xf3e7fe : 0xe1dbe9, aberto ? 0xcdb8e6 : 0xb9b0c6, 26));
       const ic = encaixada(this, 0, -30, m.icone, 92);
       if (!aberto) ic.setTint(0x8a8398);

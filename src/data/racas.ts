@@ -5,7 +5,7 @@ export interface RacaDef {
   ficha: [string, string, string, string, string];
 }
 
-export const TODAS_AS_RACAS: RacaDef[] = [
+export const RACAS: RacaDef[] = [
   { id: 'corgi', nome: 'Corgi', ficha: [
     'Perna curta, passo decidido. Chegou antes do dono.',
     'A coluna comprida pede rampa. Ele pediu tapete vermelho.',
@@ -217,7 +217,3 @@ export const TODAS_AS_RACAS: RacaDef[] = [
     'Escolheu três pessoas no mundo. Uma usa jaleco vinho.',
   ] },
 ];
-
-/** Raças com a ficha escrita e o desenho ainda a caminho: não aparecem no jogo. */
-const A_CAMINHO = new Set([...TODAS_AS_RACAS.slice(26).map((r) => r.id)]);
-export const RACAS = TODAS_AS_RACAS.filter((r) => !A_CAMINHO.has(r.id));
