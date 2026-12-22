@@ -219,5 +219,5 @@ export const TODAS_AS_RACAS: RacaDef[] = [
 ];
 
 /** Raças com a ficha escrita e o desenho ainda a caminho: não aparecem no jogo. */
-const A_CAMINHO = new Set(['labrador', 'beagle', ...TODAS_AS_RACAS.slice(14).map((r) => r.id)]);
+const A_CAMINHO = new Set(['labrador', ...TODAS_AS_RACAS.slice(15).map((r) => r.id)]);
 export const RACAS = TODAS_AS_RACAS.filter((r) => !A_CAMINHO.has(r.id));

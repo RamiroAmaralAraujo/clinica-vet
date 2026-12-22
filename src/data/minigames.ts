@@ -1,7 +1,7 @@
 // Os minigames da cidade: cada um tem um ícone no mapa e uma tela própria (src/scenes/minigames).
 // As regras de prêmio e progresso ficam em src/core/minigames.ts; as de cada jogo, em src/core/<jogo>.ts.
 
-export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura' | 'laser';
+export type MinigameId = 'banho' | 'corrida' | 'vacina' | 'fisio' | 'raiox' | 'ambulancia' | 'sala' | 'ache' | 'racao' | 'coral' | 'trilha' | 'esteira' | 'acupuntura' | 'laser' | 'cavaletes';
 
 export interface MinigameDef {
   id: MinigameId;
@@ -74,6 +74,10 @@ export const MINIGAMES: MinigameDef[] = [
   {
     id: 'laser', nome: 'Laser que alivia', icone: 'mg-laser', desdeCapitulo: 3, lugar: { x: 1330, y: 400 }, fundo: 'fundo-fisio',
     como: 'Toque nos espelhos para virar. Leve a luz a todos os pontos doloridos ao mesmo tempo!',
+  },
+  {
+    id: 'cavaletes', nome: 'Pista de cavaletes', icone: 'mg-cavaletes', desdeCapitulo: 3, lugar: { x: 1000, y: 1010 }, fundo: 'fundo-parque',
+    como: 'Quando a barra chegar às patas da frente, toque à direita. Quando chegar às de trás, toque à esquerda!',
   },
 ];
 

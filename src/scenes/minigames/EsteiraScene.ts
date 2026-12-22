@@ -7,7 +7,7 @@ import { outlinedText, panel } from '../../ui/kit';
 import { COR, TXT } from '../../ui/paleta';
 import { som, vibrar } from '../../ui/som';
 import { W } from '../../ui/tela';
-import { CenaMinigame } from './base';
+import { barraDeMetas, CenaMinigame } from './base';
 
 const QUADRO = { w: 306, h: 270 }; // folha mascote-anda
 const TANQUE = { x: 40, y: 236, w: W - 80, h: 474 };
@@ -193,17 +193,8 @@ export class EsteiraScene extends CenaMinigame {
       if (fora > 0.06) floatText(this, this.cao.x + 90, CHAO - 250, 'ufa', '#ffffff', 28);
     }
     this.relogio.setText(`${Math.ceil(Math.max(0, e.cfg.segundos - e.tempo))} s`);
-    const n = this.nota.clear();
-    const [nx, nw] = [200, 430];
-    n.fillStyle(0xd9c9ef, 1).fillRoundedRect(nx, 128, nw, 28, 14);
     // enche conforme a sessão anda no ritmo certo
-    const parte = Math.min(1, Math.max(0, (e.naFaixa - e.multa) / e.cfg.segundos + e.pegos * ESTEIRA.patinho));
-    if (parte > 0.05) n.fillStyle(COR.verde, 1).fillRoundedRect(nx, 128, nw * parte, 28, 14);
-    for (const m of ESTEIRA.metas) {
-      const cheia = parte >= m;
-      const px = nx + nw * m;
-      n.fillStyle(cheia ? 0xc97a0a : 0x8e7ca3, 1).fillPoints(pontas(px, 142, 21), true).fillStyle(cheia ? 0xffc42e : 0xffffff, 1).fillPoints(pontas(px, 142, 16), true);
-    }
+    barraDeMetas(this.nota.clear(), 200, 142, 430, (e.naFaixa - e.multa) / e.cfg.segundos + e.pegos * ESTEIRA.patinho, ESTEIRA.metas);
   }
 
   private grafico() {
@@ -252,9 +243,3 @@ export class EsteiraScene extends CenaMinigame {
     });
   }
 }
-
-const pontas = (x: number, y: number, r: number) => Array.from({ length: 10 }, (_, i) => {
-  const a = -Math.PI / 2 + (i * Math.PI) / 5;
-  const d = i % 2 ? r * 0.5 : r;
-  return new Phaser.Math.Vector2(x + Math.cos(a) * d, y + Math.sin(a) * d);
-});

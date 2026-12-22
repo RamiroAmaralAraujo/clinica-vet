@@ -208,6 +208,27 @@ def icone_do_laser():
     contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'laser.webp'), quality=90, method=6)
 
 
+def icone_dos_cavaletes():
+    """Dois cones com a vara listrada e uma patinha passando por cima."""
+    q = Image.new('RGBA', (600, 600))
+    d = ImageDraw.Draw(q)
+    esc = '#4a2a6a'
+    for x in (120, 480):
+        d.rounded_rectangle((x - 100, 500, x + 100, 556), 22, fill=esc)
+        d.polygon([(x - 78, 520), (x + 78, 520), (x, 262)], fill=esc)
+        d.rounded_rectangle((x - 80, 514, x + 80, 540), 12, fill='#ff8a2a')
+        d.polygon([(x - 54, 512), (x + 54, 512), (x, 310)], fill='#ff8a2a')
+    d.rounded_rectangle((30, 352, 570, 436), 40, fill=esc)
+    d.rounded_rectangle((48, 370, 552, 418), 24, fill='#ffffff')
+    for x in range(90, 540, 144):
+        d.rectangle((x, 370, x + 72, 418), fill='#ff5a8a')
+    for c, k in ((esc, 18), ('#ffc42e', 0)):
+        d.ellipse((216 - k, 168 - k, 384 + k, 306 + k), fill=c)
+        for x, y in ((182, 142), (250, 82), (350, 82), (418, 142)):
+            d.ellipse((x - 36 - k, y - 44 - k, x + 36 + k, y + 44 + k), fill=c)
+    contornar(q.crop(q.getbbox()), 256).save(os.path.join(DESTINO, 'cavaletes.webp'), quality=90, method=6)
+
+
 def icone_da_trilha():
     """Aparelho de eletroterapia com um raio e o fio colorido."""
     q = Image.new('RGBA', (600, 600))
@@ -278,6 +299,8 @@ def main():
         icone_da_acupuntura()
     if not so or 'laser' in so:
         icone_do_laser()
+    if not so or 'cavaletes' in so:
+        icone_dos_cavaletes()
     print('ok')
 
 

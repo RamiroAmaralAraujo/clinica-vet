@@ -32,6 +32,22 @@ export function estrela(scene: Phaser.Scene, x: number, y: number, r: number, ch
   return g;
 }
 
+/** Barra que enche até o fim da partida, com uma estrela em cada meta. */
+export function barraDeMetas(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, parte: number, metas: number[]) {
+  const pontas = (px: number, r: number) => Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const d = i % 2 ? r * 0.5 : r;
+    return new Phaser.Math.Vector2(px + Math.cos(a) * d, y + Math.sin(a) * d);
+  });
+  const p = Phaser.Math.Clamp(parte, 0, 1);
+  g.fillStyle(0xd9c9ef, 1).fillRoundedRect(x, y - 14, w, 28, 14);
+  if (p > 0.05) g.fillStyle(COR.verde, 1).fillRoundedRect(x, y - 14, w * p, 28, 14);
+  for (const m of metas) {
+    const cheia = p >= m;
+    g.fillStyle(cheia ? 0xc97a0a : 0x8e7ca3, 1).fillPoints(pontas(x + w * m, 21), true).fillStyle(cheia ? 0xffc42e : 0xffffff, 1).fillPoints(pontas(x + w * m, 16), true);
+  }
+}
+
 export interface FimDePartida {
   estrelas: number;
   pontos?: number;
