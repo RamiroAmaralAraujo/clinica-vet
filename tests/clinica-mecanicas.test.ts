@@ -102,7 +102,7 @@ describe('Clínica: bolhas, baús, VIP e reforma', () => {
     g.state.clinicaComprada = true; // a reforma só existe depois da compra (tests/historia.test.ts)
     g.state.coins = 1000;
     g.state.xp = -999; // sem subir de nível no meio da conta
-    const energia = g.state.energy;
+    const energia = (g.state.energy = 30); // com espaço na bateria
     const t = g.renovate();
     expect(t?.id).toBe(TAREFAS_REFORMA[0].id);
     expect(g.state.patinhas).toBe(100 - TAREFAS_REFORMA[0].patinhas);

@@ -10,9 +10,9 @@ export interface DiariaDef {
 
 export const DIARIAS: DiariaDef[] = [
   { id: 'pedidos', nome: 'Atenda 5 pacientes', meta: 5, premio: { moedas: 40 } },
-  { id: 'juncoes', nome: 'Junte itens 20 vezes', meta: 20, premio: { energia: 20 } },
+  { id: 'juncoes', nome: 'Junte itens 20 vezes', meta: 20, premio: { energia: 10 } },
   { id: 'geradores', nome: 'Use os geradores 30 vezes', meta: 30, premio: { presente: true } },
 ];
 
 /** Prêmio extra por terminar as três no mesmo dia. */
-export const PREMIO_DIA_COMPLETO = { moedas: 60, energia: 30 };
+export const PREMIO_DIA_COMPLETO = { moedas: 60, energia: 15 };

@@ -119,7 +119,7 @@ describe('Pedidos: relâmpago, elogios, corrida e amizade', () => {
     g.tick(T0 + 1000);
     const marcados = g.state.orders.filter((o) => o.relampagoAte);
     expect(marcados).toHaveLength(1);
-    const energia = g.state.energy;
+    const energia = (g.state.energy = 30); // com espaço na bateria
     atender(g, T0 + 2000);
     expect(ev.some((e) => e.type === 'flashWon')).toBe(true);
     expect(g.state.energy).toBeGreaterThanOrEqual(energia + RELAMPAGO.premio.energia!);
@@ -214,7 +214,7 @@ describe('Prêmios: diário, roleta, cofre, passe, álbum, conquistas e ausênci
     expect(g.premios.pegarEtapa(0, T0)).toEqual(PASSE.etapas[0]);
     expect(g.premios.pegarEtapa(0, T0)).toBeNull();
     expect(g.premios.pegarEtapa(2, T0)).toBeNull();
-    const energia = g.state.energy;
+    const energia = (g.state.energy = 30); // com espaço na bateria
     expect(g.premios.passe(T0 + 7 * DIA)).toMatchObject({ pontos: 0, pegos: [] });
     expect(g.state.energy).toBe(energia + PASSE.etapas[1].energia!);
   });

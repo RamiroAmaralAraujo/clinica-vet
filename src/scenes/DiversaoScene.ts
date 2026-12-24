@@ -35,6 +35,8 @@ import { MEDALHAS, TOTAL_DE_MEDALHAS } from '../data/medalhas';
 import { NOTAS, PATINHAS_DO_PRONTUARIO } from '../data/prontuarios';
 import { boasVindas } from '../ui/boasVindas';
 import { tocarCena } from '../ui/dialogo';
+import { CENA_DA_VOLTA, cenaDaQueda } from '../data/apagao';
+import { CENA_DO_RAMIRO } from '../core/fuga';
 import { confettiFx, floatText } from '../ui/fx';
 import { button, closeButton, FONT, goTo, hudPill, mostrarMoedas, outlinedText, plainText, popupFrame, ribbon, type Popup } from '../ui/kit';
 import { avatar, retratoGrande } from '../ui/avatar';
@@ -124,7 +126,7 @@ export class DiversaoScene extends Phaser.Scene {
       return outlinedText(this, x + w / 2 + 14, 52, '', 27, TXT.texto, '#ffffff');
     };
     this.carteira = { moedas: conta(40, 140, 'hud-moeda'), energia: conta(214, 126, 'hud-energia'), ingressos: conta(374, 116, 'ingresso') };
-    if (this.achado && this.painel) mostrarGanho(this, this.achado, 'Coleção completa!', () => this.abrir(this.painel!));
+    if (this.achado && this.painel) mostrarGanho(this, this.achado, this.painel === 'apagao' ? 'Cidade acesa!' : 'Coleção completa!', () => this.abrir(this.painel!));
     else if (this.achado) mostrarGanho(this, this.achado, 'Você me achou!', () => this.sair());
     else if (this.painel) this.abrir(this.painel);
     else {
@@ -252,7 +254,7 @@ export class DiversaoScene extends Phaser.Scene {
         return n === 1 ? '1 paciente' : `${n} pacientes`;
       }
       case 'foto': return 'Sorria!';
-      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': case 'medalhas': case 'decisao': case 'novidades': case 'minigamesNovos': return ''; // têm o próprio botão na cidade
+      case 'festa': case 'carteirinha': case 'cartas': case 'ajudantes': case 'guia': case 'medalhas': case 'decisao': case 'novidades': case 'minigamesNovos': case 'apagao': return ''; // têm o próprio botão na cidade
     }
   }
 
@@ -287,8 +289,22 @@ export class DiversaoScene extends Phaser.Scene {
       decisao: () => this.telaDecisao(),
       novidades: () => this.telaNovidades(),
       minigamesNovos: () => this.telaMinigamesNovos(),
+      apagao: () => this.cenaDoApagao(),
     };
     telas[id]();
+  }
+
+  /** A rede caiu, ou o último poste acendeu: toca a cena e volta para a cidade. */
+  private cenaDoApagao() {
+    const ap = this.g.apagao;
+    const { fase, energia, moedas } = ap.s;
+    if (fase !== 'queda' && fase !== 'volta') return this.sair();
+    const cena = fase === 'volta' ? CENA_DA_VOLTA : cenaDaQueda({ ramiro: this.g.state.seenChapters.includes(CENA_DO_RAMIRO), energia, moedas });
+    tocarCena(this, cena, () => {
+      if (fase === 'volta') ap.verVolta();
+      else ap.verQueda();
+      this.sair();
+    });
   }
 
   private quadro(titulo: string, h: number, cy = 670): Popup {

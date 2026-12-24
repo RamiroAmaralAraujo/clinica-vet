@@ -18,5 +18,6 @@ export function verNovidades(g: Game) {
 /** Primeiro o que já dá para usar; depois o que a história ainda vai abrir. */
 export const listaDeNovidades = (g: Game) => {
   const cap = g.chapter();
-  return [...NOVIDADES.filter((n) => n.desdeCapitulo <= cap), ...NOVIDADES.filter((n) => n.desdeCapitulo > cap)];
+  const lista = NOVIDADES.filter((n) => !n.apagao || g.state.apagao.fase !== 'antes');
+  return [...lista.filter((n) => n.desdeCapitulo <= cap), ...lista.filter((n) => n.desdeCapitulo > cap)];
 };

@@ -3,10 +3,10 @@
 import type { Premio } from './premios';
 
 /** Energia (a mesma da clínica) para entrar numa partida, e quanto três estrelas devolvem. A primeira de cada jogo é grátis. */
-export const PARTIDA = { custo: 10, devolve: 5 };
+export const PARTIDA = { custo: 10, devolve: 3 };
 
-/** Lanche: cada compra no mesmo dia custa isto a mais que a anterior. */
-export const LANCHE_SOBE = 120;
+/** Lanche: tantas compras por dia, cada uma pelo dobro da anterior. */
+export const LANCHES_POR_DIA = 3;
 
 /** Fase difícil: a cada cinco, marcada em vermelho e com moedas em dobro. */
 export const faseDificil = (n: number) => n % 5 === 0;
@@ -34,11 +34,11 @@ export const SEGUNDA_CHANCE = 90;
 export const BAU_DE_ESTRELAS = {
   cada: 15,
   premios: [
-    { moedas: 180, energia: 20 },
-    { figurinhas: 2, energia: 20 },
+    { moedas: 180, energia: 10 },
+    { figurinhas: 2, energia: 10 },
     { patinhas: 8, moedas: 80 },
     { fichas: 1, ingressos: 3, moedas: 60 },
-    { tesoura: 1, energia: 30 },
+    { tesoura: 1, energia: 15 },
     { coringa: 1, moedas: 60 },
   ] as Premio[],
 };

@@ -4,6 +4,8 @@ import { diversaoNova } from './Diversao';
 import { arrumarFuga } from './fuga';
 import { arrumarMinigames } from './minigames';
 import { premiosNovos } from './Premios';
+import { apagaoNovo } from './apagao';
+import { virarEnergia } from './viradaDaEnergia';
 import { construcaoDoMapaAntigo } from './construcao';
 import type { SaveData } from './types';
 import { CASOS } from '../data/casos';
@@ -203,5 +205,8 @@ export function migrate(data: any): SaveData | undefined {
   out.historia = { ...fresh.historia, ...out.historia };
   out.diversao = { ...diversaoNova(), ...out.diversao };
   out.premios = { ...premiosNovos(Date.now()), ...out.premios };
+  // v20 -> v21: o Grande Apagão. A energia guardada vira moedas, uma vez só, e a rede volta poste por poste
+  if (data.version < 21) return virarEnergia(out);
+  out.apagao = { ...apagaoNovo(), ...out.apagao };
   return out;
 }

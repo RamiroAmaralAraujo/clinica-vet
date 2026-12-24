@@ -10,7 +10,7 @@ A coluna "De onde veio" diz onde a mecânica foi vista. "Comum no gênero" quer 
 | --- | --- | --- | --- |
 | 1 | Turbo | Botão na barra de baixo, do nível 2 em diante: cada toque no gerador gasta 2 de energia e o item sai um nível acima | Travel Town [1] |
 | 2 | Moedas que se juntam | Pedidos às vezes deixam uma moeda no tabuleiro. Juntar iguais forma pilhas que valem mais (5, 12, 28, 65 e 150) | Merge Mansion [2] |
-| 3 | Cesta de doações | Solta itens de qualquer cadeia sem gastar energia; ganha um item a cada 4 minutos, até 6 | Travel Town [1] |
+| 3 | Cesta de doações | Solta itens de qualquer cadeia sem gastar energia; ganha um item a cada 8 minutos, até 6 | Travel Town [1] |
 | 4 | Presente-relâmpago | Um pedido ganha um presente com relógio de 10 minutos: atendido a tempo, dá energia e moedas extras | Travel Town [1] |
 | 5 | Mural de elogios | Pedidos com estrela rendem um elogio; o mural cheio dá moedas, presente e figurinhas | Just Desserts e Gossip Harbor [3] |
 | 6 | Corrida do bairro | Atender 8 pacientes antes da Bia, do Téo e da Dona Lurdes, do nível 3 em diante; todo lugar tem prêmio | Gossip Harbor [4] e Royal Match [5] |

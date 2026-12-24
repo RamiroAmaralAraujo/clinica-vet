@@ -51,7 +51,9 @@ export function tocarCena(scene: Phaser.Scene, cena: CenaDef, onFim: () => void)
     ceu.fillGradientStyle(0xffc98a, 0xffc98a, 0x8e6bc4, 0x8e6bc4, 1).fillRect(0, -FOLGA, W, ALTURA);
     novo.add(ceu);
     if (scene.textures.exists(fundo)) {
-      novo.add(cobrir(scene.add.image(0, 0, fundo)));
+      const pintura = cobrir(scene.add.image(0, 0, fundo));
+      if (cena.semLuz) pintura.setTint(0x4a5296);
+      novo.add(pintura);
       if (fundo.endsWith('-chuva')) novo.add(chuva(scene));
     }
     const velhos = [...fundoLayer.list];

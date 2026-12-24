@@ -22,16 +22,16 @@ export interface Premio {
 
 /** O que cada capítulo concluído rende (índice 0 = capítulo 1). O do 10 vem com o final da história. */
 export const PREMIO_DO_CAPITULO: Premio[] = [
-  { moedas: 150, energia: 40 },
-  { energia: 60, figurinhas: 1 },
-  { moedas: 400, energia: 60, tesoura: 1 },
-  { moedas: 600, energia: 80, figurinhas: 1 },
-  { moedas: 800, energia: 80, coringa: 1 },
-  { moedas: 1000, energia: 100, fichas: 2 },
-  { moedas: 1200, energia: 100, figurinhas: 2 },
-  { moedas: 1500, energia: 120, coringa: 1 },
-  { moedas: 1800, energia: 120, fichas: 3 },
-  { moedas: 5000, energia: 200, figurinhas: 3, coringa: 2 },
+  { moedas: 150, energia: 20 },
+  { energia: 30, figurinhas: 1 },
+  { moedas: 400, energia: 30, tesoura: 1 },
+  { moedas: 600, energia: 40, figurinhas: 1 },
+  { moedas: 800, energia: 40, coringa: 1 },
+  { moedas: 1000, energia: 40, fichas: 2 },
+  { moedas: 1200, energia: 40, figurinhas: 2 },
+  { moedas: 1500, energia: 40, coringa: 1 },
+  { moedas: 1800, energia: 40, fichas: 3 },
+  { moedas: 5000, energia: 40, figurinhas: 3, coringa: 2 },
 ];
 
 // ---------- Presente diário ----------
@@ -39,10 +39,10 @@ export const PREMIO_DO_CAPITULO: Premio[] = [
 /** Sete presentes em sequência. Pular um dia não faz perder o lugar: só avança quando joga. */
 export const PRESENTES_DIARIOS: Premio[] = [
   { moedas: 30 },
-  { energia: 30 },
+  { energia: 15 },
   { figurinhas: 1 },
   { moedas: 60, fichas: 1 },
-  { energia: 50 },
+  { energia: 25 },
   { tesoura: 1, figurinhas: 1 },
   { moedas: 150, coringa: 1, figurinhas: 2 },
 ];
@@ -52,13 +52,13 @@ export const PRESENTES_DIARIOS: Premio[] = [
 /** Oito fatias do mesmo tamanho: todas têm a mesma chance. */
 export const FATIAS_ROLETA: { premio: Premio; cor: number }[] = [
   { premio: { moedas: 25 }, cor: 0x8859b1 },
-  { premio: { energia: 20 }, cor: 0x42c9e0 },
+  { premio: { energia: 10 }, cor: 0x42c9e0 },
   { premio: { figurinhas: 1 }, cor: 0xff7aa8 },
   { premio: { moedas: 50 }, cor: 0xffb020 },
   { premio: { patinhas: 2 }, cor: 0x8859b1 },
   { premio: { presente: 1 }, cor: 0x42c9e0 },
   { premio: { moedas: 120 }, cor: 0xff7aa8 },
-  { premio: { energia: 60 }, cor: 0xffb020 },
+  { premio: { energia: 30 }, cor: 0xffb020 },
 ];
 
 // ---------- Cofrinho ----------
@@ -83,12 +83,12 @@ export const PASSE = {
   corridaVencida: 40,
   etapas: [
     { moedas: 30 },
-    { energia: 25 },
+    { energia: 12 },
     { figurinhas: 1 },
     { moedas: 60 },
     { fichas: 1 },
     { presente: 1 },
-    { energia: 50 },
+    { energia: 25 },
     { figurinhas: 2 },
     { moedas: 120, tesoura: 1 },
     { bau: 1, coringa: 1, figurinhas: 2 },
@@ -116,7 +116,7 @@ export const ALBUM: ColecaoDef[] = [
   {
     id: 'pacientes',
     nome: 'Pacientes',
-    premio: { moedas: 100, energia: 40 },
+    premio: { moedas: 100, energia: 20 },
     figurinhas: [
       f('caramelo', 'Caramelo', 'pet-cachorro'),
       f('gatinho', 'Gatinho', 'pet-gato'),
@@ -142,7 +142,7 @@ export const ALBUM: ColecaoDef[] = [
   {
     id: 'bairro',
     nome: 'Gente do bairro',
-    premio: { moedas: 250, energia: 60 },
+    premio: { moedas: 250, energia: 30 },
     figurinhas: [
       f('marina', 'Marina', 'marina-rosto'),
       f('ceci', 'Ceci', 'ceci-rosto'),
@@ -181,7 +181,7 @@ export const ALBUM: ColecaoDef[] = [
   {
     id: 'viagem',
     nome: 'Além da esquina',
-    premio: { moedas: 400, energia: 80, figurinhas: 1 },
+    premio: { moedas: 400, energia: 40, figurinhas: 1 },
     figurinhas: [
       f('padaria', 'Padaria', 'fig-padaria'),
       f('quitanda', 'Quitanda', 'fig-quitanda'),
@@ -198,7 +198,7 @@ export const POR_PACOTE = 3;
 export const PESO_RARIDADE = [0, 6, 3, 1];
 /** Repetidas viram cola (a raridade em pontos). Com esta quantia, troca por uma que falta. */
 export const COLA_POR_TROCA = 8;
-export const PREMIO_ALBUM: Premio = { moedas: 800, energia: 100, coringa: 2 };
+export const PREMIO_ALBUM: Premio = { moedas: 800, energia: 40, coringa: 2 };
 
 // ---------- Conquistas ----------
 
@@ -232,7 +232,7 @@ export const PREMIOS_CONQUISTA: [Premio, Premio, Premio] = [{ moedas: 40 }, { mo
 
 /** Atendimentos somados para chegar em cada coração (1 a 5). */
 export const CORACOES = [2, 6, 12, 20, 32];
-export const PREMIOS_AMIZADE: Premio[] = [{ moedas: 25 }, { energia: 30 }, { figurinhas: 1 }, { moedas: 100 }, { coringa: 1, figurinhas: 1, moedas: 150 }];
+export const PREMIOS_AMIZADE: Premio[] = [{ moedas: 25 }, { energia: 15 }, { figurinhas: 1 }, { moedas: 100 }, { coringa: 1, figurinhas: 1, moedas: 150 }];
 
 /** A ficha de cada paciente: um trecho da história por coração. */
 export const FICHAS: Record<string, string[]> = {
@@ -308,13 +308,13 @@ export const RELAMPAGO = {
   desdeNivel: 2,
   duraMs: 10 * 60_000,
   intervaloMs: 3 * 60_000,
-  premio: { energia: 15, moedas: 15 } as Premio,
+  premio: { energia: 7, moedas: 15 } as Premio,
 };
 /** Moedas do tabuleiro: juntar vale mais do que recolher separado. */
 export const VALOR_MOEDA = [5, 12, 28, 65, 150];
 export const CHANCE_MOEDA = 0.4; // por pedido atendido
 /** Cesta de doações: solta itens sem gastar energia e enche sozinha. */
-export const CESTA = { desdeNivel: 2, capacidade: 6, recargaMs: 4 * 60_000, drops: [0.6, 0.3, 0.1] };
+export const CESTA = { desdeNivel: 2, capacidade: 6, recargaMs: 8 * 60_000, drops: [0.6, 0.3, 0.1] };
 /** Turbo: gasta o dobro de energia e o item já sai um nível acima. */
 export const TURBO = { desdeNivel: 2, energia: 2 };
 

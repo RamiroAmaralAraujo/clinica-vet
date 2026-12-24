@@ -10,14 +10,14 @@ export const FUJOES: Record<Fujao, { fugiu: string; chama: string; correu: strin
     chama: 'Meu filho? Cadê você, meu filho?!',
     correu: ['Opa! Ele achou que era pega-pega!', 'Escapou! Viu um passarinho!'],
     achou: 'Meu filho! Que susto você me deu!',
-    premio: { moedas: 80, energia: 15, patinhas: 2 },
+    premio: { moedas: 80, energia: 7, patinhas: 2 },
   },
   toninho: {
     fugiu: 'O Toninho fugiu do quarteirão!',
     chama: 'O Ramiro vai enlouquecer! Toniiinho!',
     correu: ['Perninha curta, mas como corre!', 'Escapou! Sentiu cheiro de pão!'],
     achou: 'Toninho! O Ramiro já ia programar um alarme!',
-    premio: { moedas: 80, energia: 15, patinhas: 2 },
+    premio: { moedas: 80, energia: 7, patinhas: 2 },
   },
 };
 

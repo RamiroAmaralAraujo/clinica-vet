@@ -59,6 +59,7 @@ describe('A fuga surpresa', () => {
       expect(r).toHaveProperty('correu');
       expect(g.state.fuga.lugar).not.toBe(antes);
     }
+    g.state.energy = 0;
     const m = g.state.coins;
     const r = g.fugas.tocar(agora, seeded(9));
     expect(r).toMatchObject({ quem: 'mascote', premio: { moedas: 80 } });

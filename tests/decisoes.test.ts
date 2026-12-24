@@ -8,7 +8,7 @@ const jogo = (cap = 10, atendimentos = ANTES_DA_PRIMEIRA) => {
   g.chapter = () => cap;
   g.state.ordersCompleted = atendimentos;
   g.state.coins = 5000;
-  g.state.energy = 500;
+  g.state.energy = 50;
   g.state.patinhas = 100;
   return g;
 };

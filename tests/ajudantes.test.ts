@@ -21,7 +21,7 @@ describe('Ajudantes', () => {
     expect(cedo.ajudantes.algumPode()).toBe(false);
     expect(cedo.ajudantes.melhorar(AJUDANTES[0])).toBe(false);
     const g = jogo(4);
-    expect(g.ajudantes.pode(de('energiaMax'))).toBe(true);
+    expect(g.ajudantes.pode(de('cafe'))).toBe(true);
     expect(g.ajudantes.pode(de('oficina'))).toBe(false);
     expect(g.ajudantes.pode({ ...de('oficina'), desdeCapitulo: 4 })).toBe(true);
   });
@@ -30,28 +30,42 @@ describe('Ajudantes', () => {
     const g = jogo(4);
     for (const preco of PRECO_AJUDANTE) {
       const antes = g.state.patinhas;
-      expect(g.ajudantes.melhorar(de('energiaMax'), T0)).toBe(true);
+      expect(g.ajudantes.melhorar(de('cafe'), T0)).toBe(true);
       expect(g.state.patinhas).toBe(antes - preco);
     }
-    expect(g.ajudantes.melhorar(de('energiaMax'), T0)).toBe(false);
-    expect(g.energiaMax()).toBe(BALANCE.energyMax + 5 * de('energiaMax').porNivel);
+    expect(g.ajudantes.melhorar(de('cafe'), T0)).toBe(false);
+    expect(g.ajudantes.bonus('cafe')).toBe(5 * de('cafe').porNivel);
+    expect(g.energiaMax()).toBe(BALANCE.energyMax); // ninguém aumenta o limite
     g.state.patinhas = 0;
     expect(g.ajudantes.pode(de('moedas'))).toBe(false);
   });
 
-  it('a energia volta até o novo máximo e mais rápido', () => {
-    const g = jogo(5);
-    g.state.energy = BALANCE.energyMax;
+  it('o café chega sozinho quando a energia acaba, uma vez por dia', () => {
+    const g = jogo(4);
+    g.ajudantes.melhorar(de('cafe'), T0);
+    g.ajudantes.melhorar(de('cafe'), T0);
+    g.state.energy = 3;
     g.state.energyUpdatedAt = T0;
-    g.ajudantes.melhorar(de('energiaMax'), T0);
+    expect(g.gastarEnergia(10, T0)).toBe(true);
+    expect(g.state.energy).toBe(3 + 8 - 10);
+    expect(g.gastarEnergia(10, T0)).toBe(false);
+    g.state.energy = 3;
+    g.state.energyUpdatedAt = T0 + 86_400_000;
+    expect(g.gastarEnergia(10, T0 + 86_400_000)).toBe(true);
+  });
+
+  it('com a fornada a energia volta mais rápido, até o limite', () => {
+    const g = jogo(5);
+    g.state.energy = 50;
+    g.state.energyUpdatedAt = T0;
     g.ajudantes.melhorar(de('recarga'), T0);
     const passo = (BALANCE.energyRegenSeconds - de('recarga').porNivel) * 1000;
     g.tickEnergy(T0 + passo * 4 + 10);
-    expect(g.state.energy).toBe(BALANCE.energyMax + 4);
+    expect(g.state.energy).toBe(54);
     g.tickEnergy(T0 + passo * 400);
-    expect(g.state.energy).toBe(BALANCE.energyMax + de('energiaMax').porNivel);
+    expect(g.state.energy).toBe(BALANCE.energyMax);
     // nem no nível máximo a recarga some
-    expect(BALANCE.energyRegenSeconds - PRECO_AJUDANTE.length * de('recarga').porNivel).toBeGreaterThan(30);
+    expect(BALANCE.energyRegenSeconds - PRECO_AJUDANTE.length * de('recarga').porNivel).toBe(90);
   });
 
   it('moedas, experiência e preço da oficina mudam na medida certa', () => {

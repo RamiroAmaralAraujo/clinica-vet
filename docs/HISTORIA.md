@@ -64,6 +64,8 @@ Casos especiais:
 
 Cenas: `cena_inauguracao`, `cena_consultorio`, `cena_plantao`, `cena_bugs`, `cena_fisio`, `cena_petshop`, `cena_festa`.
 
+**O Grande Apagão** (`src/data/apagao.ts`): logo depois da inauguração a rede velha queima, a energia vai a zero e a bateria guarda só 20. O Mestre Jorge conserta quatro postes, um por vez, com a ajuda dos atendimentos e minigames, até a bateria chegar a 100. Quem já jogava antes da versão 1.1.0 vive isso ao abrir a atualização, do capítulo 2 em diante. O apagão do temporal, no capítulo 7, é outro: lá foi raio.
+
 ## 5. O letreiro do outro lado da rua
 
 A Rede Focinho Nobre abriu bem em frente, com consulta grátis e relógio na parede.

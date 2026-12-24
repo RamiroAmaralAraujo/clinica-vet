@@ -18,9 +18,9 @@ describe('cartas do bairro', () => {
     g.state.historia.atendidos = 4;
     const c = g.cartas.proxima()!;
     expect(c.id).toBe('lurdes-receita');
-    const antes = g.state.energy;
+    const antes = (g.state.energy = 30);
     expect(g.cartas.abrir(c.id)).toEqual(c.premio);
-    expect(g.state.energy).toBe(antes + 30);
+    expect(g.state.energy).toBe(antes + 15);
     expect(g.cartas.abrir(c.id)).toBeNull();
     expect(g.cartas.proxima()).toBeNull();
   });

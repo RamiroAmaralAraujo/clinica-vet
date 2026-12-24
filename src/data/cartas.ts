@@ -15,7 +15,7 @@ export interface CartaDef {
 
 export const CARTAS: CartaDef[] = [
   {
-    id: 'lurdes-receita', de: 'lurdes', titulo: 'Para comer entre uma consulta e outra', quando: { capitulo: 2, atendidos: 4 }, premio: { energia: 30 },
+    id: 'lurdes-receita', de: 'lurdes', titulo: 'Para comer entre uma consulta e outra', quando: { capitulo: 2, atendidos: 4 }, premio: { energia: 15 },
     texto: 'Doutora, mandei bolo de fubá pela Ceci. Se chegar faltando um pedaço, a culpa é dela. O Pingo já sobe no sofá sozinho, que é proibido, mas eu finjo que não vi. A senhora também finja.',
   },
   {
@@ -39,7 +39,7 @@ export const CARTAS: CartaDef[] = [
     texto: 'Doutora, comecei um caderno com tudo o que a senhora fala sem perceber. A primeira anotação é: "medo também é sintoma, trata primeiro". A segunda é: "alguém viu a minha caneta?". Ela estava no seu cabelo.',
   },
   {
-    id: 'marina-fornada', de: 'marina', titulo: 'Fornada das cinco', quando: { capitulo: 4, atendidos: 26 }, premio: { energia: 40 },
+    id: 'marina-fornada', de: 'marina', titulo: 'Fornada das cinco', quando: { capitulo: 4, atendidos: 26 }, premio: { energia: 20 },
     texto: 'O Fubá aprendeu o horário do forno. Às cinco em ponto ele desce da gaiola, senta na farinha e espera. Os fregueses acham que é enfeite. Já me perguntaram duas vezes quanto custa. Não está à venda, mas o pão que ele escolhe acaba primeiro.',
   },
   {
@@ -63,7 +63,7 @@ export const CARTAS: CartaDef[] = [
     texto: 'Doutora, a senhora não me conhece direito e tem motivo para não gostar de mim. Só queria dizer que ontem vi a sua luz acesa às três da manhã, do outro lado da rua. A minha também estava. A diferença é que na sua sala tinha alguém sendo cuidado.',
   },
   {
-    id: 'lurdes-vela', de: 'lurdes', titulo: 'Caixa de velas', quando: { capitulo: 7, atendidos: 24 }, premio: { energia: 50 },
+    id: 'lurdes-vela', de: 'lurdes', titulo: 'Caixa de velas', quando: { capitulo: 7, atendidos: 24 }, premio: { energia: 25 },
     texto: 'Achei doze velas de aniversário e mandei todas. Se acabar a luz de novo, a senhora acende e finge que é festa. O Pingo ficou debaixo da minha cama no temporal, e eu também quase fui. Coube nós dois, mas não vou repetir isso em público.',
   },
   {

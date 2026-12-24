@@ -22,6 +22,8 @@ describe('novidades', () => {
   it('o que já abriu vem primeiro', () => {
     const g = new Game();
     g.chapter = () => 4;
+    expect(listaDeNovidades(g).some((n) => n.apagao)).toBe(false); // ainda não viu a luz cair
+    g.state.apagao.fase = 'conserto';
     const caps = listaDeNovidades(g).map((n) => n.desdeCapitulo);
     expect(caps).toHaveLength(NOVIDADES.length);
     const abertas = caps.filter((c) => c <= 4).length;

@@ -86,6 +86,10 @@ html, body {
 #aviso p { margin: 0 0 18px; color: #3b2a55; font: 600 18px/1.4 system-ui, sans-serif; }
 #aviso button { padding: 13px 26px; border: 0; border-radius: 14px; background: #43c463; color: #fff; font: 700 17px system-ui, sans-serif; }
 
+/* recado curto que some sozinho (bateria cheia, café da Dona Lurdes) */
+#recado { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 92px); z-index: 35; width: max-content; max-width: 84vw; padding: 11px 20px; border: 3px solid #8859b1; border-radius: 20px; background: #fff8ec; color: #3b2a55; font: 700 16px/1.35 system-ui, sans-serif; text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, -14px); transition: opacity 0.25s, transform 0.25s; }
+#recado.aberto { opacity: 1; transform: translate(-50%, 0); }
+
 /* menu com a cara do jogo: papel creme, borda roxa e botões com espessura */
 #menu { background: rgba(26, 15, 46, 0.72); }
 #menu .panel { background: #fff8ec; border: 5px solid #8859b1; border-radius: 28px; box-shadow: 0 8px 0 #5b2f86; padding: 0 16px 16px; gap: 11px; }

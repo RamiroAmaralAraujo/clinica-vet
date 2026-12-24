@@ -162,8 +162,8 @@ export const ADOCOES: AdocaoDef[] = [
   },
 ];
 
-export const PREMIO_ADOCAO: Premio = { patinhas: 12, energia: 40, figurinhas: 1 };
+export const PREMIO_ADOCAO: Premio = { patinhas: 12, energia: 20, figurinhas: 1 };
 /** Junto com o prêmio, para quem acerta a família na primeira. */
-export const PREMIO_DE_PRIMEIRA: Premio = { patinhas: 12, energia: 40, figurinhas: 1, ingressos: 4 };
+export const PREMIO_DE_PRIMEIRA: Premio = { patinhas: 12, energia: 20, figurinhas: 1, ingressos: 4 };
 /** Os doze com família. */
-export const PREMIO_TODOS_ADOTADOS: Premio = { energia: 150, patinhas: 50, coringa: 2 };
+export const PREMIO_TODOS_ADOTADOS: Premio = { energia: 40, patinhas: 50, coringa: 2 };

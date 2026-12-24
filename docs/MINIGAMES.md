@@ -39,7 +39,7 @@ Cada minigame tem um ícone no mapa e uma tela própria. As moedas são as mesma
 
 Números em `src/data/desafio.ts`, contas em `src/core/minigames.ts`, telas em `src/scenes/minigames/base.ts` e `src/ui/energia.ts`.
 
-- **Energia**: é a mesma da clínica. Cada partida custa 10; a primeira de cada jogo é grátis, e três estrelas devolvem 5. Acabou: esperar recarregar ou comprar um lanche com moedas (cada compra no mesmo dia sai mais cara). O Combina Pet segue a mesma regra, com a fase do dia grátis.
+- **Energia**: é a mesma da clínica. Cada partida custa 10; a primeira de cada jogo é grátis, e três estrelas devolvem 3. Acabou: esperar recarregar (1 a cada 2 minutos, até 100) ou comprar um lanche com moedas (até 3 por dia, cada um pelo dobro do anterior). O Combina Pet segue a mesma regra, com a fase do dia grátis.
 - **Dificuldade**: `dureza(fase)` é o número passado para a tabela de cada jogo. Sobe mais depressa que a fase, salta na fase difícil (a cada cinco, moedas em dobro) e alivia na seguinte. A semente continua sendo o número da fase.
 - **Limites**: jogos de quebra-cabeça usam `Limite` (`src/core/limite.ts`), contado da melhor solução conhecida, para toda fase continuar possível.
 - **Recompensas**: sequência de vitórias em qualquer minigame (3, 5 e 7) paga moedas a mais; baú a cada 15 estrelas somadas; uma segunda chance por partida, com moedas.

@@ -2380,7 +2380,7 @@ export class CombinaScene extends Phaser.Scene {
     s.coins += moedas;
     s.patinhas += patinhas;
     const energia = this.pagou && estrelas >= 3 ? PARTIDA.devolve : 0;
-    s.energy += energia;
+    this.g.ganharEnergia(energia);
     this.g.premios.aoJogarFase(true);
     writeSave(s);
     this.popupVitoria(estrelas, pontos, moedas, patinhas, energia);

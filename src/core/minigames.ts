@@ -147,6 +147,7 @@ export class Minigames {
       return { premio: {}, recorde, primeira: false, extra: false, bonus: 0, dificil: false, quebrou };
     }
     d.seguidas++;
+    this.game.apagao.ajudar();
     const antes = p.estrelas[fase - 1] ?? 0;
     const primeira = antes === 0;
     while (p.estrelas.length < fase) p.estrelas.push(0);

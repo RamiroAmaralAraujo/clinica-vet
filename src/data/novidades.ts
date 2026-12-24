@@ -4,13 +4,17 @@ export interface NovidadeDef {
   nome: string;
   /** O que é e onde achar. */
   texto: string;
+  /** Só para quem já viu a luz cair. */
+  apagao?: boolean;
   /** Capítulo em que passa a aparecer. */
   desdeCapitulo: number;
 }
 
-export const EDICAO = 9;
+export const EDICAO = 10;
 
 export const NOVIDADES: NovidadeDef[] = [
+  { icone: 'hud-energia', nome: 'O Grande Apagão', texto: 'A luz da cidade caiu! Conserte quatro postes com o Mestre Jorge e aumente a bateria até 100.', desdeCapitulo: 2, apagao: true },
+  { icone: 'lurdes-rosto', nome: 'Energia com cuidado', texto: 'Volta 1 a cada 2 minutos, até 100. O que sobra dos prêmios vira moedas.', desdeCapitulo: 1 },
   { icone: 'ramiro-rosto', nome: 'Ramiro e Toninho', texto: 'O namorado programador da Fabrine chegou com o seu corgi! O Toninho e o Meu filho agora brincam juntos no terreno.', desdeCapitulo: 3 },
   { icone: 'mg-bugs', nome: 'Minigames de tecnologia', texto: 'Caça-bugs, Toninho no código, Memória cheia e Rota dos dados: ajude o Ramiro com o trabalho dele.', desdeCapitulo: 4 },
   { icone: 'toninho-rosto', nome: 'Fuga surpresa', texto: 'De vez em quando um dos cães foge do quarteirão. Siga o termômetro de quente e frio e traga ele de volta!', desdeCapitulo: 2 },

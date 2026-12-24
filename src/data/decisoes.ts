@@ -43,7 +43,7 @@ export const DECISOES: DecisaoDef[] = [
     pedido: 'Doutora, fiz três bolos e errei a conta: só cabe um lá em casa. Vendo na calçada ou dou para quem estiver esperando consulta?',
     caminhos: [
       { texto: 'Vender na calçada', resposta: 'Então vou buscar a toalha xadrez. Bolo sem toalha ninguém respeita.', volta: 'Vendi tudo em meia hora! Separei a sua parte. E não adianta recusar, já está no seu bolso.', premio: { moedas: 180 } },
-      { texto: 'Dar para quem espera', resposta: 'Era o que eu queria ouvir. Vou cortar em pedaço grande.', volta: 'O povo comeu, sorriu e mandou café para a senhora a semana toda. Olha quanta garrafa térmica!', premio: { energia: 60 } },
+      { texto: 'Dar para quem espera', resposta: 'Era o que eu queria ouvir. Vou cortar em pedaço grande.', volta: 'O povo comeu, sorriu e mandou café para a senhora a semana toda. Olha quanta garrafa térmica!', premio: { energia: 30 } },
     ],
   },
   {
@@ -59,7 +59,7 @@ export const DECISOES: DecisaoDef[] = [
     pedido: 'Meu forno apagou com a massa já crescida! Chamo o conserto agora, que é caro, ou asso tudo no forno da vizinhança?',
     caminhos: [
       { texto: 'Ajudar a pagar o conserto', custo: { moedas: 120 }, resposta: 'Anotei aqui no caderno: devo pão à doutora para o resto da vida.', volta: 'O forno novo assa o dobro! Vim pagar o que devo, com juros de padeira.', premio: { moedas: 320 } },
-      { texto: 'Assar na casa de cada um', resposta: 'Dezesseis casas, dezesseis fornos. Vai ser o pão mais viajado do bairro!', volta: 'Cada casa inventou um recheio. O melhor foi o do Seu Raul, mas não conta para ele.', premio: { energia: 70 } },
+      { texto: 'Assar na casa de cada um', resposta: 'Dezesseis casas, dezesseis fornos. Vai ser o pão mais viajado do bairro!', volta: 'Cada casa inventou um recheio. O melhor foi o do Seu Raul, mas não conta para ele.', premio: { energia: 35 } },
     ],
   },
   {
@@ -83,7 +83,7 @@ export const DECISOES: DecisaoDef[] = [
     pedido: 'Chegou uma caixa de tomate torto. É bom, mas o freguês só quer o redondo. Jogo o preço lá embaixo ou faço molho?',
     caminhos: [
       { texto: 'Vender pela metade', resposta: 'Metade! A senhora quer me ver na rua. Está bem, metade.', volta: 'Vendi a caixa inteira antes do almoço. Tome a sua comissão, e não espalhe que eu dei.', premio: { moedas: 300 } },
-      { texto: 'Fazer molho com a Marina', custo: { energia: 15 }, resposta: 'Vou, mas quem mexe a panela sou eu. A Duquesa fiscaliza.', volta: 'O molho virou pizza e a pizza virou fila. Até a Duquesa aprovou, e ela não aprova nada.', premio: { energia: 90, ingressos: 2 } },
+      { texto: 'Fazer molho com a Marina', custo: { energia: 15 }, resposta: 'Vou, mas quem mexe a panela sou eu. A Duquesa fiscaliza.', volta: 'O molho virou pizza e a pizza virou fila. Até a Duquesa aprovou, e ela não aprova nada.', premio: { energia: 40, ingressos: 2 } },
     ],
   },
   {
@@ -115,7 +115,7 @@ export const DECISOES: DecisaoDef[] = [
     pedido: 'O bairro precisa de um bebedouro com água corrente. A prefeitura entrega em noventa dias. Ou a comunidade compra e eu carimbo hoje.',
     caminhos: [
       { texto: 'Comprar e carimbar hoje', custo: { moedas: 250 }, resposta: 'Carimbado. Confesso que nunca carimbei com tanto gosto.', volta: 'Saiu o reembolso da prefeitura, com correção. Conferi três vezes. É legal, e a senhora merece.', premio: { moedas: 620 } },
-      { texto: 'Esperar com o formulário', resposta: 'Vou ligar para lá todo dia às oito. Eles vão aprender o meu nome.', volta: 'Chegou em onze dias. Disseram que foi para eu parar de ligar. Considero um elogio.', premio: { energia: 100 } },
+      { texto: 'Esperar com o formulário', resposta: 'Vou ligar para lá todo dia às oito. Eles vão aprender o meu nome.', volta: 'Chegou em onze dias. Disseram que foi para eu parar de ligar. Considero um elogio.', premio: { energia: 40 } },
     ],
   },
   {
@@ -131,7 +131,7 @@ export const DECISOES: DecisaoDef[] = [
     pedido: 'Vem chuva e a fila da clínica fica no sereno. Trago as lonas da padaria ou a gente põe todo mundo para dentro, apertadinho?',
     caminhos: [
       { texto: 'Montar as lonas', custo: { moedas: 200 }, resposta: 'Vou pegar a azul, que é a da feira. Segura naquela ponta!', volta: 'A lona virou ponto de encontro. Até quem não tem bicho faz fila. Dividimos o lucro do café!', premio: { moedas: 540 } },
-      { texto: 'Todo mundo para dentro', resposta: 'Cabe! Quem tem gato no colo senta, quem tem cachorro abraça.', volta: 'Lembra do aperto? Dali saíram duas amizades e um namoro de papagaios. Trouxe pão para comemorar.', premio: { energia: 110 } },
+      { texto: 'Todo mundo para dentro', resposta: 'Cabe! Quem tem gato no colo senta, quem tem cachorro abraça.', volta: 'Lembra do aperto? Dali saíram duas amizades e um namoro de papagaios. Trouxe pão para comemorar.', premio: { energia: 40 } },
     ],
   },
   {
@@ -147,7 +147,7 @@ export const DECISOES: DecisaoDef[] = [
     pedido: 'Quero uma horta na calçada para os bichos de folha. Compro muda pronta ou planto semente e espero, que é mais barato?',
     caminhos: [
       { texto: 'Mudas prontas', custo: { moedas: 300 }, resposta: 'A senhora paga metade. A outra metade eu vou chorar em casa.', volta: 'A horta deu tanto que montei uma banca só dela. Pode contar as moedas, eu já contei quatro vezes.', premio: { moedas: 750 } },
-      { texto: 'Plantar semente', resposta: 'Paciência é de graça. Por isso eu tenho tanta.', volta: 'Brotou! A Pipoca achou primeiro, mas sobrou alface para todo mundo. Leve esta cesta.', premio: { energia: 90, figurinhas: 1 } },
+      { texto: 'Plantar semente', resposta: 'Paciência é de graça. Por isso eu tenho tanta.', volta: 'Brotou! A Pipoca achou primeiro, mas sobrou alface para todo mundo. Leve esta cesta.', premio: { energia: 40, figurinhas: 1 } },
     ],
   },
   {

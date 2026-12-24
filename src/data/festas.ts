@@ -28,7 +28,7 @@ export const FESTA = {
   porFase: 2,
   marcos: [
     { em: 8, premio: { moedas: 120, ingressos: 3 } },
-    { em: 20, premio: { energia: 40, figurinhas: 1 } },
+    { em: 20, premio: { energia: 20, figurinhas: 1 } },
     { em: 40, premio: { moedas: 350, presente: 1, ingressos: 5 } },
     { em: 65, premio: { patinhas: 8, figurinhas: 2, tesoura: 1 } },
     { em: 100, premio: { moedas: 1200, bau: 1, coringa: 1, figurinhas: 3 } },

@@ -28,5 +28,5 @@ export const MEDALHAS: MedalhaDef[] = [
 /** Atendimentos no capítulo 9 para cada medalha nova aparecer na rua. */
 export const PASSO_DA_MEDALHA = 3;
 export const PREMIO_DA_MEDALHA: Premio = { patinhas: 5 };
-export const PREMIO_TODAS_AS_MEDALHAS: Premio = { patinhas: 40, energia: 100, figurinhas: 2 };
+export const PREMIO_TODAS_AS_MEDALHAS: Premio = { patinhas: 40, energia: 40, figurinhas: 2 };
 export const TOTAL_DE_MEDALHAS = 999;

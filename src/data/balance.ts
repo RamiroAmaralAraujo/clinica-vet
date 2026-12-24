@@ -2,9 +2,9 @@
 export const BALANCE = {
   boardCols: 7,
   boardRows: 9,
-  energyMax: 100,
+  energyMax: 100, // ninguém guarda mais que isto: o que sobra dos prêmios vira moedas
   energyStart: 100,
-  energyRegenSeconds: 60, // 1 de energia a cada 60 s, também com o app fechado
+  energyRegenSeconds: 120, // 1 de energia a cada 2 min, também com o app fechado: 3 h 20 min para encher
   ordersVisible: 3,
   coinsStart: 0,
   // Recompensa de um pedido = soma por item de (2 ^ (nível - 1)) * multiplicador
@@ -32,7 +32,7 @@ export const BALANCE = {
   inventorySlotsMax: 12,
   inventorySlotPrice: 120, // a 1ª vaga extra custa isto, a 2ª o dobro, e assim por diante
   // Lanche da Fabrine: troca moedas por energia quando ela acaba.
-  energyPack: 30,
+  energyPack: 20,
   energyPackPrice: 240,
   // Livro de coleção: moedas por item descoberto = 2 ^ (nível - 1) * isto.
   collectionCoinsPerValue: 2,

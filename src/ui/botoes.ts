@@ -64,6 +64,10 @@ export const botaoCartas = (scene: Phaser.Scene, x: number, y: number, aoTocar: 
 export const botaoGuia = (scene: Phaser.Scene, x: number, y: number, aoTocar: () => void) =>
   botaoDeCanto(scene, x, y, { icone: 'guia', nome: 'Guia', cor: 0xfff1d6, borda: 0x2a9fb6, traco: '#155a6a' }, aoTocar);
 
+/** Raio no canto, só durante o Grande Apagão: leva até o poste da vez. */
+export const botaoConserto = (scene: Phaser.Scene, x: number, y: number, postes: string, aoTocar: () => void) =>
+  botaoDeCanto(scene, x, y, { icone: 'hud-energia', nome: postes, cor: 0xe6e9ff, borda: 0x5a62a8, traco: '#2b2f6b' }, aoTocar);
+
 /** Rosto da doutora com o nível: abre a carteirinha. */
 export function retratoDaDoutora(scene: Phaser.Scene, x: number, y: number, nivel: number, aoTocar: () => void) {
   const c = scene.add.container(x, y);

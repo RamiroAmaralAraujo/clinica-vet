@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { Game } from './core/Game';
 import { clearSave, exportSave, importSave, loadSave, lockSaves, nomeDaCopia, writeSave } from './core/save';
 import { avisar } from './ui/aviso';
+import { recado } from './ui/recado';
 import { dinheiroDeTeste } from './core/teste';
 import { BoardScene } from './scenes/BoardScene';
 import { usarImagensLeves } from './ui/arquivos';
@@ -23,6 +24,15 @@ const aberto = loadSave();
 const game = new Game(aberto.data);
 dinheiroDeTeste(game.state);
 writeSave(game.state);
+
+// a energia que não coube na bateria e o café da Dona Lurdes são contados em qualquer tela
+let sobra = { moedas: 0, em: 0 };
+game.on((e) => {
+  if (e.type === 'coffee') recado(`A Dona Lurdes trouxe café: +${e.energy} de energia!`);
+  if (e.type !== 'energyOverflow') return;
+  sobra = { moedas: e.coins + (Date.now() - sobra.em < 2500 ? sobra.moedas : 0), em: Date.now() };
+  recado(`Bateria cheia: ${sobra.moedas} de energia ${sobra.moedas === 1 ? 'virou 1 moeda' : `viraram ${sobra.moedas} moedas`}.`);
+});
 
 textosNitidos();
 usarImagensLeves();
@@ -181,6 +191,16 @@ if (aberto.aviso === 'futuro') {
     location.reload();
   });
 } else if (aberto.aviso === 'recuperado') avisar('O último salvamento não abriu, então o jogo voltou para a cópia de reserva.', 'Continuar');
+
+// capítulo 1: a cidade ainda não abriu, então o apagão fica para depois; só o que passava do limite já virou moedas
+const troca = game.state.apagao;
+if (!aberto.aviso && troca.fase === 'antes' && troca.moedas > 0) {
+  avisar(`A bateria agora guarda até ${game.energiaMax()} de energia. A sua sobra virou ${troca.moedas.toLocaleString('pt-BR')} moedas!`, 'Continuar', () => {
+    document.getElementById('aviso')?.remove();
+    troca.energia = troca.moedas = 0;
+    writeSave(game.state);
+  });
+}
 
 // pede ao aparelho para não apagar o progresso quando faltar espaço
 void navigator.storage?.persist?.();

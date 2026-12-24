@@ -11,7 +11,7 @@ export const DICAS: Dica[] = [
   { desdeCapitulo: 1, texto: 'a energia volta sozinha, até com o jogo fechado.' },
   { desdeCapitulo: 2, texto: 'três vitórias seguidas nos minigames rendem mais moedas!' },
   { desdeCapitulo: 2, texto: 'a primeira partida de cada minigame é grátis.' },
-  { desdeCapitulo: 2, texto: 'três estrelas devolvem metade da energia da partida.' },
+  { desdeCapitulo: 2, texto: 'três estrelas devolvem parte da energia da partida.' },
   { desdeCapitulo: 2, texto: 'a cada 15 estrelas nos minigames, um baú espera por você.' },
   { desdeCapitulo: 2, texto: 'cada capítulo da história abre minigames novos na cidade.' },
   { desdeCapitulo: 2, texto: 'fase difícil assusta, mas paga moedas em dobro!' },

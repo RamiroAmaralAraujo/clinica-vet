@@ -16,6 +16,32 @@ export function relogioDaEnergia(segundos: number) {
   return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** "2 minutos", "1 min 48 s". */
+export function ritmoDaEnergia(segundos: number) {
+  const m = Math.floor(segundos / 60);
+  const s = Math.round(segundos % 60);
+  return s ? `${m ? `${m} min ` : ''}${s} s` : m === 1 ? '1 minuto' : `${m} minutos`;
+}
+
+/** Quanto falta para encher, em "3 h 20 min". */
+function tempoLongo(segundos: number) {
+  const min = Math.max(1, Math.ceil(segundos / 60));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
+}
+
+/** As regras de agora em duas linhas: ritmo, limite e quando enche. */
+export function textoDaRecarga(g: Game) {
+  const max = g.energiaMax();
+  const cheia = g.state.energy >= max;
+  const enche = cheia ? 'A bateria está cheia' : `Enche em ${tempoLongo(g.segundosParaEnergia(max))}`;
+  return `Volta 1 a cada ${ritmoDaEnergia(g.segundosPorEnergia())}, até ${max}.\n${enche}${g.apagao.escuro ? '. Os postes aumentam o limite!' : cheia ? '!' : ', até com o jogo fechado.'}`;
+}
+
+export function lanchesDeHoje(g: Game) {
+  const n = g.lanchesHoje();
+  return n === 0 ? 'Os lanches de hoje acabaram. Amanhã tem mais!' : n === 1 ? 'Resta 1 lanche hoje' : `Restam ${n} lanches hoje`;
+}
+
 /** Rótulo "texto + raio + custo" centrado num botão (criado com o texto vazio). */
 export function rotuloDeEnergia(scene: Phaser.Scene, b: Phaser.GameObjects.Container, texto: string, custo: number, tam: number) {
   const t = outlinedText(scene, 0, -1, texto, tam, '#ffffff', '#00000055').setOrigin(0, 0.5);
@@ -31,14 +57,15 @@ export function rotuloDeEnergia(scene: Phaser.Scene, b: Phaser.GameObjects.Conta
 /** Botão do lanche, com o preço de agora. `aoComprar` roda depois da compra. */
 export function botaoDoLanche(scene: Phaser.Scene, g: Game, x: number, y: number, aoComprar: () => void) {
   const preco = g.precoDaEnergia();
-  const pode = g.state.coins >= preco;
-  const b = button(scene, x, y, 420, 88, `+${BALANCE.energyPack} de energia   ${preco}`, pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3, () => {
+  const tem = g.lanchesHoje() > 0;
+  const pode = g.state.coins >= preco && tem && g.state.energy < g.energiaMax();
+  const b = button(scene, x, y, 420, 88, tem ? `+${BALANCE.energyPack} de energia   ${preco}` : 'Mais lanche amanhã', pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3, () => {
     if (!g.buyEnergy()) return som('erro');
     writeSave(g.state);
     som('premio');
     aoComprar();
   }, 29);
-  b.add(scene.add.image(176, -3, 'hud-moeda').setDisplaySize(44, 44));
+  if (tem) b.add(scene.add.image(176, -3, 'hud-moeda').setDisplaySize(44, 44));
   return b;
 }
 
@@ -59,7 +86,7 @@ export function semEnergia(scene: Phaser.Scene, g: Game, custo: number, aoTer: (
   const tem = outlinedText(scene, 0, topo + 285, '', 30, '#ffffff', TXT.roxoEscuro);
   const espera = plainText(scene, 0, topo + 352, '', 27, TXT.texto, 520);
   let enche: Phaser.GameObjects.Graphics | null = null;
-  card.add([tem, espera, plainText(scene, 0, topo + 412, `Volta 1 de energia a cada ${g.segundosPorEnergia()} segundos, até com o jogo fechado.`, 20, TXT.suave, 500)]);
+  card.add([tem, espera, plainText(scene, 0, topo + 406, textoDaRecarga(g), 20, TXT.suave, 560)]);
   const pronto = () => {
     if (feito) return;
     feito = true;
@@ -79,10 +106,21 @@ export function semEnergia(scene: Phaser.Scene, g: Game, custo: number, aoTer: (
   if (feito) return;
   const t = scene.time.addEvent({ delay: 1000, loop: true, callback: olhar });
   p.layer.once(Phaser.GameObjects.Events.DESTROY, () => t.remove());
-  card.add(botaoDoLanche(scene, g, 0, topo + 496, () => (g.state.energy >= custo ? pronto() : olhar())));
+  // o botão se refaz a cada compra: preço novo e um lanche a menos
+  let lanche: Phaser.GameObjects.GameObject[] = [];
+  const porLanche = () => {
+    for (const o of lanche) o.destroy();
+    lanche = [botaoDoLanche(scene, g, 0, topo + 496, () => {
+      if (g.state.energy >= custo) return pronto();
+      olhar();
+      porLanche();
+    }), plainText(scene, 0, topo + 556, lanchesDeHoje(g), 19, TXT.suave, 520)];
+    card.add(lanche);
+  };
+  porLanche();
   if (!brinca) return;
   const n = g.state.diversao.ingressos;
-  const b = button(scene, 0, topo + 612, 420, 78, n ? `     Jogar com ${n} ingresso${n === 1 ? '' : 's'}` : '     Ver os jogos rápidos', COR.roxo, COR.roxoBorda, () => {
+  const b = button(scene, 0, topo + 620, 420, 74, n ? `     Jogar com ${n} ingresso${n === 1 ? '' : 's'}` : '     Ver os jogos rápidos', COR.roxo, COR.roxoBorda, () => {
     feito = true;
     p.layer.destroy();
     aoBrincar();

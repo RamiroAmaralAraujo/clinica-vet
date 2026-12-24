@@ -63,6 +63,7 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     g.state.coins = BALANCE.clinicPrice + 7;
     const eventos: string[] = [];
     g.on((e) => eventos.push(e.type));
+    g.state.energy = 0;
     expect(g.buyClinic()).toBe(true);
     expect(g.state.coins).toBe(7);
     expect(g.state.clinicaComprada).toBe(true);
@@ -78,6 +79,7 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     expect(g.canRenovate()).toBe(false); // sem moedas
     g.state.coins = TAREFAS_REFORMA[0].custo;
     g.state.xp = -9999; // sem prêmio de nível no meio da conta
+    g.state.energy = 0;
     expect(g.renovate()?.id).toBe('terreno');
     expect(g.state.coins).toBe(0);
     g.state.coins = 99999;
@@ -176,7 +178,7 @@ describe('História: domicílio, compra da clínica e reforma', () => {
     g.state.board[g.emptyCells()[0]] = { kind: 'item', chain: 'curativos', level: 1 };
     expect(g.completeOrder(comum.id)).toBe(true);
     expect(g.chapterProgress().done).toBe(4);
-    const energia = g.state.energy;
+    const energia = (g.state.energy = 30); // com espaço na bateria
     g.state.xp = -9999; // sem prêmio de nível no meio da conta
     atender(g);
     expect(g.chapterProgress().done).toBe(5);
@@ -354,9 +356,9 @@ describe('Livro de coleção e tarefas do dia', () => {
     expect(g.canClaimDayBonus(dia1)).toBe(false);
     g.state.diarias.feito.juncoes = 20;
     g.state.diarias.feito.geradores = 30;
-    const energia = g.state.energy;
+    const energia = (g.state.energy = 30); // com espaço na bateria
     expect(g.claimDaily('juncoes', dia1)).toBe(true);
-    expect(g.state.energy).toBe(energia + 20);
+    expect(g.state.energy).toBe(energia + 10);
     expect(g.claimDaily('geradores', dia1)).toBe(true); // dá um presente
     expect(g.state.board.some((c) => c?.kind === 'chest' && c.chest === 'presente')).toBe(true);
     expect(g.claimDayBonus(dia1)).toBe(true);
@@ -458,6 +460,7 @@ describe('Geradores melhorados e sequência de dias', () => {
     const completar = (t: number) => {
       g.dailyTasks(t);
       g.state.diarias.resgatadas = ['pedidos', 'juncoes', 'geradores'];
+      g.state.energy = 0;
       const antes = g.state.coins;
       expect(g.claimDayBonus(t)).toBe(true);
       return g.state.coins - antes;

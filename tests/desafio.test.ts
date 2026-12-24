@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game, SAVE_VERSION } from '../src/core/Game';
 import { migrate } from '../src/core/save';
 import { BALANCE } from '../src/data/balance';
-import { BAU_DE_ESTRELAS, dureza, faseDificil, LANCHE_SOBE, PARTIDA, SEGUNDA_CHANCE } from '../src/data/desafio';
+import { BAU_DE_ESTRELAS, dureza, faseDificil, LANCHES_POR_DIA, PARTIDA, SEGUNDA_CHANCE } from '../src/data/desafio';
 import { PAGA } from '../src/data/minigames';
 
 const agora = new Date(2026, 11, 22, 12).getTime();
@@ -40,19 +40,30 @@ describe('Energia por partida', () => {
     g.state.energy = 3;
     g.state.energyUpdatedAt = agora - 20_000;
     const s = g.segundosParaEnergia(PARTIDA.custo, agora);
-    expect(s).toBe(40 + 6 * BALANCE.energyRegenSeconds);
+    expect(s).toBe(BALANCE.energyRegenSeconds - 20 + 6 * BALANCE.energyRegenSeconds);
     expect(g.gastarEnergia(PARTIDA.custo, agora + (s - 1) * 1000)).toBe(false);
     expect(g.gastarEnergia(PARTIDA.custo, agora + s * 1000)).toBe(true);
     expect(g.segundosParaEnergia(g.energiaMax() + 1, agora)).toBe(Infinity);
   });
 
-  it('o lanche encarece a cada compra e volta ao preço no dia seguinte', () => {
+  it('o lanche dobra de preço a cada compra, acaba no terceiro e volta no dia seguinte', () => {
     const g = novo();
-    g.state.coins = BALANCE.energyPackPrice * 2 + LANCHE_SOBE;
-    expect(g.buyEnergy(agora)).toBe(true);
-    expect(g.precoDaEnergia(agora)).toBe(BALANCE.energyPackPrice + LANCHE_SOBE);
-    expect(g.buyEnergy(agora)).toBe(true);
+    g.state.energy = 0;
+    g.state.energyUpdatedAt = agora;
+    g.state.coins = BALANCE.energyPackPrice * 7;
+    for (let k = 0; k < LANCHES_POR_DIA; k++) {
+      expect(g.precoDaEnergia(agora)).toBe(BALANCE.energyPackPrice * 2 ** k);
+      expect(g.lanchesHoje(agora)).toBe(LANCHES_POR_DIA - k);
+      expect(g.buyEnergy(agora)).toBe(true);
+    }
     expect(g.state.coins).toBe(0);
+    expect(g.state.energy).toBe(BALANCE.energyPack * 3);
+    g.state.coins = 99999;
+    expect(g.buyEnergy(agora)).toBe(false);
+    expect(g.lanchesHoje(agora + 86_400_000)).toBe(LANCHES_POR_DIA);
+    // com a bateria cheia não cobra por nada
+    g.state.energy = BALANCE.energyMax;
+    expect(g.buyEnergy(agora + 86_400_000)).toBe(false);
     expect(g.precoDaEnergia(agora + 86_400_000)).toBe(BALANCE.energyPackPrice);
   });
 });

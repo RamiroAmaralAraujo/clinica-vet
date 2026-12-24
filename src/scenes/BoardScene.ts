@@ -19,6 +19,7 @@ import { FONT, button, goTo, hudPill, iconButton, outlinedText, panel, plainText
 import { avatar } from '../ui/avatar';
 import { confettiFx, floatText, flyArc, heartsFx, punch, smokeFx } from '../ui/fx';
 import { tocarCena } from '../ui/dialogo';
+import { lanchesDeHoje, textoDaRecarga } from '../ui/energia';
 import { comPintura, guardarFundos, pedirFundos, soltarFundos } from '../ui/fundos';
 import { fileiraDePremio, mostrarGanho, partesDoPremio } from '../ui/premio';
 import { som, vibrar } from '../ui/som';
@@ -1525,15 +1526,16 @@ export class BoardScene extends Phaser.Scene {
     const glow = this.add.image(0, -130, 'brilho').setDisplaySize(330, 330).setTint(0x9be3f0);
     const ic = this.add.image(0, -130, 'hud-energia').setDisplaySize(190, 190);
     this.tweens.add({ targets: ic, scale: ic.scale * 1.06, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    const secs = this.g.secondsToNextEnergy();
     card.add([glow, ic]);
     card.add(outlinedText(this, 0, 6, `+${BALANCE.energyPack} de energia`, 40, '#ffffff', TXT.roxoEscuro));
-    card.add(plainText(this, 0, 76, secs > 0 ? `A Fabrine recupera 1 de energia a cada ${this.g.segundosPorEnergia()} segundos, até ${this.g.energiaMax()}.\nA próxima chega em ${relogio(secs)}.` : 'A energia está cheia, mas um lanche extra nunca é demais.', 23, TXT.suave, 520));
+    card.add(plainText(this, 0, 76, textoDaRecarga(this.g), 22, TXT.suave, 540));
     const preco = this.g.precoDaEnergia();
-    const pode = this.g.state.coins >= preco;
-    const btn = button(this, 0, 210, 360, 92, `Lanche   ${preco}`, pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3, () => {
+    const cheia = this.g.state.energy >= this.g.energiaMax();
+    const pode = this.g.state.coins >= preco && this.g.lanchesHoje() > 0 && !cheia;
+    card.add(plainText(this, 0, 146, lanchesDeHoje(this.g), 21, TXT.roxoEscuro, 540));
+    const btn = button(this, 0, 214, 360, 92, this.g.lanchesHoje() ? `Lanche   ${preco}` : 'Mais amanhã', pode ? COR.verde : 0xb9a9c9, pode ? COR.verdeEscuro : 0x8e7ca3, () => {
       if (!this.g.buyEnergy()) {
-        this.toast('Moedas insuficientes');
+        this.toast(cheia ? 'A bateria está cheia' : this.g.lanchesHoje() ? 'Moedas insuficientes' : 'Amanhã tem mais lanche');
         return;
       }
       this.sparks.explode(24, W / 2, 490);
@@ -1543,7 +1545,7 @@ export class BoardScene extends Phaser.Scene {
       this.save();
       p.close();
     }, 32);
-    btn.add(this.add.image(130, -3, 'hud-moeda').setDisplaySize(46, 46));
+    if (this.g.lanchesHoje()) btn.add(this.add.image(130, -3, 'hud-moeda').setDisplaySize(46, 46));
     card.add(btn);
     // os jogos rápidos usam ingressos, não energia: dá para continuar brincando enquanto ela volta
     if (!this.g.diversao.aberta()) return;

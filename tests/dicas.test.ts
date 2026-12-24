@@ -15,7 +15,8 @@ describe('Dicas da tela de carregamento', () => {
 
   it('dizem a verdade sobre as regras', () => {
     expect(SEGUIDAS[0].de).toBe(3);
-    expect(PARTIDA.devolve * 2).toBe(PARTIDA.custo);
+    expect(PARTIDA.devolve).toBeGreaterThan(0);
+    expect(PARTIDA.devolve).toBeLessThan(PARTIDA.custo);
     expect(BAU_DE_ESTRELAS.cada).toBe(15);
   });
 });

@@ -34,6 +34,16 @@ export function decisaoNaRua(g: Game): DecisaoNaRua | null {
   return null;
 }
 
+/** O caminho já escolhido que ainda não deu retorno. */
+export function decisaoEsperandoVolta(g: Game): CaminhoDef | null {
+  for (const d of DECISOES) {
+    const m = marcaDe(g, d);
+    if (!m) return null;
+    if (m.voltouEm === null) return d.caminhos[m.caminho];
+  }
+  return null;
+}
+
 export function podePagar(g: Game, c: CaminhoDef): boolean {
   const s = g.state;
   return s.coins >= (c.custo?.moedas ?? 0) && s.energy >= (c.custo?.energia ?? 0) && s.patinhas >= (c.custo?.patinhas ?? 0);

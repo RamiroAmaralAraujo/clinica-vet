@@ -89,6 +89,7 @@ export const CAPITULOS: CapituloDef[] = [
 ];
 
 export interface CenaDef {
+  semLuz?: boolean; // o cenário aparece no escuro
   id: string;
   fundo: FundoId;
   /** A cena aparece neste capítulo depois de tantos atendimentos nele (pedidos), casos resolvidos nele (casos)
@@ -649,6 +650,7 @@ export const CENAS: CenaDef[] = [
       { quem: 'fabrine', texto: 'Entra. Como ele se chama?' },
       { quem: 'vitor', texto: 'Não sei. Relâmpago. Ele se chama Relâmpago.' },
       { quem: 'narrador', texto: 'Então a luz caiu na rua inteira. E o gerador novo engasgou.' },
+      { quem: 'jorge', texto: 'Os postes não, dona doutora! Aqueles do Grande Apagão eu deixei novos. Desta vez foi raio, e dos bravos.' },
       { quem: 'antonio', texto: 'Não. De novo, não.' },
       { quem: 'fabrine', humor: 'surpresa', texto: 'O Prata! Ceci, encosta o carro na janela e acende o farol!' },
     ],

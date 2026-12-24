@@ -36,7 +36,9 @@ O jogo é um conjunto de minigames ligados pela história da Dra. Fabrine. A tel
 - **Pacientes VIP:** no máximo um por vez, a partir do nível 2. Têm tempo (8 min), pagam o dobro de moedas, dão presente e 2 patinhas extras. Se o tempo acaba, vão embora.
 - **Patinhas e reforma** (`src/data/reforma.ts`): cada pedido dá 1 patinha por item. As 7 tarefas de reforma, que também custam moedas e devolvem energia (terreno, banco, casinha dos pets, parquinho, piscina, jardim e fachada) são feitas em ordem e cada uma muda uma parte do mini mundo.
 - **Maleta (inventário):** arrastar um item até a maleta guarda; tocar nela abre as vagas (4 no começo, até 12 compradas com moedas, preço dobrando).
-- **Lanche:** sem energia (ou tocando no contador) dá para trocar moedas por energia.
+- **Energia:** volta 1 a cada 2 minutos e ninguém guarda mais de 100 (`BALANCE`). Todo prêmio passa por `Game.ganharEnergia`: o que não cabe vira 1 moeda por ponto, e a tela avisa (evento `energyOverflow`, em `src/main.ts`). A Dona Lurdes, se for ajudante, traz café uma vez por dia quando a energia acaba.
+- **Lanche:** sem energia (ou tocando no contador) dá para trocar moedas por energia, até 3 vezes por dia, cada uma pelo dobro da anterior.
+- **Grande Apagão** (`src/core/apagao.ts`, `src/data/apagao.ts`): a rede cai no capítulo 4 e a bateria passa a guardar 20; cada um dos quatro postes consertados com pacientes atendidos e minigames vencidos devolve 20. Quem jogava antes da versão 1.1.0 passa pela virada (`src/core/viradaDaEnergia.ts`, na migração do save 20 para o 21): a energia guardada vai a zero e cada ponto vira 8 moedas; o resto do progresso não muda.
 - **Pulguinhas** (`PULGAS`): a partir do nível 5, às vezes uma pulga prende um item. Juntar dois itens numa casa vizinha espanta.
 - **Tesoura e coringa** (casas do tipo `tool`): a tesoura divide um item em dois do nível de baixo; o coringa junta com qualquer item. A tesoura chega nos níveis ímpares e o coringa no bônus do dia completo.
 - **Livro de coleção:** tocar na aba do item na barra de baixo abre o livro; cada item descoberto paga moedas uma vez (`SaveData.colecaoResgatada`).

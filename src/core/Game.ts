@@ -11,6 +11,7 @@ import { LEVELS, levelDef, unlockedChains } from '../data/progression';
 import { TAREFAS_REFORMA, type TarefaReforma } from '../data/reforma';
 import type { EstadoMundo } from './mundo';
 import { CENAS, type CenaDef } from '../data/historia';
+import { Apagao, apagaoNovo } from './apagao';
 import { fugaNova, Fugas } from './fuga';
 import { metaDaSemana, SEMANAS, type SemanaDef } from '../data/semanas';
 import { DIARIAS, PREMIO_DIA_COMPLETO, type DiariaDef, type DiariaId } from '../data/diarias';
@@ -18,7 +19,7 @@ import { CESTA, CHANCE_MOEDA, ELOGIO, PREMIO_DO_CAPITULO, RELAMPAGO, TURBO, VALO
 import { Construcao, construcaoNova, type MomentoDaHistoria } from './construcao';
 import { diaDe } from './dia';
 import { desafioNovo, Minigames } from './minigames';
-import { LANCHE_SOBE } from '../data/desafio';
+import { LANCHES_POR_DIA } from '../data/desafio';
 import { Diversao, diversaoNova } from './Diversao';
 import { Cartas } from './Cartas';
 import { Festas } from './Festas';
@@ -26,7 +27,7 @@ import { Premios, premiosNovos } from './Premios';
 import { defaultRng, pick, randInt, type Rng } from './rng';
 import type { Cell, Order, OrderItem, SaveData, ToolId } from './types';
 
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 export type GameEvent =
   | { type: 'levelUp'; level: number }
@@ -51,6 +52,8 @@ export type GameEvent =
   | { type: 'clinicBought' }
   | { type: 'chapterChanged'; chapter: number; premio: Premio } // premio: o que rendeu o capítulo que acabou
   | { type: 'storyFinished'; premio: Premio }
+  | { type: 'energyOverflow'; coins: number } // a energia que não coube na bateria virou moedas
+  | { type: 'coffee'; energy: number } // a Dona Lurdes trouxe café
   | { type: 'weekFinished'; semana: SemanaDef; premio: Premio };
 
 export type TapResult =
@@ -76,6 +79,7 @@ export class Game {
   readonly premios: Premios;
   readonly diversao: Diversao;
   readonly minigames: Minigames;
+  readonly apagao: Apagao;
   readonly fugas: Fugas;
   readonly festas: Festas;
   readonly cartas: Cartas;
@@ -93,6 +97,7 @@ export class Game {
     this.premios = new Premios(this, rng);
     this.diversao = new Diversao(this, rng);
     this.minigames = new Minigames(this);
+    this.apagao = new Apagao(this);
     this.fugas = new Fugas(this);
     this.festas = new Festas(this);
     this.cartas = new Cartas(this);
@@ -126,6 +131,7 @@ export class Game {
       combina: { nivel: 1, estrelas: [] },
       minigames: {},
       desafio: desafioNovo(),
+      apagao: apagaoNovo(),
       fuga: fugaNova(),
       patinhas: 0,
       reforma: [],
@@ -162,9 +168,32 @@ export class Game {
 
   // ---------- Energia ----------
 
-  /** Até onde a energia volta sozinha (o café da Dona Lurdes aumenta). */
+  /** O máximo que dá para guardar, venha de onde vier (menos durante o conserto do apagão). */
   energiaMax(): number {
-    return BALANCE.energyMax + this.ajudantes.bonus('energiaMax');
+    return this.apagao.limite();
+  }
+
+  /** Prêmio de energia: enche até o limite, e cada ponto que não cabe vira 1 moeda. */
+  ganharEnergia(quanto: number) {
+    if (quanto <= 0) return;
+    const s = this.state;
+    const cabe = Math.max(0, Math.min(quanto, this.energiaMax() - s.energy));
+    s.energy += cabe;
+    const sobra = quanto - cabe;
+    if (!sobra) return;
+    s.coins += sobra;
+    this.emit({ type: 'energyOverflow', coins: sobra });
+  }
+
+  /** Uma vez por dia, quando falta energia, a Dona Lurdes aparece com café. Devolve se ele chegou agora. */
+  private tomarCafe(now: number): boolean {
+    const quanto = this.ajudantes.bonus('cafe');
+    const a = this.state.apagao;
+    if (!quanto || a.cafe === diaDe(now)) return false;
+    a.cafe = diaDe(now);
+    this.ganharEnergia(quanto);
+    this.emit({ type: 'coffee', energy: quanto });
+    return true;
   }
 
   /** Tempo para voltar 1 de energia (a fornada da Marina diminui). */
@@ -269,6 +298,7 @@ export class Game {
     if (cell?.kind !== 'generator') return { ok: false, reason: 'notGenerator' };
     const gen = GENERATORS.find((g) => g.id === cell.id)!;
     this.tickEnergy(now);
+    if (this.state.energy < gen.energyCost) this.tomarCafe(now);
     if (this.state.energy < gen.energyCost) return { ok: false, reason: 'noEnergy' };
     // turbo: gasta o dobro e o item sai um nível acima (com energia só para um toque normal, segue normal)
     const turbo = this.turboLigado() && this.state.energy >= gen.energyCost * TURBO.energia;
@@ -401,7 +431,7 @@ export class Game {
   darPremio(p: Premio) {
     const s = this.state;
     s.coins += p.moedas ?? 0;
-    s.energy += p.energia ?? 0; // pode passar do máximo
+    this.ganharEnergia(p.energia ?? 0);
     s.patinhas += p.patinhas ?? 0;
     s.premios.album.pacotes += p.figurinhas ?? 0;
     s.premios.roleta.fichas += p.fichas ?? 0;
@@ -956,7 +986,7 @@ export class Game {
     this.state.patinhas -= t.patinhas;
     this.state.reforma.push(t.id);
     this.state.coins -= t.custo;
-    this.state.energy += t.energia; // pode passar do máximo
+    this.ganharEnergia(t.energia);
     this.emit({ type: 'renovated', task: t });
     this.addXp(t.xp);
     this.checkChapter(antes);
@@ -1132,10 +1162,16 @@ export class Game {
 
   // ---------- Energia por moedas ----------
 
-  /** Preço do próximo lanche: sobe a cada compra e volta ao começo no dia seguinte. */
+  /** Quantos lanches ainda dá para comprar hoje. */
+  lanchesHoje(now = Date.now()): number {
+    const { compras, diaDaCompra } = this.state.desafio;
+    return Math.max(0, LANCHES_POR_DIA - (diaDaCompra === diaDe(now) ? compras : 0));
+  }
+
+  /** Preço do próximo lanche: dobra a cada compra e volta ao começo no dia seguinte. */
   precoDaEnergia(now = Date.now()): number {
     const { compras, diaDaCompra } = this.state.desafio;
-    return BALANCE.energyPackPrice + (diaDaCompra === diaDe(now) ? compras : 0) * LANCHE_SOBE;
+    return BALANCE.energyPackPrice * 2 ** (diaDaCompra === diaDe(now) ? compras : 0);
   }
 
   /** Segundos até a energia chegar a `quanto` (0 se já tem; Infinity se passa do que volta sozinho). */
@@ -1149,21 +1185,22 @@ export class Game {
   /** Gasta energia numa partida. Sem o bastante, não gasta nada. */
   gastarEnergia(quanto: number, now = Date.now()): boolean {
     this.tickEnergy(now);
+    if (this.state.energy < quanto) this.tomarCafe(now);
     if (this.state.energy < quanto) return false;
     this.state.energy -= quanto;
     return true;
   }
 
-  /** Lanche da Fabrine: troca moedas por energia (pode passar do máximo). */
+  /** Lanche da Fabrine: troca moedas por energia até o limite, poucas vezes por dia. */
   buyEnergy(now = Date.now()): boolean {
     const preco = this.precoDaEnergia(now);
-    if (this.state.coins < preco) return false;
     this.tickEnergy(now);
+    if (this.state.coins < preco || !this.lanchesHoje(now) || this.state.energy >= this.energiaMax()) return false;
     this.state.coins -= preco;
     const d = this.state.desafio;
     d.compras = d.diaDaCompra === diaDe(now) ? d.compras + 1 : 1;
     d.diaDaCompra = diaDe(now);
-    this.state.energy += BALANCE.energyPack;
+    this.ganharEnergia(BALANCE.energyPack);
     return true;
   }
 
@@ -1225,7 +1262,7 @@ export class Game {
     if (!t?.ready) return false;
     this.state.diarias.resgatadas.push(id);
     this.state.coins += t.def.premio.moedas ?? 0;
-    this.state.energy += t.def.premio.energia ?? 0;
+    this.ganharEnergia(t.def.premio.energia ?? 0);
     if (t.def.premio.presente) this.giveChest('presente');
     return true;
   }
@@ -1258,7 +1295,7 @@ export class Game {
     this.state.diarias.ultimoCompleto = diaDe(now);
     this.state.coins += extra;
     this.state.coins += PREMIO_DIA_COMPLETO.moedas;
-    this.state.energy += PREMIO_DIA_COMPLETO.energia;
+    this.ganharEnergia(PREMIO_DIA_COMPLETO.energia);
     this.giveTool('coringa');
     return true;
   }
@@ -1311,7 +1348,7 @@ export class Game {
       if (opened.length) this.emit({ type: 'cellsUnlocked', cells: opened });
       const def = levelDef(this.state.level);
       if (def.reward?.coins) this.state.coins += def.reward.coins;
-      if (def.reward?.energy) this.state.energy += def.reward.energy; // pode passar do máximo
+      if (def.reward?.energy) this.ganharEnergia(def.reward.energy);
       this.emit({ type: 'levelUp', level: this.state.level });
       this.ensureGeneratorsPlaced();
       this.garantirCesta(Date.now());

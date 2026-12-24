@@ -19,6 +19,8 @@ import { BOLINHAS_NATAL, ENFEITES } from '../data/enfeitesArte';
 import { MATO } from '../data/mato';
 import { FOCO_DA_TAREFA, REGRAS_CAMADAS, type PontoDeInteresse } from '../data/mundo';
 import { ARTE_CIDADE, SOLO } from '../data/cidadeArte';
+import { CONSERTOS } from '../data/apagao';
+import { balaoDoPoste, clarao, lampadaDo } from '../ui/conserto';
 import { CHAFARIZ, CORDOES, ESCONDERIJOS, NATAL_NA_PRACA, PALCO_DA_FESTA, POSTES, PRACA } from '../data/cidadeLugares';
 import { AREA_CAMERA, CAMADAS, ESCALA_ARTE, FOLHAS, GUIA, MAPA, ORIGEM, PONTOS } from '../data/mundoCamadas';
 import { CAPITULOS, PERSONAGENS } from '../data/historia';
@@ -30,12 +32,12 @@ import { confettiFx, floatText, heartsFx } from '../ui/fx';
 import { button, FONT, goTo, hudPill, iconButton, outlinedText, preloadAssets, ribbon, mostrarMoedas } from '../ui/kit';
 import { avatar } from '../ui/avatar';
 import { guardarFundos, soltarFundos } from '../ui/fundos';
-import { alertaVermelho, balaoDoMapa, botaoDiversao, botaoCartas, botaoFesta, botaoGuia, botaoPremios, retratoDaDoutora } from '../ui/botoes';
+import { alertaVermelho, balaoDoMapa, botaoDiversao, botaoCartas, botaoConserto, botaoFesta, botaoGuia, botaoPremios, retratoDaDoutora } from '../ui/botoes';
 import { COR, TXT } from '../ui/paleta';
 import { encaixada } from '../ui/premio';
 import { diaDe } from '../core/dia';
 import { temNovidades } from '../core/novidades';
-import { som, voz } from '../ui/som';
+import { som, vibrar, voz } from '../ui/som';
 import { Terreno } from '../ui/terreno';
 import { EdicaoTerreno } from './EdicaoTerreno';
 import { animarPersonagens, carregarPersonagens, ESCALA_FABRINE, sombra, tocar } from '../ui/personagens';
@@ -135,6 +137,8 @@ export class MundoScene extends Phaser.Scene {
   private indo = false; // a caminho de um minigame, do toque no ícone até a tela trocar
   private guia?: Phaser.GameObjects.Container;
   private vizinho?: Phaser.GameObjects.Container;
+  private poste?: Phaser.GameObjects.Container; // o balão em cima do poste da vez (Grande Apagão)
+  private botaoPostes?: Phaser.GameObjects.Container;
   private contaMedalhas?: Phaser.GameObjects.Text;
   private conversa?: Phaser.GameObjects.Container;
   private arrasto: { x: number; y: number; sx: number; sy: number; moveu: boolean } | null = null;
@@ -160,6 +164,8 @@ export class MundoScene extends Phaser.Scene {
     this.mato = [];
     this.caes = undefined;
     this.solto = undefined;
+    this.poste = undefined;
+    this.botaoPostes = undefined;
     this.medalhaEm = null;
     this.andando = false;
     this.indo = false;
@@ -211,6 +217,11 @@ export class MundoScene extends Phaser.Scene {
       this.criarEdicao();
       return;
     }
+    // a rede cai quando a cidade abre, nunca no meio da inauguração da clínica
+    if (this.g.apagao.deveComecar() && !this.modoFoto && !this.g.revelacaoPendente()) {
+      this.g.apagao.comecar();
+      writeSave(this.g.state);
+    }
     this.carroDaFabrine();
     this.momentoDaHistoria();
     this.enfeitarParaFesta();
@@ -240,7 +251,17 @@ export class MundoScene extends Phaser.Scene {
     }
     this.time.addEvent({ delay: 1000, loop: true, callback: () => this.oferecerPremio() });
     if (this.abrirDiversao) this.time.delayedCall(320, () => abrirDiversao(this));
+    this.posteDaVez();
+    let fase = this.g.state.apagao.fase;
     const aoVoltar = () => {
+      // a cena do apagão acabou: o balão do primeiro poste aparece, ou a cidade acende de vez
+      if (fase !== this.g.state.apagao.fase) {
+        if (this.g.state.apagao.fase === 'fim') return void this.scene.restart({ camera: { x: this.cameras.main.scrollX, y: this.cameras.main.scrollY } });
+        fase = this.g.state.apagao.fase;
+        this.posteDaVez();
+        this.irAoPoste();
+        this.aviso('Toque no poste para consertar!', 2600);
+      }
       this.atualizarHud();
       this.vizinhoNaCalcada();
     };
@@ -290,6 +311,7 @@ export class MundoScene extends Phaser.Scene {
   private oferecerPremio() {
     this.atualizarHud();
     if (this.revelando || this.indo || this.andando || this.arrasto || this.g.revelacaoPendente() || this.registry.get('trocandoTela')) return;
+    if (['queda', 'volta'].includes(this.g.state.apagao.fase)) return abrirDiversao(this, 'apagao');
     const pr = this.g.premios;
     if (this.g.state.premios.ausencia.moedas > 0) return abrirPremios(this, 'fora');
     if (temNovidades(this.g)) return abrirDiversao(this, 'novidades');
@@ -439,7 +461,7 @@ export class MundoScene extends Phaser.Scene {
           continue;
         }
         g.fillStyle(cor, 1).fillCircle(v.x, v.y + 5, 4.5).fillStyle(0xffffff, 0.8).fillCircle(v.x - 1.5, v.y + 3.5, 1.5);
-        if (this.cidadeAgora().apagao) continue; // sem luz no bairro, as lâmpadas ficam apagadas
+        if (this.cidadeAgora().apagao || this.g.apagao.escuro) continue; // sem luz no bairro, as lâmpadas ficam apagadas
         // acima da noite, para brilhar no escuro
         const luz = this.add.image(v.x, v.y + 5, 'brilho').setDisplaySize(34, 34).setTint(cor).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
         this.tweens.add({ targets: luz, alpha: 0.25, duration: 520, delay: (k % cores.length) * 260, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -503,10 +525,15 @@ export class MundoScene extends Phaser.Scene {
     const agora = Date.now();
     // no apagão do capítulo 7 é sempre noite, e só a clínica tem luz (o gerador do Mestre Jorge)
     const { apagao } = this.cidadeAgora();
-    const luz = apagao ? { cor: 0x5a62a8, postes: false } : luzDaHora(new Date(agora).getHours());
+    const luz = apagao || this.g.apagao.escuro ? { cor: 0x5a62a8, postes: false } : luzDaHora(new Date(agora).getHours());
     if (apagao) {
       const p = ponto('icone-clinica');
       for (const [lado, alfa] of [[620, 0.55], [300, 0.5]]) this.add.image(p.x, p.y + 200, 'brilho').setDisplaySize(lado, lado * 0.8).setTint(0xffc46a).setAlpha(alfa).setDepth(ICONES - 1).setBlendMode(Phaser.BlendModes.ADD);
+    }
+    // Grande Apagão: só os postes já consertados têm luz
+    if (this.g.apagao.escuro) for (const c of CONSERTOS.slice(0, this.g.state.apagao.postes)) {
+      const l = lampadaDo(c.poste, LAMPADA);
+      clarao(this, l.x, l.y, ICONES - 1);
     }
     if (luz) {
       this.add.rectangle(W / 2, H / 2, W, H, luz.cor).setScrollFactor(0).setDepth(ICONES - 2).setBlendMode(Phaser.BlendModes.MULTIPLY);
@@ -557,6 +584,62 @@ export class MundoScene extends Phaser.Scene {
     this.time.delayedCall(6500, () => !this.revelando && !this.indo && this.aviso('Um bichinho se perdeu na cidade! Passeie pelo mapa e procure.'));
   }
 
+  // =============================================================== o Grande Apagão
+
+  /** Balão em cima do próximo poste, com o que falta para acender. */
+  private posteDaVez() {
+    this.poste?.destroy();
+    this.poste = undefined;
+    const ap = this.g.apagao;
+    const p = ap.proximo();
+    this.botaoPostes?.setVisible(!!p);
+    if (!p) return;
+    const l = lampadaDo(p.poste, LAMPADA);
+    this.poste = balaoDoPoste(this, l.x, l.y - 78, p, ap.s.pontos, () => {
+      if (this.arrasto?.moveu || this.indo || this.revelando || this.andando) return;
+      this.arrasto = null;
+      if (ap.pronto()) return this.acenderPoste();
+      const falta = p.meta - ap.s.pontos;
+      som('toque');
+      this.aviso(falta === 1 ? 'Falta 1 paciente ou minigame vencido!' : `Faltam ${falta} pacientes ou minigames vencidos!`, 2400);
+    }).setDepth(ICONES + 60);
+  }
+
+  /** Leva a câmera até o poste da vez. */
+  private irAoPoste() {
+    const p = this.g.apagao.proximo();
+    if (!p) return;
+    const l = lampadaDo(p.poste, LAMPADA);
+    const cam = this.cameras.main;
+    const para = this.limite(l.x - W / 2, l.y - H * 0.42);
+    const de = { x: cam.scrollX, y: cam.scrollY };
+    this.tweens.addCounter({ from: 0, to: 1, duration: 600, ease: 'Sine.InOut', onUpdate: (t) => this.rolar(de.x + (para.x - de.x) * (t.getValue() ?? 0), de.y + (para.y - de.y) * (t.getValue() ?? 0)) });
+  }
+
+  private acenderPoste() {
+    const r = this.g.apagao.acender();
+    if (!r) return;
+    writeSave(this.g.state);
+    this.revelando = true;
+    const l = lampadaDo(r.poste.poste, LAMPADA);
+    this.poste?.destroy();
+    this.poste = undefined;
+    som('festa');
+    vibrar(40);
+    clarao(this, l.x, l.y, ICONES - 1, true);
+    this.add.particles(l.x, l.y, 'faisca', { speed: { min: 120, max: 340 }, scale: { start: 0.5, end: 0 }, lifespan: 700, quantity: 26, emitting: false }).setDepth(ICONES + 50).explode(26);
+    this.aviso(r.poste.fala, 2600);
+    this.atualizarHud();
+    this.time.delayedCall(2600, () => {
+      this.revelando = false;
+      if (r.premio) return abrirDiversao(this, 'apagao', r.premio);
+      this.refazerBotaoDosPostes();
+      this.posteDaVez();
+      const p = this.g.apagao.proximo();
+      if (p) this.aviso(`Agora o ${p.nome[0].toLowerCase()}${p.nome.slice(1)}: 0 de ${p.meta}`, 3000);
+    });
+  }
+
   // =============================================================== a fuga surpresa
 
   /** Esconderijos onde já há outra coisa para achar: o bichinho perdido e a medalha. */
@@ -573,7 +656,7 @@ export class MundoScene extends Phaser.Scene {
       delay: 1500,
       loop: true,
       callback: () => {
-        if (this.solto || this.arrasto || this.andando || this.indo || this.revelando || this.conversa?.active || this.g.revelacaoPendente()) return;
+        if (this.solto || this.arrasto || this.andando || this.indo || this.revelando || this.conversa?.active || this.g.revelacaoPendente() || ['queda', 'volta'].includes(this.g.state.apagao.fase)) return;
         const quem = f.tentar(Date.now(), Math.random, this.esconderijosOcupados());
         if (!quem) return;
         writeSave(this.g.state);
@@ -1345,6 +1428,8 @@ export class MundoScene extends Phaser.Scene {
       this.guia = fixo(b.botao) as Phaser.GameObjects.Container;
       guia = b.alerta;
     }
+    this.lugarDosPostes = 222 + 128 * (Number(!!f) + Number(!!cartas) + Number(!!guia));
+    this.refazerBotaoDosPostes();
     this.carteira = { moedas, patinhas, alerta, diversao, festa, cartas, ajudantes, guia };
     this.atualizarHud();
     const cap = this.g.chapter();
@@ -1371,6 +1456,22 @@ export class MundoScene extends Phaser.Scene {
     const dica = outlinedText(this, W / 2, H - 70, 'Arraste para passear e toque nos ícones', 24, '#ffffff', TXT.contorno);
     fixo(dica);
     this.tweens.add({ targets: dica, alpha: 0, delay: 5000, duration: 800 });
+  }
+
+  private lugarDosPostes = 222;
+  /** Durante o apagão, o canto mostra quantos postes já acenderam; tocar leva ao próximo. */
+  private refazerBotaoDosPostes() {
+    this.botaoPostes?.destroy();
+    this.botaoPostes = undefined;
+    if (!this.g.apagao.escuro) return;
+    const { botao, alerta } = botaoConserto(this, 64, this.lugarDosPostes, `Luz ${this.g.state.apagao.postes}/${CONSERTOS.length}`, () => {
+      if (this.arrasto?.moveu || this.andando || this.indo || this.revelando) return;
+      som('toque');
+      this.arrasto = null;
+      this.irAoPoste();
+    });
+    alerta.setVisible(this.g.apagao.pronto());
+    this.botaoPostes = botao.setScrollFactor(0).setDepth(ICONES + 100);
   }
 
   /** Martelo no canto: abre o modo construção (com cadeado até o terreno ficar limpo). */

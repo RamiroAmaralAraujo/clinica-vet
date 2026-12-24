@@ -22,9 +22,9 @@ export type TesouroId = (typeof TESOUROS)[number]['id'];
 /** Os canteiros crescem até o último, que se repete com outro sorteio. */
 export const CANTEIROS: { lado: number; tesouros: TesouroId[]; premio: Premio }[] = [
   { lado: 4, tesouros: ['osso', 'pata'], premio: { moedas: 80 } },
-  { lado: 4, tesouros: ['osso', 'peixe'], premio: { energia: 25 } },
+  { lado: 4, tesouros: ['osso', 'peixe'], premio: { energia: 12 } },
   { lado: 5, tesouros: ['osso', 'peixe', 'pata'], premio: { moedas: 150, figurinhas: 1 } },
-  { lado: 5, tesouros: ['novelo', 'osso'], premio: { energia: 40, tesoura: 1 } },
+  { lado: 5, tesouros: ['novelo', 'osso'], premio: { energia: 20, tesoura: 1 } },
   { lado: 6, tesouros: ['novelo', 'cenoura', 'osso'], premio: { moedas: 300, presente: 1 } },
   { lado: 6, tesouros: ['novelo', 'cenoura', 'peixe', 'pata'], premio: { moedas: 350, bau: 1 } },
   { lado: 6, tesouros: ['novelo', 'cenoura', 'peixe', 'osso'], premio: { moedas: 400, coringa: 1, figurinhas: 1 } },
@@ -54,9 +54,9 @@ export const MEMORIA = {
   cartas: ['pet-cachorro', 'pet-gato', 'pet-coelho', 'pet-hamster', 'pet-salsicha', 'pet-yorkshire', 'combina-osso', 'combina-novelo'],
   /** Até tantos erros, este prêmio. */
   premios: [
-    { erros: 6, premio: { energia: 50, figurinhas: 1 } as Premio },
-    { erros: 12, premio: { energia: 35 } as Premio },
-    { erros: Infinity, premio: { energia: 20 } as Premio },
+    { erros: 6, premio: { energia: 25, figurinhas: 1 } as Premio },
+    { erros: 12, premio: { energia: 17 } as Premio },
+    { erros: Infinity, premio: { energia: 10 } as Premio },
   ],
 };
 
@@ -66,7 +66,7 @@ export interface PeixeDef { id: string; nome: string; textura: string; raridade:
 export const PESCA: PeixeDef[] = [
   { id: 'bolinha', nome: 'Bolinha', textura: 'petshop-4', raridade: 1, premio: { moedas: 25 } },
   { id: 'ossinho', nome: 'Ossinho perdido', textura: 'combina-osso', raridade: 1, premio: { moedas: 30 } },
-  { id: 'peixinho', nome: 'Peixinho de borracha', textura: 'combina-peixe', raridade: 1, premio: { energia: 8 } },
+  { id: 'peixinho', nome: 'Peixinho de borracha', textura: 'combina-peixe', raridade: 1, premio: { energia: 4 } },
   { id: 'cenoura', nome: 'Cenoura boiando', textura: 'combina-cenoura', raridade: 1, premio: { moedas: 35 } },
   { id: 'novelo', nome: 'Novelo molhado', textura: 'combina-novelo', raridade: 2, premio: { moedas: 70 } },
   { id: 'pata', nome: 'Boia de patinha', textura: 'combina-patinha', raridade: 2, premio: { patinhas: 2 } },
@@ -150,7 +150,7 @@ export const VAN = {
 
 export interface OfertaDef { texto: string; id: string; nome: string; premio: Premio; preco: number; nivel?: number }
 export const OFERTAS: OfertaDef[] = [
-  { id: 'lanche', nome: 'Lanche reforçado', texto: '+60 de energia', premio: { energia: 60 }, preco: 380 },
+  { id: 'lanche', nome: 'Lanche reforçado', texto: '+30 de energia', premio: { energia: 30 }, preco: 380 },
   { id: 'coringa', nome: 'Coringa', texto: 'Junta com qualquer item', premio: { coringa: 1 }, preco: 450 },
   { id: 'tesoura', nome: 'Tesoura', texto: 'Divide um item em dois', premio: { tesoura: 1 }, preco: 220 },
   { id: 'figurinhas', nome: 'Dois pacotes', texto: 'Figurinhas para o álbum', premio: { figurinhas: 2 }, preco: 320 },
@@ -199,7 +199,7 @@ export const CHARME = {
 
 // ---------- Bichinho perdido ----------
 
-export const PERDIDO = { premio: { moedas: 80, ingressos: 2, energia: 10 } as Premio };
+export const PERDIDO = { premio: { moedas: 80, ingressos: 2, energia: 5 } as Premio };
 
 // ---------- Mutirão da semana ----------
 
@@ -215,7 +215,7 @@ export const MUTIRAO = {
   ] as { quem: PersonagemId; porDia: number }[],
   marcos: [
     { em: 80, premio: { moedas: 150, ingressos: 2 } as Premio },
-    { em: 160, premio: { moedas: 250, figurinhas: 1, energia: 30 } as Premio },
+    { em: 160, premio: { moedas: 250, figurinhas: 1, energia: 15 } as Premio },
     { em: 260, premio: { moedas: 500, bau: 1, coringa: 1 } as Premio },
   ],
 };
@@ -224,8 +224,8 @@ export const MUTIRAO = {
 
 export const PASSEIOS = [
   { id: 'quarteirao', nome: 'Volta no quarteirão', min: 30, premio: { moedas: 40, ingressos: 1 } as Premio },
-  { id: 'parque', nome: 'Tarde no parque', min: 120, premio: { moedas: 110, energia: 20, ingressos: 2 } as Premio },
-  { id: 'praia', nome: 'Aventura na beira do rio', min: 480, premio: { moedas: 260, energia: 40, figurinhas: 1, ingressos: 3 } as Premio },
+  { id: 'parque', nome: 'Tarde no parque', min: 120, premio: { moedas: 110, energia: 10, ingressos: 2 } as Premio },
+  { id: 'praia', nome: 'Aventura na beira do rio', min: 480, premio: { moedas: 260, energia: 20, figurinhas: 1, ingressos: 3 } as Premio },
 ];
 
 // ---------- Plantão relâmpago ----------
@@ -244,7 +244,7 @@ export const PLANTAO = {
   premios: [
     { pontos: 1, premio: { moedas: 30 } as Premio },
     { pontos: 15, premio: { moedas: 80 } as Premio },
-    { pontos: 35, premio: { moedas: 130, energia: 10 } as Premio },
-    { pontos: 60, premio: { moedas: 180, energia: 15, figurinhas: 1 } as Premio },
+    { pontos: 35, premio: { moedas: 130, energia: 5 } as Premio },
+    { pontos: 60, premio: { moedas: 180, energia: 7, figurinhas: 1 } as Premio },
   ],
 };

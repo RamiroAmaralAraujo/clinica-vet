@@ -53,6 +53,7 @@ export class Premios {
 
   aoAtender(order: Order, moedas: number, now: number) {
     this.contar('pedidos');
+    this.game.apagao.ajudar();
     if (order.vip) this.contar('vips');
     this.guardarNoCofre(Math.round(moedas * COFRE.parteDoPedido));
     this.pontosDoPasse(order.vip ? PASSE.pedidoVip : PASSE.pedido, now);
@@ -73,6 +74,7 @@ export class Premios {
     }
     c.sequencia = (c.sequencia ?? 0) + 1;
     this.contar('fases');
+    this.game.apagao.ajudar();
     this.pontosDoPasse(PASSE.faseCombina, now);
   }
 
