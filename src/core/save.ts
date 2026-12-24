@@ -15,6 +15,8 @@ const KEY = 'clinica-vet-save';
 
 /** O último save que abriu sem problema: volta sozinho se o principal estragar. */
 const RESERVA = `${KEY}-reserva`;
+/** Como o progresso estava na última vez que cada formato de save abriu: a versão seguinte converte sem apagar a cópia. */
+const copiaDaVersao = (versao: number) => `${KEY}-v${versao}`;
 /** O save que não abriu fica guardado aqui, para dar para investigar. */
 const QUEBRADO = `${KEY}-quebrado`;
 
@@ -25,6 +27,15 @@ function abrir(raw: string | null): SaveData | undefined {
     return raw ? migrate(JSON.parse(raw)) : undefined;
   } catch {
     return undefined;
+  }
+}
+
+/** Guarda uma cópia. Sem espaço no aparelho, o jogo segue sem ela. */
+function copiar(chave: string, raw: string) {
+  try {
+    localStorage.setItem(chave, raw);
+  } catch {
+    // a cópia é só uma garantia a mais
   }
 }
 
@@ -49,10 +60,11 @@ export function loadSave(): SaveAberto {
     }
     const data = abrir(raw);
     if (data) {
-      localStorage.setItem(RESERVA, raw!);
+      copiar(RESERVA, raw!);
+      copiar(copiaDaVersao(versaoDe(raw!)), raw!);
       return { data };
     }
-    if (raw) localStorage.setItem(QUEBRADO, raw);
+    if (raw) copiar(QUEBRADO, raw);
     const reserva = abrir(localStorage.getItem(RESERVA));
     return reserva ? { data: reserva, aviso: 'recuperado' } : {};
   } catch {
@@ -67,9 +79,16 @@ export function lockSaves() {
   locked = true;
 }
 
+/** Outra aba, com o jogo mais novo, já converteu o progresso: esta não salva mais por cima. */
+function outraAbaMaisNova(): boolean {
+  const versao = /^\{"version":(\d+)/.exec(localStorage.getItem(KEY) ?? '');
+  return !!versao && Number(versao[1]) > SAVE_VERSION;
+}
+
 export function writeSave(data: SaveData, force = false) {
   if (locked && !force) return;
   try {
+    if (!force && outraAbaMaisNova()) return lockSaves();
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
     // Sem espaço ou modo privado: o jogo continua, só não salva.
@@ -79,6 +98,7 @@ export function writeSave(data: SaveData, force = false) {
 export function clearSave() {
   localStorage.removeItem(KEY);
   localStorage.removeItem(RESERVA); // senão o progresso apagado voltaria
+  for (let v = 1; v <= SAVE_VERSION; v++) localStorage.removeItem(copiaDaVersao(v));
 }
 
 /** Nome do arquivo da cópia, com o dia em que foi feita. */

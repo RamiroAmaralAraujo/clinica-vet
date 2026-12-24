@@ -19,6 +19,10 @@ export const CARTAS: CartaDef[] = [
     texto: 'Doutora, mandei bolo de fubá pela Ceci. Se chegar faltando um pedaço, a culpa é dela. O Pingo já sobe no sofá sozinho, que é proibido, mas eu finjo que não vi. A senhora também finja.',
   },
   {
+    id: 'jorge-luzes', de: 'jorge', titulo: 'As luzes estão piscando', quando: { capitulo: 2, atendidos: 10 }, premio: { patinhas: 3 },
+    texto: 'Dona doutora, aqui é o Jorge, mestre de obras. Reparou que os postes da praça andam piscando? O bairro cresceu, ligou forno, luzinha e computador, e a rede é do tempo do meu avô. Ainda aguenta. Mas, se eu fosse a senhora, não deixava serviço guardado para depois.',
+  },
+  {
     id: 'raul-balanca', de: 'raul', titulo: 'Assunto: peso da Duquesa', quando: { capitulo: 2, atendidos: 18 }, premio: { moedas: 60 },
     texto: 'Pesei a Duquesa na balança das batatas, como a senhora mandou. Deu quatro quilos e duzentos. Depois pesei sem a coroa de alface que ela roubou. Deu quatro e cem. Vai anexo o valor da alface, para constar.',
   },

@@ -45,11 +45,38 @@ describe('reserva do progresso', () => {
     expect(caixa.get(KEY)).toBe(futuro);
   });
 
+  it('guarda uma cópia do progresso por versão do save, que as versões seguintes não apagam', async () => {
+    const velho = JSON.stringify({ ...Game.newState(), version: SAVE_VERSION - 1, coins: 321 });
+    caixa.set(KEY, velho);
+    const { loadSave, writeSave } = await abrirJogo();
+    writeSave(loadSave().data!);
+    (await abrirJogo()).loadSave(); // abre de novo, já convertido
+    expect(caixa.get(`${KEY}-v${SAVE_VERSION - 1}`)).toBe(velho);
+    expect(JSON.parse(caixa.get(`${KEY}-v${SAVE_VERSION}`)!).coins).toBe(321);
+  });
+
+  it('aba antiga aberta não salva por cima do progresso que uma versão mais nova já converteu', async () => {
+    caixa.set(KEY, comMoedas(10));
+    const { loadSave, writeSave } = await abrirJogo();
+    const { data } = loadSave();
+    const futuro = JSON.stringify({ version: SAVE_VERSION + 1, coins: 9000 });
+    caixa.set(KEY, futuro);
+    writeSave(data!);
+    expect(caixa.get(KEY)).toBe(futuro);
+  });
+
+  it('sem espaço para a cópia, o progresso abre do mesmo jeito', async () => {
+    caixa.set(KEY, comMoedas(55));
+    vi.stubGlobal('localStorage', { getItem: (k: string) => caixa.get(k) ?? null, setItem: () => { throw new Error('cheio'); }, removeItem: () => {} });
+    expect((await abrirJogo()).loadSave().data?.coins).toBe(55);
+  });
+
   it('reiniciar apaga a reserva também', async () => {
     caixa.set(KEY, comMoedas(10));
     const { loadSave, clearSave } = await abrirJogo();
     loadSave();
     clearSave();
+    expect(caixa.size).toBe(0);
     expect((await abrirJogo()).loadSave()).toEqual({});
   });
 
